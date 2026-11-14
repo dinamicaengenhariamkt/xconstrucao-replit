@@ -3,7 +3,7 @@
 import { ROTULO_PROBLEMA_COBRANCA, TIPOS_PROBLEMA_COBRANCA } from '@features/xgestao/admin/lib/cobranca-rotulos';
 import { tierLabel } from '@features/xgestao/admin/plano-label';
 import Link from 'next/link';
-import { StatsCard } from '@features/shared/components/StatsCard';
+import { IndicadorCard } from '@features/xgestao/components/painel/IndicadorCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui/card';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { useXgestaoAdminDashboard } from '@features/xgestao/admin/hooks/use-admin-dashboard';
@@ -72,7 +72,7 @@ export default function AdminXgestaoPage() {
     return (
       <div className="p-6 md:p-10 space-y-8">
         <div><Skeleton className="h-8 w-52" /><Skeleton className="h-4 w-80 mt-2" /></div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="h-32 rounded-2xl" />)}
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
@@ -120,9 +120,9 @@ export default function AdminXgestaoPage() {
         </nav>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
         {cards.map((card) => (
-          <StatsCard key={card.label} {...card} luminous testId={`xgestao-kpi-${card.label.toLowerCase().replaceAll(' ', '-')}`} />
+          <IndicadorCard key={card.label} {...card} luminous testId={`xgestao-kpi-${card.label.toLowerCase().replaceAll(' ', '-')}`} />
         ))}
       </div>
       <p className="-mt-5 text-sm text-muted-foreground">

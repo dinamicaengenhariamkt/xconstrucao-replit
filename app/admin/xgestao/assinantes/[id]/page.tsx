@@ -12,7 +12,7 @@ import {
 import { Button } from '@shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui/card';
 import { Skeleton } from '@shared/components/ui/skeleton';
-import { StatsCard } from '@features/shared/components/StatsCard';
+import { IndicadorCard } from '@features/xgestao/components/painel/IndicadorCard';
 import { ProfitSummary } from '@features/shared/profit';
 import { AdminDashboardError } from '@features/xgestao/admin/components/AdminDashboardError';
 import {
@@ -183,25 +183,25 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
 
       {/* O StatsCard só aplica `testId` quando tem link; o invólucro identifica os KPIs. */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-testid="xgestao-assinante-kpis">
-        <StatsCard
+        <IndicadorCard
           label="Orçamento gerenciado"
           value={formatCurrency(consolidado.orcamento)}
           icon={RiMoneyDollarCircleLine}
           iconBgColor="bg-violet-50 text-violet-600 dark:bg-violet-900/20 dark:text-violet-300"
         />
-        <StatsCard
+        <IndicadorCard
           label="Custo real (saídas pagas)"
           value={formatCurrency(consolidado.custoReal)}
           icon={RiMoneyDollarCircleLine}
           iconBgColor="bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-300"
         />
-        <StatsCard
+        <IndicadorCard
           label="Obras"
           value={`${assinante.obrasGerenciadas} (${assinante.obrasAtivas} em andamento)`}
           icon={RiHammerLine}
           iconBgColor="bg-amber-50 text-amber-600 dark:bg-amber-900/20 dark:text-amber-300"
         />
-        <StatsCard
+        <IndicadorCard
           label="Último acesso"
           value={assinante.ultimoAcessoEm ? formatarDataAdmin(assinante.ultimoAcessoEm) : 'Nunca'}
           icon={RiTimeLine}

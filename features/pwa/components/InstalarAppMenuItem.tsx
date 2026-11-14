@@ -6,8 +6,8 @@ import { SidebarMenuButton, SidebarMenuItem, useSidebar } from '@shared/componen
 import { useInstalarApp } from '../lib/use-instalar-app';
 import { InstalarAppDialog } from './InstalarAppDialog';
 
-/** PWA — "Instalar app" no menu lateral do xgestão. Some dentro do app instalado. */
-export function InstalarAppMenuItem() {
+/** PWA — "Instalar app" no menu lateral do xgestão (painel e admin). Some dentro do app instalado. */
+export function InstalarAppMenuItem({ destino }: { destino?: string } = {}) {
   const { plataforma, comoApp } = useInstalarApp();
   const { setOpenMobile } = useSidebar();
   const [aberto, setAberto] = useState(false);
@@ -26,7 +26,7 @@ export function InstalarAppMenuItem() {
         <RiSmartphoneLine className="size-4" />
         <span className="text-sm font-medium">Instalar app</span>
       </SidebarMenuButton>
-      <InstalarAppDialog open={aberto} onOpenChange={setAberto} />
+      <InstalarAppDialog open={aberto} onOpenChange={setAberto} destino={destino} />
     </SidebarMenuItem>
   );
 }

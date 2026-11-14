@@ -100,6 +100,8 @@ export default defineConfig({
         "**/menu-celular.browser.spec.ts",
         "**/tema-painel.browser.spec.ts",
         "**/tema-painel-escuro-forcado.browser.spec.ts",
+        "**/painel-barras.browser.spec.ts",
+        "**/xgestao-admin-configuracoes.browser.spec.ts",
         "**/site-publico.browser.spec.ts",
       ],
       use: { ...devices["Desktop Chrome"] },

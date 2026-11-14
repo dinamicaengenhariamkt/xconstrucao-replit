@@ -30,9 +30,8 @@ import {
   getAdminNavigationContext,
   getAdminLogoutOptions,
   getAdminTopbarControls,
-  isAdminXgestaoPath,
 } from '../navigation-context';
-import { SeletorTemaMenu } from '@features/xgestao/tema/SeletorTemaMenu';
+import { PainelTopbar } from '@features/xgestao/components/painel/PainelTopbar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -103,6 +102,32 @@ export function AdminTopbar() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showGlobalSearch]);
+
+  // Admin do xgestão usa a mesma barra do painel do empreiteiro (sem busca, avisos nem divisor).
+  if (navigationContext.isXgestao) {
+    return (
+      <PainelTopbar
+        subtitulo="Gestão da plataforma"
+        usuario={user}
+        nomePadrao="Administrador"
+        contexto="Administrador xgestão"
+        onSair={handleLogout}
+        testIdSair="admin-topbar-logout"
+        itens={
+          <>
+            <DropdownMenuItem onClick={() => router.push('/admin/xgestao/configuracoes?tab=perfil')}>
+              <RiUserLine className="mr-2 size-4" />
+              Meu perfil
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.push('/admin/xgestao/configuracoes')} data-testid="admin-topbar-configuracoes">
+              <RiSettings3Line className="mr-2 size-4" />
+              Configurações
+            </DropdownMenuItem>
+          </>
+        }
+      />
+    );
+  }
 
   return (
     <header className="h-20 flex items-center justify-between px-4 md:px-12 py-2 border-b border-gray-100 dark:border-border bg-white/80 dark:bg-card/80 backdrop-blur-md sticky top-0 z-10">
@@ -298,8 +323,6 @@ export function AdminTopbar() {
                 </DropdownMenuItem>
               </>
             )}
-            {/* PRD 55 — o tema do painel vale só no admin do xgestão. */}
-            {isAdminXgestaoPath(pathname) && <SeletorTemaMenu />}
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={handleLogout}

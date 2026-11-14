@@ -16,7 +16,7 @@ import {
   SidebarHeader,
   useSidebar,
 } from '@shared/components/ui/sidebar';
-import { RiLogoutBoxRLine } from 'react-icons/ri';
+import { RiLogoutBoxRLine, RiSettings3Line } from 'react-icons/ri';
 import { Separator } from '@shared/components/ui/separator';
 import Image from 'next/image';
 import {
@@ -28,6 +28,10 @@ import {
   getAdminLogoutOptions,
   getVisibleAdminNavigationItems,
 } from '../navigation-context';
+import { PainelSidebar } from '@features/xgestao/components/painel/PainelSidebar';
+import { InstalarAppMenuItem } from '@features/pwa/components/InstalarAppMenuItem';
+
+const CONFIGURACOES_XGESTAO = { title: 'Configurações', url: '/admin/xgestao/configuracoes', icon: RiSettings3Line };
 
 export function AdminSidebar() {
   const pathname = usePathname();
@@ -58,10 +62,12 @@ export function AdminSidebar() {
     () => getVisibleAdminNavigationItems(ADMIN_NAV_ITEMS, navigationContext),
     [navigationContext],
   );
-  const bottomNavItems = useMemo(
-    () => getVisibleAdminNavigationItems(ADMIN_BOTTOM_NAV_ITEMS, navigationContext),
-    [navigationContext],
-  );
+  // No admin xgestão o rodapé ganha as Configurações do próprio xgestão; as da
+  // plataforma (/admin/configuracoes) seguem só no menu do marketplace.
+  const bottomNavItems = useMemo(() => {
+    const visiveis = getVisibleAdminNavigationItems(ADMIN_BOTTOM_NAV_ITEMS, navigationContext);
+    return isXgestao ? [...visiveis, CONFIGURACOES_XGESTAO] : visiveis;
+  }, [navigationContext, isXgestao]);
 
   // Best-match sobre a lista JÁ FILTRADA — senão o realce cairia em item que o
   // usuário não enxerga.
@@ -75,6 +81,22 @@ export function AdminSidebar() {
   }, [pathname, navItems, bottomNavItems]);
 
   const isActive = (url: string): boolean => url === activeUrl;
+
+  // Admin do xgestão usa o mesmo menu lateral do painel do empreiteiro. O do marketplace segue abaixo, sem mudança.
+  if (isXgestao) {
+    return (
+      <PainelSidebar
+        inicio="/admin/xgestao"
+        area="Admin xgestão"
+        itens={navItems}
+        itensRodape={bottomNavItems}
+        ativo={isActive}
+        antesDoRodape={<InstalarAppMenuItem destino="na administração do xgestão" />}
+        onSair={handleLogout}
+        testIdSair="admin-sidebar-logout"
+      />
+    );
+  }
 
   return (
     <Sidebar className="bg-[#FAFAFA] dark:bg-background">

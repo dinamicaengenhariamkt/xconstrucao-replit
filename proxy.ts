@@ -94,6 +94,22 @@ function loginRedirect(request: NextRequest): NextResponse {
   return NextResponse.redirect(url);
 }
 
+/**
+ * PWA: o app instalado abre o painel do xgestão (/xgestao/dashboard). O admin não
+ * entra nessa área; em vez de cair no login a cada abertura, vai para a área dele.
+ * Não libera nada: /admin/xgestao continua com as próprias checagens.
+ */
+function adminNaAreaDoEmpreiteiro(request: NextRequest, role: string, sub: string): NextResponse | null {
+  if (!isAdminLike(role)) return null;
+  if (
+    role === "superadmin" &&
+    verifyImpersonationToken(request.cookies.get("impersonation_token")?.value ?? "")?.actorId === sub
+  ) {
+    return null; // "Ver como" de verdade: segue a regra de baixo.
+  }
+  return NextResponse.redirect(new URL("/admin/xgestao", request.url));
+}
+
 function adminEscopoNegadoResponse(): NextResponse {
   return NextResponse.json(
     {
@@ -233,6 +249,10 @@ export async function proxy(request: NextRequest) {
 
     const payload = verifyAccessToken(accessToken);
     if (payload?.sub) {
+      if (rule.prefix === "/xgestao") {
+        const desvio = adminNaAreaDoEmpreiteiro(request, payload.role, payload.sub);
+        if (desvio) return desvio;
+      }
       // Token VÁLIDO → fonte de verdade da role. Role errada para a área → bloqueia.
       if (!rule.allow(payload.role)) return loginRedirect(request);
       if (
@@ -250,6 +270,10 @@ export async function proxy(request: NextRequest) {
       // (adulterado) → bloqueia. Se a role não bate com a área → redireciona.
       const claims = verifyAccessTokenAllowExpired(accessToken);
       if (!claims?.sub) return loginRedirect(request);
+      if (rule.prefix === "/xgestao") {
+        const desvio = adminNaAreaDoEmpreiteiro(request, claims.role, claims.sub);
+        if (desvio) return desvio;
+      }
       if (!rule.allow(claims.role)) return loginRedirect(request);
       if (
         rule.prefix === "/xgestao" &&

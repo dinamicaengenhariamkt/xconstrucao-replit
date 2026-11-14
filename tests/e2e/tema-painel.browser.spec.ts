@@ -33,8 +33,13 @@ const pastaFotos = process.env.FOTOS_TEMA;
 async function escolherTema(page: Page, rotulo: 'Claro' | 'Escuro' | 'Automático') {
   const opcao = page.getByRole('menuitemradio', { name: rotulo });
   // O menu fecha ao escolher; reabrir logo em seguida às vezes pega a animação de saída.
+  // O menu mostra só o tema escolhido; tocar nele abre as três opções.
+  const atual = page.getByTestId('painel-tema-atual');
   await expect(async () => {
-    if (!(await opcao.isVisible())) await page.locator('[aria-label="Abrir menu da conta"]').click();
+    if (!(await opcao.isVisible())) {
+      if (!(await atual.isVisible())) await page.locator('[aria-label="Abrir menu da conta"]').click();
+      await atual.click({ timeout: 2000 });
+    }
     await expect(opcao).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 15_000 });
   await opcao.click();
@@ -128,6 +133,7 @@ test.describe('PRD 55 — preferência de tema', () => {
     // Fora do xgestão o menu da conta não oferece tema.
     await page.locator('[aria-label="Abrir menu da conta"]').click();
     await expect(page.getByRole('menuitemradio', { name: 'Escuro' })).toHaveCount(0);
+    await expect(page.getByTestId('painel-tema-atual')).toHaveCount(0);
   });
 });
 

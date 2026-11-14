@@ -12,7 +12,7 @@ import {
   RiWallet3Line,
 } from 'react-icons/ri';
 import { PageHeader } from '@features/shared/components/PageHeader';
-import { StatsCard } from '@features/shared/components/StatsCard';
+import { IndicadorCard } from '@features/xgestao/components/painel/IndicadorCard';
 import {
   semaforoFinanceiro,
   semaforoPrazo,
@@ -250,7 +250,7 @@ export function XGestaoDashboard() {
         {/* XG27 — o outro sinal que o cliente pediu ("se está no prazo"), no card
             que já contava as obras em andamento. Sem atraso nenhum o badge some:
             um "0 atrasadas" verde seria ruído constante para dizer "tudo normal". */}
-        <StatsCard
+        <IndicadorCard
           luminous
           label="Obras ativas"
           value={resumo.ativas}
@@ -265,12 +265,12 @@ export function XGestaoDashboard() {
               : undefined
           }
         />
-        <StatsCard luminous label="Obras concluídas" value={resumo.concluidas} icon={RiCheckboxCircleLine} iconBgColor="bg-[#22846D]/10 text-[#22846D] dark:text-emerald-400" />
+        <IndicadorCard luminous label="Obras concluídas" value={resumo.concluidas} icon={RiCheckboxCircleLine} iconBgColor="bg-[#22846D]/10 text-[#22846D] dark:text-emerald-400" />
         {/* XG27 — no lugar do "Progresso médio": quanto do orçamento da carteira
             já virou custo, com a cor do estado. Reusa a prop `badge` que o
             `StatsCard` já aceita — nenhum componente novo. */}
         <div className="col-span-2 sm:col-span-1">
-        <StatsCard
+        <IndicadorCard
           luminous
           label="Saúde financeira"
           value={formatCurrency(resumo.custoReal)}
@@ -286,7 +286,7 @@ export function XGestaoDashboard() {
             obras da carteira, e "gerenciado" sugeria uma distinção inexistente:
             o próprio cliente perguntou se era o valor de uma obra só. */}
         <div className="col-span-2 sm:col-span-1">
-          <StatsCard luminous label="Orçamento total" value={formatCurrency(resumo.orcamento)} icon={RiMoneyDollarCircleLine} iconBgColor="bg-amber-50 text-amber-600 dark:bg-amber-900/20 dark:text-amber-400" />
+          <IndicadorCard luminous label="Orçamento total" value={formatCurrency(resumo.orcamento)} icon={RiMoneyDollarCircleLine} iconBgColor="bg-amber-50 text-amber-600 dark:bg-amber-900/20 dark:text-amber-400" />
         </div>
       </div>
 

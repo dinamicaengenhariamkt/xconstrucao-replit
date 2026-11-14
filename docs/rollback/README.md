@@ -66,3 +66,30 @@ O `rm` é necessário: esse layout é novo e liga o tema no admin. Os demais arq
 ### Desligar só o botão de tema (manter tudo claro)
 
 Apagar a linha `<SeletorTemaMenu />` em `features/xgestao/components/XGestaoTopbar.tsx` e o bloco `isAdminXgestaoPath(pathname) && <SeletorTemaMenu />` em `features/admin/components/AdminTopbar.tsx`, e trocar `PREFERENCIA_PADRAO` para `'claro'` em `features/xgestao/tema/painel-tema.ts`. O escuro forçado do navegador continua desligado (fica claro e com a logo visível).
+
+### Barras do xgestão unificadas (13/11/2026)
+
+Barra de cima e menu lateral do painel do empreiteiro e do admin xgestão passaram a usar as mesmas peças (`features/xgestao/components/painel/`). Na barra fica só o nome e a foto; contexto, plano e tema aparecem no menu da conta, e o tema mostra só a opção escolhida até ser tocado. O admin do marketplace não mudou.
+
+Voltar:
+
+```bash
+tar xzf docs/rollback/painel-barras-antes-2026-11-13.tar.gz
+rm -r features/xgestao/components/painel tests/e2e/painel-barras.browser.spec.ts
+# e tirar a linha "**/painel-barras.browser.spec.ts" do playwright.config.ts
+```
+
+### Configurações do admin xgestão e cards com valor alto (14/11/2026)
+
+Nova página `/admin/xgestao/configuracoes` (Meu perfil e Administradores) com API própria em `/api/admin/xgestao/administradores`. Só o superadmin adiciona, desativa ou gera nova senha; o admin criado ali fica com escopo `xgestao`. As Configurações da plataforma (`/admin/configuracoes`) e o `UsuariosTab` não mudaram. Os cards do xgestão passaram a usar `IndicadorCard` (cópia do `StatsCard`, que segue intacto), com o valor diminuindo em milhões e bilhões e o dashboard do admin em 3 por linha.
+
+Voltar:
+
+```bash
+tar xzf docs/rollback/painel-config-cards-antes-2026-11-14.tar.gz
+rm -r app/admin/xgestao/configuracoes app/api/admin/xgestao/administradores features/xgestao/admin/components/configuracoes
+rm features/xgestao/admin/lib/administradores.ts features/xgestao/components/painel/IndicadorCard.tsx
+rm tests/unit/xgestao-administradores.test.ts tests/e2e/xgestao-admin-configuracoes.browser.spec.ts
+```
+
+Administradores criados pela tela continuam no banco; desative-os antes, se quiser.
