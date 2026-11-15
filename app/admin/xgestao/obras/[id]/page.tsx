@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { use } from 'react';
 import { RiArrowLeftLine, RiLinkM } from 'react-icons/ri';
 import { Skeleton } from '@shared/components/ui/skeleton';
-import { ProfitCard } from '@features/shared/profit';
+import { LucroObraXgestao } from '@features/xgestao/admin/components/ResumoLucroXgestao';
 import { IndicadorCard } from '@features/xgestao/components/painel/IndicadorCard';
 import { AdminDashboardError } from '@features/xgestao/admin/components/AdminDashboardError';
 import { ObraPublicaShell } from '@features/xgestao/obra-publica/components/ObraPublicaShell';
@@ -107,10 +107,10 @@ export default function AdminXgestaoObraDetalhePage({
       {/* O lucro é leitura administrativa: não vai para o link público, porque
           revela a margem do assinante. A Saúde saiu na XG34 (dado morto). */}
       <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0">
-        <ProfitCard
+        <LucroObraXgestao
           metrics={lucro.metrics}
-          title="Lucro desta obra"
-          description="Receita menos custos lançados pelo assinante."
+          titulo="Lucro desta obra"
+          descricao="Receita menos custos lançados pelo assinante."
         />
       </div>
 

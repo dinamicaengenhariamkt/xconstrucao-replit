@@ -1,7 +1,7 @@
 'use client';
 
 import { ROTULO_PROBLEMA_COBRANCA, TIPOS_PROBLEMA_COBRANCA } from '@features/xgestao/admin/lib/cobranca-rotulos';
-import { tierLabel } from '@features/xgestao/admin/plano-label';
+import { planosNaDistribuicao, tierLabel } from '@features/xgestao/admin/plano-label';
 import Link from 'next/link';
 import { IndicadorCard } from '@features/xgestao/components/painel/IndicadorCard';
 import { CabecalhoPagina } from '@features/xgestao/components/painel/CabecalhoPagina';
@@ -163,9 +163,9 @@ export default function AdminXgestaoPage() {
                 <RiPieChart2Line /> Distribuição dos planos
               </p>
               <div className="grid grid-cols-3 gap-2 text-center [&>*]:min-w-0">
-                {(['basic', 'basic_plus', 'premium', 'free', 'pro', 'enterprise'] as const).map(tier => (
+                {planosNaDistribuicao(distribuicao).map(tier => (
                   <div key={tier} className="rounded-lg bg-gray-50 p-2 dark:bg-muted">
-                    <strong className="block">{distribuicao[tier] ?? 0}</strong>
+                    <strong className="block">{distribuicao[tier as keyof typeof distribuicao] ?? 0}</strong>
                     <span className="text-[10px] text-muted-foreground">{tierLabel(tier)}</span>
                   </div>
                 ))}

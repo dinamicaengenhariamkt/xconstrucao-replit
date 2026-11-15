@@ -46,7 +46,7 @@ export const ROTULO_PERFIL_ADMINISTRADOR: Record<PerfilAdministrador, string> = 
 };
 
 export const DESCRICAO_PERFIL_ADMINISTRADOR: Record<PerfilAdministrador, string> = {
-  superadmin: 'Acesso total, inclusive marketplace e configurações da plataforma.',
+  superadmin: 'Acesso total, inclusive às configurações da plataforma.',
   'admin-xgestao': 'Acessa só a administração do xgestão.',
   'admin-plataforma': 'Gerenciado nas configurações da plataforma.',
 };

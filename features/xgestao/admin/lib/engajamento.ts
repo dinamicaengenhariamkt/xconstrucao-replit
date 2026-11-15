@@ -133,3 +133,18 @@ export function compararSemUso(a: EngajamentoAssinante, b: EngajamentoAssinante)
   const db = b.diasSemUso ?? Number.POSITIVE_INFINITY;
   return db - da;
 }
+
+/**
+ * Explica o "uso" quando ele não diz o bastante sozinho: quem só se cadastrou,
+ * quem entrou mas não criou obra, quem criou obra e nunca lançou nada nela.
+ * `null` quando o uso já se explica (tem obra e tem registro).
+ */
+export function observacaoUso(obrasGerenciadas: number, engajamento: Pick<EngajamentoAssinante, 'nivel' | 'ultimoRegistroEm'>): string | null {
+  if (obrasGerenciadas === 0) {
+    return engajamento.nivel === 'nunca'
+      ? 'Só se cadastrou: nenhuma obra criada e nada lançado'
+      : 'Entrou, mas ainda não criou nenhuma obra';
+  }
+  if (!engajamento.ultimoRegistroEm) return 'Tem obra, mas nunca lançou nada nela';
+  return null;
+}

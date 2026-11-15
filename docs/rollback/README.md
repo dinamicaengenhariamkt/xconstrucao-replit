@@ -106,3 +106,23 @@ rm features/xgestao/admin/lib/menu-admin.ts features/xgestao/components/painel/C
 rm -rf features/xgestao/admin/components/assinantes
 rm tests/e2e/xgestao-fotos-ux.browser.spec.ts tests/e2e/xgestao-padrao-visual.browser.spec.ts
 ```
+
+## Admin xgestão só com xgestão (15/11/2026)
+
+Distribuição só com Basic, Basic Plus e Premium; texto sobre marketplace removido do Financeiro e da descrição do Super admin; cards de lucro (Financeiro, detalhe do assinante e da obra) e de cancelamentos (Conversão) com o hover do Dashboard; observação do uso no Engajamento.
+
+Arquivo novo: `features/xgestao/admin/components/ResumoLucroXgestao.tsx` (apagar ao desfazer).
+
+```bash
+tar -xzf docs/rollback/admin-xgestao-so-xgestao-antes-2026-11-15.tar.gz
+rm features/xgestao/admin/components/ResumoLucroXgestao.tsx
+```
+
+## Sessão com duas abas abertas (15/11/2026)
+
+A renovação da sessão passa a usar uma trava entre abas (`features/auth/utils/trava-entre-abas.ts`). Antes, duas abas renovando juntas faziam uma delas levar "Sessão revogada".
+
+```bash
+tar -xzf docs/rollback/sessao-duas-abas-antes-2026-11-15.tar.gz
+rm features/auth/utils/trava-entre-abas.ts tests/unit/auth-trava-entre-abas.test.ts tests/e2e/auth-duas-abas.browser.spec.ts
+```

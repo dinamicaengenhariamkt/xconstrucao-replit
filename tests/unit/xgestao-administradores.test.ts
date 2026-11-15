@@ -6,7 +6,10 @@ import {
   camposDeCriacao,
   perfilAdministrador,
   podeGerenciarAdministradores,
+  DESCRICAO_PERFIL_ADMINISTRADOR,
 } from '@features/xgestao/admin/lib/administradores';
+import { planosNaDistribuicao } from '@features/xgestao/admin/plano-label';
+import { observacaoUso } from '@features/xgestao/admin/lib/engajamento';
 import { adminEscopoPodeAcessar } from '@features/auth/api/admin-scope';
 import { rotuloNoAdminXgestao } from '@features/xgestao/admin/lib/menu-admin';
 import { ADMIN_NAV_ITEMS } from '@features/admin/constants';
@@ -80,5 +83,33 @@ describe('menu do admin xgestão', () => {
     assert.deepEqual(doXgestao.map(rotuloNoAdminXgestao), ['Dashboard', 'Obras', 'Assinantes', 'Conversão', 'Financeiro', 'Engajamento', 'Mês a mês']);
     // Os títulos originais seguem com o sufixo (é o que o menu do marketplace mostra).
     assert.ok(doXgestao.slice(1).every((item) => item.title.endsWith(' xgestão')));
+  });
+});
+
+describe('admin xgestão sem referência ao marketplace', () => {
+  it('distribuição mostra só os planos vendidos; antigos só se ainda houver alguém', () => {
+    const zerada = { free: 4, pro: 0, enterprise: 0, basic: 1, basic_plus: 0, premium: 2 };
+    assert.deepEqual(planosNaDistribuicao(zerada), ['basic', 'basic_plus', 'premium']);
+    assert.deepEqual(planosNaDistribuicao({ ...zerada, pro: 1 }), ['basic', 'basic_plus', 'premium', 'pro']);
+  });
+
+  it('descrição dos papéis não fala de marketplace', () => {
+    for (const texto of Object.values(DESCRICAO_PERFIL_ADMINISTRADOR)) assert.doesNotMatch(texto, /marketplace/i);
+  });
+});
+
+describe('observação do uso no engajamento', () => {
+  const base = { nivel: 'nunca' as const, ultimoRegistroEm: null };
+  it('só se cadastrou', () => {
+    assert.equal(observacaoUso(0, base), 'Só se cadastrou: nenhuma obra criada e nada lançado');
+  });
+  it('entrou e não criou obra', () => {
+    assert.equal(observacaoUso(0, { ...base, nivel: 'ativo_7d' }), 'Entrou, mas ainda não criou nenhuma obra');
+  });
+  it('tem obra sem registro', () => {
+    assert.equal(observacaoUso(2, { ...base, nivel: 'ativo_30d' }), 'Tem obra, mas nunca lançou nada nela');
+  });
+  it('uso que já se explica fica sem observação', () => {
+    assert.equal(observacaoUso(1, { nivel: 'ativo_7d', ultimoRegistroEm: '2026-11-10T12:00:00.000Z' }), null);
   });
 });

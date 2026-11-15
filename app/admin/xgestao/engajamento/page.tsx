@@ -11,6 +11,7 @@ import {
   DIAS_SEM_USO,
   NIVEIS_ENGAJAMENTO,
   ROTULO_ENGAJAMENTO,
+  observacaoUso,
   type GrupoEngajamento,
   type NivelEngajamento,
 } from '@features/xgestao/admin/lib/engajamento';
@@ -33,6 +34,12 @@ function dias(valor: number | null): string {
   if (valor === null) return 'nunca usou';
   if (valor === 0) return 'hoje';
   return valor === 1 ? 'há 1 dia' : `há ${valor} dias`;
+}
+
+/** Linha de apoio abaixo do uso: deixa claro o que "nunca usou" significa. */
+function Observacao({ texto, testId }: { texto: string | null; testId?: string }) {
+  if (!texto) return null;
+  return <span className="mt-1 block max-w-[16rem] text-xs text-muted-foreground" data-testid={testId}>{texto}</span>;
 }
 
 function Grupo({ titulo, grupo, testId }: { titulo: string; grupo: GrupoEngajamento; testId: string }) {
@@ -123,6 +130,7 @@ export default function AdminXgestaoEngajamentoPage() {
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-bold">{a.empreiteiraNome}</span>
                     <span className="block truncate text-xs text-muted-foreground">{a.nome || 'Responsável não informado'} · {tierLabel(a.tier)}</span>
+                    <Observacao texto={observacaoUso(a.obrasGerenciadas, a.engajamento)} />
                   </span>
                   <div className="flex shrink-0 items-center gap-2 text-xs">
                     <SituacaoAssinanteBadge situacao={a.situacao} />
@@ -161,9 +169,10 @@ export default function AdminXgestaoEngajamentoPage() {
                     <Link href={`/admin/xgestao/assinantes/${a.userId}`} className="font-semibold hover:text-primary">{a.empreiteiraNome}</Link>
                   </td>
                   <td className="py-2">
-                    <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', NIVEL_STYLE[a.engajamento.nivel])}>
+                    <span className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold', NIVEL_STYLE[a.engajamento.nivel])}>
                       {dias(a.engajamento.diasSemUso)}
                     </span>
+                    <Observacao texto={observacaoUso(a.obrasGerenciadas, a.engajamento)} testId={`xgestao-engajamento-obs-${a.userId}`} />
                   </td>
                   <td className="py-2 text-xs">{a.engajamento.ultimoUsoTitularEm ? formatarDataAdmin(a.engajamento.ultimoUsoTitularEm) : 'nunca'}</td>
                   <td className="py-2 text-xs">{a.engajamento.ultimoUsoEquipeEm ? formatarDataAdmin(a.engajamento.ultimoUsoEquipeEm) : '—'}</td>

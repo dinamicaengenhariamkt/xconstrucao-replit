@@ -10,7 +10,7 @@ import {
 } from 'react-icons/ri';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { IndicadorCard } from '@features/xgestao/components/painel/IndicadorCard';
-import { ProfitSummary } from '@features/shared/profit';
+import { ResumoLucroXgestao } from '@features/xgestao/admin/components/ResumoLucroXgestao';
 import { AdminDashboardError } from '@features/xgestao/admin/components/AdminDashboardError';
 import { useXgestaoAdminFinanceiro } from '@features/xgestao/admin/hooks/use-admin-xgestao';
 import { formatCurrency } from '@shared/lib/formatters';
@@ -20,8 +20,8 @@ import { RiDownloadLine } from 'react-icons/ri';
 import { Button } from '@shared/components/ui/button';
 import { cn } from '@shared/lib/utils';
 import { CabecalhoPagina } from '@features/xgestao/components/painel/CabecalhoPagina';
+import { planosNaDistribuicao, tierLabel } from '@features/xgestao/admin/plano-label';
 
-const TIER_LABEL: Record<string, string> = { free: 'Somente leitura', pro: 'Basic anterior', enterprise: 'Pro anterior', basic: 'Basic', basic_plus: 'Basic Plus', premium: 'Premium' };
 
 export default function AdminXgestaoFinanceiroPage() {
   // CRM-11 — período da lista de estornos e chargebacks.
@@ -91,22 +91,18 @@ export default function AdminXgestaoFinanceiroPage() {
         <div className="mt-4 rounded-xl border border-card-border bg-card p-5 shadow-sm">
           <p className="text-lg font-semibold tracking-tight text-gray-900 dark:text-foreground">Distribuição por plano</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            {Object.entries(faturamento.distribuicaoPlanos).map(([tier, total]) => (
-              <div key={tier} className="rounded-xl bg-gray-50 p-4 dark:bg-muted">
+            {planosNaDistribuicao(faturamento.distribuicaoPlanos).map((tier) => (
+              <div key={tier} className="rounded-xl bg-gray-50 p-4 dark:bg-muted" data-testid={`xgestao-distribuicao-${tier}`}>
                 <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-muted-foreground">
-                  {TIER_LABEL[tier] ?? tier}
+                  {tierLabel(tier)}
                 </p>
                 {/* PRD 55 (A4) — menor que os KPIs de receita acima: a distribuição é detalhe. */}
-                <p className="mt-1 text-xl font-bold text-gray-900 dark:text-foreground">{total}</p>
+                <p className="mt-1 text-xl font-bold text-gray-900 dark:text-foreground">
+                  {faturamento.distribuicaoPlanos[tier as keyof typeof faturamento.distribuicaoPlanos] ?? 0}
+                </p>
               </div>
             ))}
           </div>
-          {/* Registra a diferença de modelo para não ser reaberta: no xgestão a
-              receita é assinatura, não retenção sobre o pagamento da obra. */}
-          <p className="mt-4 text-xs text-muted-foreground">
-            O xgestão é vendido por assinatura. Não há split nem comissão sobre o valor das obras —
-            esse modelo é do marketplace.
-          </p>
         </div>
       </section>
 
@@ -134,7 +130,7 @@ export default function AdminXgestaoFinanceiroPage() {
               <tbody className="divide-y divide-gray-100 dark:divide-border [&>tr:hover]:bg-gray-50 dark:[&>tr:hover]:bg-muted/60">
                 {receita.porPlano.map((linha) => (
                   <tr key={linha.tier} data-testid={`xgestao-receita-plano-${linha.tier}`}>
-                    <td className="py-2 font-semibold">{TIER_LABEL[linha.tier] ?? linha.tier}</td>
+                    <td className="py-2 font-semibold">{tierLabel(linha.tier)}</td>
                     <td className="py-2 whitespace-nowrap pl-4 text-right">{linha.pagantes}</td>
                     <td className="py-2 whitespace-nowrap pl-4 text-right font-bold">{formatCurrency(linha.mrr)}</td>
                     <td className="py-2 whitespace-nowrap pl-4 text-right">{linha.saindo ? `${linha.saindo} · ${formatCurrency(linha.mrrSaindo)}` : '0'}</td>
@@ -277,10 +273,10 @@ export default function AdminXgestaoFinanceiroPage() {
         <h2 className="mb-4 text-lg font-semibold tracking-tight text-gray-900 dark:text-foreground">
           Lucro dos assinantes
         </h2>
-        <ProfitSummary
+        <ResumoLucroXgestao
           summary={lucro}
-          title="Lucro consolidado das obras"
-          description="Receita menos custos lançados pelos assinantes nas obras do xgestão."
+          titulo="Lucro consolidado das obras"
+          descricao="Receita menos custos lançados pelos assinantes nas obras do xgestão."
         />
       </section>
     </div>

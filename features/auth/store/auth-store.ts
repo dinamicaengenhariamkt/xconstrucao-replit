@@ -8,6 +8,7 @@ import { devtools, persist } from 'zustand/middleware';
 import { queryClient } from '@shared/lib/queryClient';
 import { buildLogoutRedirect, type LogoutPersona } from '@features/auth/utils/logout-redirect';
 import { RegistrationRateLimitError } from '@features/auth/utils/register-error';
+import { comTravaEntreAbas } from '@features/auth/utils/trava-entre-abas';
 
 // Tipos
 interface User {
@@ -180,13 +181,17 @@ export const useAuthStore = create<AuthState>()(
             _refreshPromise ??
             (async () => {
               try {
-                const res = await fetch('/api/auth/refresh', {
-                  method: 'POST',
-                  credentials: 'include',
-                  cache: 'no-store',
-                  // Uma rede sem resposta não pode manter /onboarding no loader.
-                  signal: AbortSignal.timeout(20_000),
-                });
+                // Trava também entre abas (e o app instalado): a trava acima
+                // vale só para esta aba. Ver utils/trava-entre-abas.ts.
+                const res = await comTravaEntreAbas('xcon-auth-refresh', () =>
+                  fetch('/api/auth/refresh', {
+                    method: 'POST',
+                    credentials: 'include',
+                    cache: 'no-store',
+                    // Uma rede sem resposta não pode manter /onboarding no loader.
+                    signal: AbortSignal.timeout(20_000),
+                  }),
+                );
 
                 if (!res.ok) return false;
 

@@ -93,6 +93,18 @@ test('admin xgestão: menu, títulos e cards seguem o mesmo padrão', async ({ p
     estilos.set(caminho, `${tamanho}/${peso}`);
     if (caminho.endsWith('/conversao')) {
       expect(await hoverDe('[data-testid="xgestao-funil-iniciados"]')).toEqual(hoverDashboard);
+      expect(await hoverDe('[data-testid="xgestao-cancel-novas"]')).toEqual(hoverDashboard);
+    }
+    if (caminho.endsWith('/financeiro')) {
+      // Só xgestão aqui: sem texto de marketplace e só os planos vendidos hoje.
+      await expect(page.getByText(/marketplace|split/i)).toHaveCount(0);
+      // Os três vigentes sempre; plano antigo só aparece se ainda houver alguém nele.
+      for (const tier of ['basic', 'basic_plus', 'premium']) {
+        await expect(page.getByTestId(`xgestao-distribuicao-${tier}`)).toBeVisible();
+      }
+      await expect(page.getByTestId('xgestao-distribuicao-free')).toHaveCount(0);
+      // Cards de lucro com o mesmo hover do Dashboard.
+      expect(await hoverDe('[data-testid="xgestao-lucro-receita"]')).toEqual(hoverDashboard);
     }
   }
   expect(new Set(estilos.values()), JSON.stringify(Object.fromEntries(estilos))).toEqual(new Set(['30px/800']));

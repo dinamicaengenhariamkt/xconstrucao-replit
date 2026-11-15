@@ -13,7 +13,7 @@ import { Button } from '@shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui/card';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { IndicadorCard } from '@features/xgestao/components/painel/IndicadorCard';
-import { ProfitSummary } from '@features/shared/profit';
+import { ResumoLucroXgestao } from '@features/xgestao/admin/components/ResumoLucroXgestao';
 import { AdminDashboardError } from '@features/xgestao/admin/components/AdminDashboardError';
 import {
   BotoesContato,
@@ -390,10 +390,10 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
       </section>
 
       <section>
-        <ProfitSummary
+        <ResumoLucroXgestao
           summary={lucro}
-          title="Lucro das obras deste assinante"
-          description="Receita menos custos lançados pelo assinante. Diagnóstico interno; nunca aparece no link público."
+          titulo="Lucro das obras deste assinante"
+          descricao="Receita menos custos lançados pelo assinante. Diagnóstico interno; nunca aparece no link público."
         />
       </section>
 

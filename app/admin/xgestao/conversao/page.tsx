@@ -18,6 +18,7 @@ import { formatCurrency, formatDate } from '@shared/lib/formatters';
 import { cn } from '@shared/lib/utils';
 import { PERIODOS_ADMIN, ROTULO_PERIODO, type PeriodoAdmin } from '@features/xgestao/admin/lib/estornos';
 import { rotuloMotivoCancelamento } from '@features/xgestao/lib/motivo-cancelamento';
+import { CartaoResumo } from '@features/xgestao/components/painel/CartaoResumo';
 import { CabecalhoPagina } from '@features/xgestao/components/painel/CabecalhoPagina';
 
 const TIPO_SAIDA: Record<string, { rotulo: string; estilo: string }> = {
@@ -207,11 +208,14 @@ export default function AdminXgestaoConversaoPage() {
             { id: 'agendados', rotulo: 'Cancelaram, ainda usam', v: cancelamentos.agendados },
             { id: 'inadimplentes', rotulo: 'Pagamento pendente', v: cancelamentos.inadimplentes },
           ].map((item) => (
-            <div key={item.id} className="rounded-xl border border-card-border bg-card p-5 shadow-sm" data-testid={`xgestao-cancel-${item.id}`}>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{item.rotulo}</p>
-              <p className="mt-1 text-2xl font-extrabold" data-valor={item.v.quantidade}>{item.v.quantidade}</p>
-              <p className="text-xs text-muted-foreground">{formatCurrency(item.v.mrr)} por mês</p>
-            </div>
+            <CartaoResumo
+              key={item.id}
+              rotulo={item.rotulo}
+              valor={item.v.quantidade}
+              dataValor={item.v.quantidade}
+              nota={`${formatCurrency(item.v.mrr)} por mês`}
+              testId={`xgestao-cancel-${item.id}`}
+            />
           ))}
         </div>
         <p className="mt-3 text-sm text-muted-foreground" data-testid="xgestao-cancel-taxa">
