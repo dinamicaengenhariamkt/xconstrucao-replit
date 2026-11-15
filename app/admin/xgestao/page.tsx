@@ -4,6 +4,8 @@ import { ROTULO_PROBLEMA_COBRANCA, TIPOS_PROBLEMA_COBRANCA } from '@features/xge
 import { tierLabel } from '@features/xgestao/admin/plano-label';
 import Link from 'next/link';
 import { IndicadorCard } from '@features/xgestao/components/painel/IndicadorCard';
+import { CabecalhoPagina } from '@features/xgestao/components/painel/CabecalhoPagina';
+import { CartaoResumo } from '@features/xgestao/components/painel/CartaoResumo';
 import { Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui/card';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { useXgestaoAdminDashboard } from '@features/xgestao/admin/hooks/use-admin-dashboard';
@@ -72,10 +74,10 @@ export default function AdminXgestaoPage() {
     return (
       <div className="p-6 md:p-10 space-y-8">
         <div><Skeleton className="h-8 w-52" /><Skeleton className="h-4 w-80 mt-2" /></div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 [&>*]:min-w-0">
           {Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="h-32 rounded-2xl" />)}
         </div>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
           <Skeleton className="h-64 rounded-2xl" />
           <Skeleton className="h-64 rounded-2xl" />
         </div>
@@ -95,32 +97,12 @@ export default function AdminXgestaoPage() {
 
   return (
     <div className="p-6 md:p-10 space-y-8" data-testid="admin-xgestao-page">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-foreground">xgestão</h1>
-          <p className="text-sm text-muted-foreground mt-1">Visão operacional e financeira das obras próprias gerenciadas.</p>
-        </div>
-        <nav className="flex flex-wrap gap-2">
-          {[
-            { href: '/admin/xgestao/obras', label: 'Obras' },
-            { href: '/admin/xgestao/assinantes', label: 'Assinantes' },
-            { href: '/admin/xgestao/conversao', label: 'Conversão' },
-            { href: '/admin/xgestao/engajamento', label: 'Engajamento' },
-            { href: '/admin/xgestao/historico', label: 'Mês a mês' },
-            { href: '/admin/xgestao/financeiro', label: 'Financeiro' },
-          ].map((atalho) => (
-            <Link
-              key={atalho.href}
-              href={atalho.href}
-              className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold text-gray-600 transition-colors hover:border-primary/40 hover:text-primary dark:border-border dark:text-slate-300"
-            >
-              {atalho.label}
-            </Link>
-          ))}
-        </nav>
-      </div>
+      <CabecalhoPagina
+        titulo="Dashboard"
+        subtitulo="Visão operacional e financeira das obras próprias gerenciadas."
+      />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 [&>*]:min-w-0">
         {cards.map((card) => (
           <IndicadorCard key={card.label} {...card} luminous testId={`xgestao-kpi-${card.label.toLowerCase().replaceAll(' ', '-')}`} />
         ))}
@@ -128,14 +110,14 @@ export default function AdminXgestaoPage() {
       <p className="-mt-5 text-sm text-muted-foreground">
         {indicadores?.empreiteirasComPerfil ?? 0} empresas com perfil; {indicadores?.assinantes ?? 0} responsáveis com acesso xgestão; {indicadores?.membrosEquipe ?? 0} vínculos de membros. Membros são exibidos dentro da empresa e não contam como empresa ou assinatura.
       </p>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="border-gray-100 dark:border-border lg:col-span-2" data-testid="xgestao-operacao-resumo">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 [&>*]:min-w-0">
+        <Card className="border-card-border dark:border-border lg:col-span-2" data-testid="xgestao-operacao-resumo">
           <CardHeader>
             <CardTitle className="text-lg">Operação das obras</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
             {(Object.keys(STATUS_LABEL) as XgestaoAdminObraStatus[]).map((status) => (
-              <div key={status} className="flex items-center justify-between rounded-xl border border-gray-100 p-3 dark:border-border">
+              <div key={status} className="flex items-center justify-between rounded-xl border border-card-border p-3 dark:border-border">
                 <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', STATUS_STYLE[status])}>
                   {STATUS_LABEL[status]}
                 </span>
@@ -145,7 +127,7 @@ export default function AdminXgestaoPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-gray-100 dark:border-border" data-testid="xgestao-financeiro-resumo">
+        <Card className="border-card-border dark:border-border" data-testid="xgestao-financeiro-resumo">
           <CardHeader>
             <CardTitle className="text-lg">Resumo financeiro</CardTitle>
           </CardHeader>
@@ -176,11 +158,11 @@ export default function AdminXgestaoPage() {
               <span className="flex items-center gap-1.5 text-muted-foreground"><RiLinkM /> Links ativos</span>
               <span className="font-bold">{indicadores?.linksPublicosAtivos ?? 0}</span>
             </div>
-            <div className="border-t border-gray-100 pt-3 dark:border-border">
+            <div className="border-t border-card-border pt-3 dark:border-border">
               <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 <RiPieChart2Line /> Distribuição dos planos
               </p>
-              <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="grid grid-cols-3 gap-2 text-center [&>*]:min-w-0">
                 {(['basic', 'basic_plus', 'premium', 'free', 'pro', 'enterprise'] as const).map(tier => (
                   <div key={tier} className="rounded-lg bg-gray-50 p-2 dark:bg-muted">
                     <strong className="block">{distribuicao[tier] ?? 0}</strong>
@@ -193,8 +175,8 @@ export default function AdminXgestaoPage() {
         </Card>
       </div>
 
-      <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <Card className="border-gray-100 dark:border-border" data-testid="xgestao-obras-recentes">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
+        <Card className="border-card-border dark:border-border" data-testid="xgestao-obras-recentes">
           <CardHeader className="flex-row items-center justify-between">
             <div>
               <CardTitle className="text-lg">Obras recentes</CardTitle>
@@ -211,7 +193,7 @@ export default function AdminXgestaoPage() {
             {data?.obras.length ? (
               <div className="divide-y divide-gray-100 dark:divide-border">
                 {data.obras.map((obra) => (
-                  <div key={obra.id} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_110px_130px] sm:items-center" data-testid={`xgestao-obra-${obra.id}`}>
+                  <div key={obra.id} className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_110px_130px] sm:items-center [&>*]:min-w-0" data-testid={`xgestao-obra-${obra.id}`}>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
@@ -251,7 +233,7 @@ export default function AdminXgestaoPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-gray-100 dark:border-border" data-testid="xgestao-alertas">
+        <Card className="border-card-border dark:border-border" data-testid="xgestao-alertas">
           <CardHeader>
             <CardTitle className="text-lg">Alertas operacionais</CardTitle>
             <div className="flex flex-wrap gap-2 pt-2 text-xs">
@@ -301,7 +283,7 @@ export default function AdminXgestaoPage() {
       </section>
 
       {/* XG45 — números comerciais; o detalhe fica em Conversão e Financeiro. */}
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-testid="xgestao-comercial-resumo">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0" data-testid="xgestao-comercial-resumo">
         {[
           { id: 'conversao', href: '/admin/xgestao/conversao', rotulo: 'Conversão do teste', valor: comercial?.taxaConversao == null ? 'sem dados' : `${comercial.taxaConversao.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`, nota: `${comercial?.convertidos ?? 0} assinaram · ${comercial?.emTeste ?? 0} no teste` },
           { id: 'mrr', href: '/admin/xgestao/financeiro', rotulo: 'Recorrente mensal', valor: formatCurrency(comercial?.mrr ?? 0), nota: comercial?.ticketMedio == null ? 'sem pagantes' : `ticket médio ${formatCurrency(comercial.ticketMedio)}` },
@@ -323,44 +305,41 @@ export default function AdminXgestaoPage() {
               : 'nenhuma no momento',
           },
         ].map((item) => (
-          <Link
+          <CartaoResumo
             key={item.id}
             href={item.href}
-            className="rounded-2xl border border-gray-100 bg-white p-5 transition-colors hover:border-primary/40 dark:border-border dark:bg-card"
-            data-testid={`xgestao-comercial-${item.id}`}
-          >
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{item.rotulo}</p>
-            <p className="mt-1 text-2xl font-extrabold">{item.valor}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{item.nota}</p>
-          </Link>
+            rotulo={item.rotulo}
+            valor={item.valor}
+            nota={item.nota}
+            testId={`xgestao-comercial-${item.id}`}
+          />
         ))}
       </section>
 
       {/* CRM-06 — atalhos para os segmentos mais urgentes, já filtrados e ordenados na lista. */}
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-testid="xgestao-segmentos-urgentes">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0" data-testid="xgestao-segmentos-urgentes">
         {[
           { id: 'teste-7d', href: '/admin/xgestao/assinantes?janela=teste_7d&ordem=urgencia', rotulo: 'Teste acaba em 7 dias', valor: resumo?.testeAcabando7d ?? 0, nota: 'em teste grátis; contato antes de acabar' },
           { id: 'aguardando', href: '/admin/xgestao/assinantes?situacao=aguardando_pagamento&ordem=urgencia', rotulo: 'Aguardando 1º pagamento', valor: resumo?.porSituacao.aguardando_pagamento ?? 0, nota: 'assinaram no teste e ainda não pagaram' },
           { id: 'inadimplentes', href: '/admin/xgestao/assinantes?situacao=inadimplente&ordem=atraso', rotulo: 'Inadimplentes', valor: resumo?.porSituacao.inadimplente ?? 0, nota: 'pagamento pendente, na carência' },
           { id: 'cancelamentos', href: '/admin/xgestao/assinantes?situacao=cancelamento_agendado&ordem=urgencia', rotulo: 'Cancelamentos agendados', valor: resumo?.porSituacao.cancelamento_agendado ?? 0, nota: 'ainda usam até o fim do período pago' },
         ].map((item) => (
-          <Link
+          <CartaoResumo
             key={item.id}
             href={item.href}
-            className="rounded-2xl border border-gray-100 bg-white p-5 transition-colors hover:border-primary/40 dark:border-border dark:bg-card"
-            data-testid={`xgestao-segmento-${item.id}`}
-          >
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{item.rotulo}</p>
-            <p className="mt-1 text-2xl font-extrabold" data-valor={item.valor}>{item.valor}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{item.nota}</p>
-          </Link>
+            rotulo={item.rotulo}
+            valor={item.valor}
+            dataValor={item.valor}
+            nota={item.nota}
+            testId={`xgestao-segmento-${item.id}`}
+          />
         ))}
       </section>
 
       {/* XG44 — a home mostra o macro das assinaturas; a lista completa e o
           detalhe de cada assinante ficam nas páginas próprias. */}
-      <section className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
-        <Card className="border-gray-100 dark:border-border" data-testid="xgestao-assinaturas-resumo">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
+        <Card className="border-card-border dark:border-border" data-testid="xgestao-assinaturas-resumo">
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle className="text-lg">Situação das assinaturas</CardTitle>
             <Link href="/admin/xgestao/assinantes" className="text-sm font-bold text-muted-foreground transition-colors hover:text-primary">
@@ -372,7 +351,7 @@ export default function AdminXgestaoPage() {
               <Link
                 key={codigo}
                 href={`/admin/xgestao/assinantes?situacao=${codigo}`}
-                className="flex items-center justify-between rounded-xl border border-gray-100 px-3 py-2 transition-colors hover:border-primary/40 dark:border-border"
+                className="flex items-center justify-between rounded-xl border border-card-border px-3 py-2 transition-colors hover:border-primary/40 dark:border-border"
                 data-testid={`xgestao-assinaturas-situacao-${codigo}`}
               >
                 <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', SITUACAO_STYLE[codigo])}>
@@ -384,7 +363,7 @@ export default function AdminXgestaoPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-gray-100 dark:border-border" data-testid="xgestao-assinantes-atencao">
+        <Card className="border-card-border dark:border-border" data-testid="xgestao-assinantes-atencao">
           <CardHeader className="flex-row items-center justify-between">
             <div>
               <CardTitle className="text-lg">Assinantes que pedem atenção</CardTitle>

@@ -30,6 +30,7 @@ import {
 } from '../navigation-context';
 import { PainelSidebar } from '@features/xgestao/components/painel/PainelSidebar';
 import { InstalarAppMenuItem } from '@features/pwa/components/InstalarAppMenuItem';
+import { rotuloNoAdminXgestao } from '@features/xgestao/admin/lib/menu-admin';
 
 const CONFIGURACOES_XGESTAO = { title: 'Configurações', url: '/admin/xgestao/configuracoes', icon: RiSettings3Line };
 
@@ -88,7 +89,7 @@ export function AdminSidebar() {
       <PainelSidebar
         inicio="/admin/xgestao"
         area="Admin xgestão"
-        itens={navItems}
+        itens={navItems.map((item) => ({ ...item, title: rotuloNoAdminXgestao(item) }))}
         itensRodape={bottomNavItems}
         ativo={isActive}
         antesDoRodape={<InstalarAppMenuItem destino="na administração do xgestão" />}

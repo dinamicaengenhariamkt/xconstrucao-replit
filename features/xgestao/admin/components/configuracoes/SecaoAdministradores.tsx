@@ -86,7 +86,7 @@ export function SecaoAdministradores() {
 
   return (
     <div className="flex flex-col gap-6" data-testid="xgestao-config-administradores">
-      <Card className="rounded-xl border border-gray-100 dark:border-gray-800">
+      <Card className="rounded-xl border border-card-border dark:border-gray-800">
         <CardHeader className="p-6 pb-0">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>

@@ -93,3 +93,16 @@ rm tests/unit/xgestao-administradores.test.ts tests/e2e/xgestao-admin-configurac
 ```
 
 Administradores criados pela tela continuam no banco; desative-os antes, se quiser.
+
+## Padrão visual do xgestão: menu, títulos, cards e filtro de assinantes (14/11/2026)
+
+Admin xgestão: menu sem o sufixo "xgestão" (o primeiro item virou "Dashboard"), dashboard sem os botões de atalho, título e subtítulo iguais em todas as telas (`CabecalhoPagina`), cards brancos com borda cinza-200 no claro e o mesmo hover em todos (`IndicadorCard`, `CartaoResumo`), filtro de assinantes em select com "Mais filtros" em painel. Painel do empreiteiro: mesmo título. O marketplace não mudou: `PageHeader`, `StatsCard` e `LuminousHoverCard` seguem iguais.
+
+Voltar:
+
+```bash
+tar xzf docs/rollback/painel-ux-antes-2026-11-14.tar.gz
+rm features/xgestao/admin/lib/menu-admin.ts features/xgestao/components/painel/CabecalhoPagina.tsx features/xgestao/components/painel/CartaoResumo.tsx
+rm -rf features/xgestao/admin/components/assinantes
+rm tests/e2e/xgestao-fotos-ux.browser.spec.ts tests/e2e/xgestao-padrao-visual.browser.spec.ts
+```

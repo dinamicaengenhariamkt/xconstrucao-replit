@@ -66,8 +66,8 @@ test('CRM admin: atalho da home, contato com WhatsApp, motivo, registro de conta
   await expect(atalhos.getByTestId('xgestao-segmento-inadimplentes')).toBeVisible();
   await atalhos.getByTestId('xgestao-segmento-cancelamentos').click();
   await page.waitForURL(/situacao=cancelamento_agendado/);
-  await expect(page.getByTestId('xgestao-assinantes-filtro-cancelamento_agendado')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('xgestao-assinantes-ordem-urgencia')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('xgestao-assinantes-situacao')).toContainText('Cancelamento agendado');
+  await expect(page.getByTestId('xgestao-assinantes-filtros-ativos')).toContainText('Urgência (dias restantes)');
 
   // Lista: telefone compacto, botões de contato, motivo e "nunca contatado".
   const linha = page.getByTestId(`xgestao-assinante-${userId}`);
@@ -76,8 +76,10 @@ test('CRM admin: atalho da home, contato com WhatsApp, motivo, registro de conta
   await expect(page.getByTestId(`xgestao-assinante-botoes-${userId}-whatsapp`)).toHaveAttribute('href', 'https://wa.me/5511988880000');
   await expect(page.getByTestId(`xgestao-assinante-botoes-${userId}-whatsapp`)).toHaveAttribute('target', '_blank');
   await expect(page.getByTestId(`xgestao-assinante-ultimo-contato-${userId}`)).toContainText('Nunca contatado');
+  await page.getByTestId('xgestao-assinantes-mais-filtros').click();
   await page.getByTestId('xgestao-assinantes-nunca-contatado').click();
   await page.waitForURL(/contato=nunca/);
+  await page.keyboard.press('Escape');
   await expect(linha).toBeVisible();
   // O CSV leva o recorte da tela.
   await expect(page.getByTestId('xgestao-assinantes-exportar'))

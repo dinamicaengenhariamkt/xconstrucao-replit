@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { RiSearchLine } from 'react-icons/ri';
 import { PageHeader } from '@features/shared/components/PageHeader';
+import { CabecalhoPagina } from '@features/xgestao/components/painel/CabecalhoPagina';
 import { Input } from '@shared/components/ui/input';
 import { MinhasObrasGrid } from './MinhasObrasGrid';
 import { MinhasObrasSkeleton } from './MinhasObrasSkeleton';
@@ -185,14 +186,18 @@ export function MinhasObrasView({ basePath, xgestao = false }: MinhasObrasViewPr
     >
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <PageHeader
-            title="Minhas Obras"
-            subtitle={
-              xgestao
-                ? 'Gerencie suas obras próprias e acompanhe prazos e valores.'
-                : 'Gerencie suas obras em execução e acompanhe o progresso operacional.'
-            }
-          />
+          {/* O marketplace segue com o PageHeader dele; no xgestão o título usa o padrão do painel. */}
+          {xgestao ? (
+            <CabecalhoPagina
+              titulo="Minhas Obras"
+              subtitulo="Gerencie suas obras próprias e acompanhe prazos e valores."
+            />
+          ) : (
+            <PageHeader
+              title="Minhas Obras"
+              subtitle="Gerencie suas obras em execução e acompanhe o progresso operacional."
+            />
+          )}
           {xgestao && <NovaObraModal />}
         </div>
         <div className="flex flex-col gap-3">

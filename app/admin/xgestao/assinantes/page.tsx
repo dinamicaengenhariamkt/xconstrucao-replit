@@ -4,9 +4,12 @@ import { tierLabel } from '@features/xgestao/admin/plano-label';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
-import { RiArrowDownSLine, RiArrowLeftLine, RiArrowRightSLine, RiDownloadLine, RiSearchLine } from 'react-icons/ri';
+import { RiArrowRightSLine, RiCheckboxBlankLine, RiCheckboxLine, RiCloseLine, RiDownloadLine, RiSearchLine } from 'react-icons/ri';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
+import { CabecalhoPagina } from '@features/xgestao/components/painel/CabecalhoPagina';
+import { FiltrosAvancadosXgestao } from '@features/xgestao/admin/components/assinantes/FiltrosAvancadosXgestao';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { AdminDashboardError } from '@features/xgestao/admin/components/AdminDashboardError';
 import {
@@ -45,9 +48,6 @@ import { cn } from '@shared/lib/utils';
  */
 type FiltroSituacao = FiltroSegmento;
 
-const ESTILO_CHIP_ATIVO = 'border-primary bg-primary text-primary-foreground';
-const ESTILO_CHIP = 'border-gray-200 text-gray-600 hover:border-primary/40 hover:text-primary dark:border-border dark:text-slate-300';
-
 /** `useSearchParams` exige boundary de Suspense na renderização estática. */
 export default function AdminXgestaoAssinantesPage() {
   return (
@@ -67,10 +67,7 @@ function AssinantesXgestao() {
   const internas = useXgestaoAdminAssinantes({ internas: true });
   const { data, isLoading, isError, refetch, isFetching } = filtro === 'internas' ? internas : padrao;
   const [busca, setBusca] = useState(filtros.busca);
-  // PRD 55 (A2) — prazo, contato, marketing e ordem ficam em "Mais filtros". Só visual: mesmos
-  // filtros, mesma URL. Abre sozinho quando a URL já traz algum deles (atalho da home, link salvo).
   const secundariosAtivos = [filtros.janela, filtros.nuncaContatado, filtros.somenteMarketing, filtros.ordem].filter(Boolean).length;
-  const [maisFiltrosAberto, setMaisFiltrosAberto] = useState(secundariosAtivos > 0);
 
   const atualizar = (mudanca: Partial<FiltrosSegmento>) => {
     const query = filtrosParaQuery({ ...filtros, busca: '', ...mudanca });
@@ -116,123 +113,145 @@ function AssinantesXgestao() {
     { valor: 'internas', rotulo: 'Contas internas', total: internas.data ? internas.data.rows.length : null },
   ];
   const baseFiltro = filtro === 'internas' ? linhas : basePadrao.filter((l) => casaSegmento(l, filtro));
+  const filtrosAtivos = [
+    { chave: 'situacao', ativo: Boolean(filtro), rotulo: chips.find((chip) => chip.valor === filtro)?.rotulo, remover: () => selecionarFiltro('') },
+    { chave: 'janela', ativo: Boolean(filtros.janela), rotulo: filtros.janela ? ROTULO_JANELA[filtros.janela] : '', remover: () => atualizar({ janela: '' }) },
+    { chave: 'nuncaContatado', ativo: filtros.nuncaContatado, rotulo: 'Nunca contatado', remover: () => atualizar({ nuncaContatado: false }) },
+    { chave: 'somenteMarketing', ativo: filtros.somenteMarketing, rotulo: 'Aceita e-mail de marketing', remover: () => atualizar({ somenteMarketing: false }) },
+    { chave: 'ordem', ativo: Boolean(filtros.ordem), rotulo: ROTULO_ORDEM[filtros.ordem], remover: () => atualizar({ ordem: '' }) },
+  ].filter((item) => item.ativo);
 
   return (
     <div className="space-y-6 p-6 md:p-10">
-      <div>
-        <Link
-          href="/admin/xgestao"
-          className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
-        >
-          <RiArrowLeftLine /> Voltar ao resumo
-        </Link>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-extrabold tracking-tight">Assinantes do xgestão</h1>
+      <CabecalhoPagina
+        titulo="Assinantes"
+        subtitulo="Cada linha representa uma empresa e seu responsável com acesso xgestão. Membros aparecem apenas como vínculos da equipe e não contam como nova empresa ou assinatura."
+        acoes={
           <Button asChild variant="outline" size="sm" data-testid="xgestao-assinantes-exportar">
             <a href={`/api/admin/xgestao/export?tipo=assinantes${queryExportacao ? `&${queryExportacao}` : ''}`}><RiDownloadLine /> Exportar CSV</a>
           </Button>
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Cada linha representa uma empresa e seu responsável com acesso xgestão. Membros aparecem apenas como vínculos da equipe e não contam como nova empresa ou assinatura.
-        </p>
-      </div>
+        }
+      />
 
       <div className="space-y-3">
-        <div className="relative max-w-md">
-          <RiSearchLine className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-muted-foreground" />
-          <Input
-            value={busca}
-            onChange={(evento) => setBusca(evento.target.value)}
-            placeholder="Buscar por empresa, responsável, e-mail, telefone ou cidade"
-            className="pl-9"
-            aria-label="Buscar assinante"
-            data-testid="xgestao-assinantes-busca"
-          />
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por situação">
-          {chips.map((chip) => (
-            <button
-              key={chip.valor || 'todos'}
-              type="button"
-              onClick={() => selecionarFiltro(chip.valor)}
-              aria-pressed={filtro === chip.valor}
-              data-testid={`xgestao-assinantes-filtro-${chip.valor || 'todos'}`}
-              className={cn(
-                'rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
-                filtro === chip.valor
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-gray-200 text-gray-600 hover:border-primary/40 hover:text-primary dark:border-border dark:text-slate-300',
-              )}
-            >
-              {chip.rotulo}{chip.total !== null && <span className="opacity-70"> ({chip.total})</span>}
-            </button>
-          ))}
-        </div>
-        <details
-          open={maisFiltrosAberto}
-          onToggle={(evento) => setMaisFiltrosAberto(evento.currentTarget.open)}
-          className="group/mais"
-          data-testid="xgestao-assinantes-mais-filtros"
-        >
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-full border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-600 transition-colors hover:border-primary/40 hover:text-primary dark:border-border dark:text-slate-300 [&::-webkit-details-marker]:hidden">
-            Mais filtros{secundariosAtivos > 0 && <span className="opacity-70"> ({secundariosAtivos} ativo{secundariosAtivos > 1 ? 's' : ''})</span>}
-            <RiArrowDownSLine className="size-4 transition-transform duration-150 group-open/mais:rotate-180" aria-hidden />
-          </summary>
-          <div className="mt-3 space-y-3">
-        {/* CRM-06 — janela de tempo (combina com o recorte acima) e CRM-07 — nunca contatado. */}
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por prazo">
-          {JANELAS_SEGMENTO.map((janela) => (
-            <button
-              key={janela}
-              type="button"
-              onClick={() => atualizar({ janela: filtros.janela === janela ? '' : janela })}
-              aria-pressed={filtros.janela === janela}
-              data-testid={`xgestao-assinantes-janela-${janela}`}
-              className={cn('rounded-full border px-3 py-1 text-xs font-semibold transition-colors', filtros.janela === janela ? ESTILO_CHIP_ATIVO : ESTILO_CHIP)}
-            >
-              {ROTULO_JANELA[janela]}
-              <span className="opacity-70"> ({baseFiltro.filter((l) => casaJanela(l, janela)).length})</span>
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => atualizar({ nuncaContatado: !filtros.nuncaContatado })}
-            aria-pressed={filtros.nuncaContatado}
-            data-testid="xgestao-assinantes-nunca-contatado"
-            className={cn('rounded-full border px-3 py-1 text-xs font-semibold transition-colors', filtros.nuncaContatado ? ESTILO_CHIP_ATIVO : ESTILO_CHIP)}
-          >
-            Nunca contatado
-            <span className="opacity-70"> ({baseFiltro.filter((l) => !l.ultimoContato).length})</span>
-          </button>
-          {/* XG52 — só quem aceitou e-mail de marketing (o CSV sai com o mesmo recorte). */}
-          <button
-            type="button"
-            onClick={() => atualizar({ somenteMarketing: !filtros.somenteMarketing })}
-            aria-pressed={Boolean(filtros.somenteMarketing)}
-            data-testid="xgestao-assinantes-marketing"
-            className={cn('rounded-full border px-3 py-1 text-xs font-semibold transition-colors', filtros.somenteMarketing ? ESTILO_CHIP_ATIVO : ESTILO_CHIP)}
-          >
-            Aceita e-mail de marketing
-            <span className="opacity-70"> ({baseFiltro.filter((l) => l.marketing?.aceito).length})</span>
-          </button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Ordenar">
-          <span className="text-xs font-semibold text-muted-foreground">Ordenar por:</span>
-          {(['', ...ORDENS_SEGMENTO] as const).map((ordem) => (
-            <button
-              key={ordem || 'padrao'}
-              type="button"
-              onClick={() => atualizar({ ordem })}
-              aria-pressed={filtros.ordem === ordem}
-              data-testid={`xgestao-assinantes-ordem-${ordem || 'padrao'}`}
-              className={cn('rounded-full border px-3 py-1 text-xs font-semibold transition-colors', filtros.ordem === ordem ? ESTILO_CHIP_ATIVO : ESTILO_CHIP)}
-            >
-              {ROTULO_ORDEM[ordem]}
-            </button>
-          ))}
-        </div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative min-w-0 flex-1 sm:max-w-md">
+            <RiSearchLine className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-muted-foreground" />
+            <Input
+              value={busca}
+              onChange={(evento) => setBusca(evento.target.value)}
+              placeholder="Buscar por empresa, responsável, e-mail, telefone ou cidade"
+              className="pl-9"
+              aria-label="Buscar assinante"
+              data-testid="xgestao-assinantes-busca"
+            />
           </div>
-        </details>
+          <Select
+            value={filtro || 'todos'}
+            onValueChange={(valor) => {
+              const chip = chips.find((item) => (item.valor || 'todos') === valor);
+              if (chip) selecionarFiltro(chip.valor);
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-64" aria-label="Filtrar por situação" data-testid="xgestao-assinantes-situacao">
+              <SelectValue placeholder="Situação" />
+            </SelectTrigger>
+            <SelectContent className="max-w-[calc(100vw-2rem)]">
+              {chips.map((chip) => (
+                <SelectItem key={chip.valor || 'todos'} value={chip.valor || 'todos'} data-testid={`xgestao-assinantes-filtro-${chip.valor || 'todos'}`}>
+                  {chip.rotulo}{chip.total !== null && ` (${chip.total})`}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FiltrosAvancadosXgestao
+            activeCount={secundariosAtivos}
+            onClearAll={() => atualizar({ janela: '', nuncaContatado: false, somenteMarketing: false, ordem: '' })}
+          >
+            <div className="space-y-1.5">
+              <label htmlFor="xgestao-assinantes-prazo" className="text-xs font-semibold text-muted-foreground">Prazo</label>
+              <Select
+                value={filtros.janela || 'qualquer'}
+                onValueChange={(valor) => atualizar({ janela: JANELAS_SEGMENTO.find((janela) => janela === valor) ?? '' })}
+              >
+                <SelectTrigger id="xgestao-assinantes-prazo" data-testid="xgestao-assinantes-prazo">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="max-w-[calc(100vw-2rem)]">
+                  <SelectItem value="qualquer">Qualquer prazo</SelectItem>
+                  {JANELAS_SEGMENTO.map((janela) => (
+                    <SelectItem key={janela} value={janela} data-testid={`xgestao-assinantes-janela-${janela}`}>
+                      {ROTULO_JANELA[janela]} ({baseFiltro.filter((l) => casaJanela(l, janela)).length})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5" role="group" aria-labelledby="xgestao-assinantes-contato-label">
+              <span id="xgestao-assinantes-contato-label" className="text-xs font-semibold text-muted-foreground">Contato</span>
+              <button
+                type="button"
+                onClick={() => atualizar({ nuncaContatado: !filtros.nuncaContatado })}
+                aria-pressed={filtros.nuncaContatado}
+                data-testid="xgestao-assinantes-nunca-contatado"
+                className={cn('flex w-full items-center gap-2 rounded-md border px-3 py-2 text-left text-sm transition-colors', filtros.nuncaContatado ? 'border-primary text-primary' : 'border-gray-200 text-gray-600 hover:border-primary/40 hover:text-primary dark:border-border dark:text-slate-300')}
+              >
+                {filtros.nuncaContatado ? <RiCheckboxLine className="size-4 shrink-0" aria-hidden /> : <RiCheckboxBlankLine className="size-4 shrink-0" aria-hidden />}
+                <span>Nunca contatado</span>
+                <span className="ml-auto opacity-70">({baseFiltro.filter((l) => !l.ultimoContato).length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => atualizar({ somenteMarketing: !filtros.somenteMarketing })}
+                aria-pressed={Boolean(filtros.somenteMarketing)}
+                data-testid="xgestao-assinantes-marketing"
+                className={cn('flex w-full items-center gap-2 rounded-md border px-3 py-2 text-left text-sm transition-colors', filtros.somenteMarketing ? 'border-primary text-primary' : 'border-gray-200 text-gray-600 hover:border-primary/40 hover:text-primary dark:border-border dark:text-slate-300')}
+              >
+                {filtros.somenteMarketing ? <RiCheckboxLine className="size-4 shrink-0" aria-hidden /> : <RiCheckboxBlankLine className="size-4 shrink-0" aria-hidden />}
+                <span>Aceita e-mail de marketing</span>
+                <span className="ml-auto opacity-70">({baseFiltro.filter((l) => l.marketing?.aceito).length})</span>
+              </button>
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="xgestao-assinantes-ordem" className="text-xs font-semibold text-muted-foreground">Ordenar por</label>
+              <Select
+                value={filtros.ordem || 'padrao'}
+                onValueChange={(valor) => atualizar({ ordem: ORDENS_SEGMENTO.find((ordem) => ordem === valor) ?? '' })}
+              >
+                <SelectTrigger id="xgestao-assinantes-ordem" data-testid="xgestao-assinantes-ordem">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="max-w-[calc(100vw-2rem)]">
+                  {(['', ...ORDENS_SEGMENTO] as const).map((ordem) => (
+                    <SelectItem key={ordem || 'padrao'} value={ordem || 'padrao'} data-testid={`xgestao-assinantes-ordem-${ordem || 'padrao'}`}>
+                      {ROTULO_ORDEM[ordem]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </FiltrosAvancadosXgestao>
+        </div>
+        {filtrosAtivos.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2" data-testid="xgestao-assinantes-filtros-ativos">
+            {filtrosAtivos.map((item) => (
+              <span key={item.chave} className="inline-flex max-w-full items-center gap-1 rounded-full border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-600 dark:border-border dark:text-slate-300">
+                <span className="min-w-0">{item.rotulo}</span>
+                <button type="button" onClick={item.remover} aria-label={`Remover filtro ${item.rotulo}`} className="shrink-0 rounded-full p-1 hover:text-primary">
+                  <RiCloseLine className="size-4" aria-hidden />
+                </button>
+              </span>
+            ))}
+            <button
+              type="button"
+              onClick={() => atualizar({ situacao: '', janela: '', nuncaContatado: false, somenteMarketing: false, ordem: '' })}
+              data-testid="xgestao-assinantes-limpar"
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              Limpar filtros
+            </button>
+          </div>
+        )}
       </div>
 
       {isLoading && !data ? (
@@ -256,17 +275,17 @@ function AssinantesXgestao() {
           Nenhum assinante neste filtro.
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white dark:border-border dark:bg-card">
+        <div className="overflow-hidden rounded-xl border border-card-border bg-card shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-100 bg-gray-50 dark:border-border dark:bg-muted">
+                <tr className="border-b border-card-border bg-gray-50 dark:border-border dark:bg-muted">
                   <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-muted-foreground">Empresa / responsável</th>
                   <th className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 sm:table-cell dark:text-muted-foreground">Contato</th>
                   <th className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 md:table-cell dark:text-muted-foreground">Plano e situação</th>
                   <th className="hidden min-w-[190px] px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 lg:table-cell dark:text-muted-foreground">Uso do plano</th>
                   <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-muted-foreground">Obras</th>
-                  <th className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 xl:table-cell dark:text-muted-foreground">Último acesso</th>
+                  <th className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 2xl:table-cell dark:text-muted-foreground">Último acesso</th>
                   <th className="w-8 px-3 py-3" aria-hidden />
                 </tr>
               </thead>
@@ -344,6 +363,16 @@ function AssinantesXgestao() {
                         <div className="mt-1">
                           <BotoesContato compacto telefone={assinante.contato.telefone} email={assinante.email} testId={`xgestao-assinante-botoes-${assinante.userId}`} />
                         </div>
+                        {/* Abaixo de 2xl a coluna "Último acesso" some (o menu lateral come a largura);
+                            o acesso e o último contato vêm para cá, para o CRM não perder a informação. */}
+                        <div className="mt-2 space-y-0.5 text-[11px] text-gray-400 2xl:hidden dark:text-muted-foreground">
+                          <p>Acesso {assinante.ultimoAcessoEm ? formatarDataAdmin(assinante.ultimoAcessoEm) : 'nunca'}</p>
+                          <p>
+                            {assinante.ultimoContato
+                              ? `Contato ${formatarDataAdmin(assinante.ultimoContato.em)} (${ROTULO_CANAL_CONTATO[assinante.ultimoContato.canal]})`
+                              : 'Nunca contatado'}
+                          </p>
+                        </div>
                       </td>
                       <td className="hidden px-4 py-3 md:table-cell">
                         <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
@@ -380,7 +409,7 @@ function AssinantesXgestao() {
                           </p>
                         )}
                       </td>
-                      <td className="hidden px-4 py-3 text-gray-500 xl:table-cell dark:text-muted-foreground">
+                      <td className="hidden px-4 py-3 text-gray-500 2xl:table-cell dark:text-muted-foreground">
                         {assinante.ultimoAcessoEm ? formatarDataAdmin(assinante.ultimoAcessoEm) : 'nunca'}
                         <p className="mt-0.5 text-xs text-gray-400 dark:text-muted-foreground">Entrada {formatarDataAdmin(String(assinante.entradaEm))}</p>
                         {/* CRM-07 — último contato registrado pelo admin. */}

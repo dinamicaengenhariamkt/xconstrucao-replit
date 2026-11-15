@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { RiArrowLeftLine, RiCheckboxCircleLine } from 'react-icons/ri';
+import { RiCheckboxCircleLine } from 'react-icons/ri';
 import { Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui/card';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { AdminDashboardError } from '@features/xgestao/admin/components/AdminDashboardError';
@@ -16,6 +16,7 @@ import {
 } from '@features/xgestao/admin/lib/engajamento';
 import { tierLabel } from '@features/xgestao/admin/plano-label';
 import { cn } from '@shared/lib/utils';
+import { CabecalhoPagina } from '@features/xgestao/components/painel/CabecalhoPagina';
 
 const NIVEL_STYLE: Record<NivelEngajamento, string> = {
   ativo_7d: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
@@ -36,7 +37,7 @@ function dias(valor: number | null): string {
 
 function Grupo({ titulo, grupo, testId }: { titulo: string; grupo: GrupoEngajamento; testId: string }) {
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-5 dark:border-border dark:bg-card" data-testid={testId}>
+    <div className="rounded-xl border border-card-border bg-card p-5 shadow-sm" data-testid={testId}>
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-sm font-semibold text-gray-900 dark:text-foreground">{titulo}</p>
         <p className="text-xs text-muted-foreground">{grupo.total} no total</p>
@@ -70,7 +71,7 @@ export default function AdminXgestaoEngajamentoPage() {
     return (
       <div className="space-y-6 p-6 md:p-10">
         <Skeleton className="h-8 w-64" />
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 [&>*]:min-w-0">
           {Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} className="h-56 rounded-2xl" />)}
         </div>
         <Skeleton className="h-72 rounded-2xl" />
@@ -82,27 +83,18 @@ export default function AdminXgestaoEngajamentoPage() {
 
   return (
     <div className="space-y-8 p-6 md:p-10" data-testid="xgestao-engajamento-page">
-      <div>
-        <Link
-          href="/admin/xgestao"
-          className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
-        >
-          <RiArrowLeftLine /> Voltar ao resumo
-        </Link>
-        <h1 className="text-2xl font-extrabold tracking-tight">Engajamento</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Quem está usando o xgestão. Conta o acesso do responsável e da equipe e os registros feitos nas obras;
-          vale o mais recente.
-        </p>
-      </div>
+      <CabecalhoPagina
+        titulo="Engajamento"
+        subtitulo="Quem está usando o xgestão. Conta o acesso do responsável e da equipe e os registros feitos nas obras; vale o mais recente."
+      />
 
-      <section className="grid gap-4 lg:grid-cols-3">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-3 [&>*]:min-w-0">
         <Grupo titulo="Pagantes" grupo={resumo.pagantes} testId="xgestao-engajamento-pagantes" />
         <Grupo titulo="No teste grátis" grupo={resumo.emTeste} testId="xgestao-engajamento-teste" />
         <Grupo titulo="Todos os assinantes" grupo={resumo.todos} testId="xgestao-engajamento-todos" />
       </section>
 
-      <Card className="border-gray-100 dark:border-border" data-testid="xgestao-sem-uso">
+      <Card className="border-card-border dark:border-border" data-testid="xgestao-sem-uso">
         <CardHeader className="flex-row items-center justify-between gap-3">
           <div>
             <CardTitle className="text-lg">Pagam ou estão no teste e pararam de usar</CardTitle>
@@ -148,7 +140,7 @@ export default function AdminXgestaoEngajamentoPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-gray-100 dark:border-border" data-testid="xgestao-engajamento-tabela">
+      <Card className="border-card-border dark:border-border" data-testid="xgestao-engajamento-tabela">
         <CardHeader><CardTitle className="text-lg">Uso por assinante</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
@@ -159,10 +151,10 @@ export default function AdminXgestaoEngajamentoPage() {
                 <th className="pb-2 font-semibold">Responsável</th>
                 <th className="pb-2 font-semibold">Equipe</th>
                 <th className="pb-2 font-semibold">Último registro</th>
-                <th className="pb-2 text-right font-semibold">Registros 30 dias</th>
+                <th className="whitespace-nowrap pb-2 pl-4 text-right font-semibold">Registros 30 dias</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-border">
+            <tbody className="divide-y divide-gray-100 dark:divide-border [&>tr:hover]:bg-gray-50 dark:[&>tr:hover]:bg-muted/60">
               {assinantes.map((a) => (
                 <tr key={a.userId} data-testid={`xgestao-engajamento-${a.userId}`} data-nivel={a.engajamento.nivel}>
                   <td className="py-2">
@@ -176,7 +168,7 @@ export default function AdminXgestaoEngajamentoPage() {
                   <td className="py-2 text-xs">{a.engajamento.ultimoUsoTitularEm ? formatarDataAdmin(a.engajamento.ultimoUsoTitularEm) : 'nunca'}</td>
                   <td className="py-2 text-xs">{a.engajamento.ultimoUsoEquipeEm ? formatarDataAdmin(a.engajamento.ultimoUsoEquipeEm) : '—'}</td>
                   <td className="py-2 text-xs">{a.engajamento.ultimoRegistroEm ? formatarDataAdmin(a.engajamento.ultimoRegistroEm) : 'nenhum'}</td>
-                  <td className="py-2 text-right font-bold">{a.engajamento.registros30d}</td>
+                  <td className="whitespace-nowrap py-2 pl-4 text-right font-bold">{a.engajamento.registros30d}</td>
                 </tr>
               ))}
             </tbody>

@@ -1,13 +1,16 @@
 'use client';
 
-import { CardContent, CardHeader } from '@shared/components/ui/card';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { cn } from '@shared/lib/utils';
-import { LuminousHoverCard } from '@shared/components/ui/LuminousHoverCard';
 import type { StatsCardBadgeVariant, StatsCardProps } from '@features/shared/components/StatsCard/types';
 
-// Cópia do StatsCard só para o xgestão. O StatsCard é compartilhado com o
-// marketplace e fica intacto; aqui a única diferença é o valor, que precisa
-// caber no card mesmo com orçamento na casa dos bilhões.
+// Card de indicador do xgestão (painel do empreiteiro e admin xgestão). Nasceu como
+// cópia do StatsCard, que é compartilhado com o marketplace e fica intacto. Aqui:
+// - um hover só, igual em todas as telas: sobe 2px, sombra leve, borda um tom mais
+//   escura e a linha fina no topo. Sem escurecer o fundo (era cinza sobre cinza);
+// - o valor diminui pelo tamanho do texto E pela largura do próprio card
+//   (container query), então "R$ 5.000.000.000,00" cabe num card estreito.
 const BADGE_CLASSES: Record<StatsCardBadgeVariant, string> = {
   primary: 'text-primary bg-primary/10',
   success: 'text-[#22846D] bg-[#22846D]/10 dark:text-emerald-300 dark:bg-emerald-900/30',
@@ -20,16 +23,28 @@ const BADGE_CLASSES: Record<StatsCardBadgeVariant, string> = {
   red: 'text-red-600 bg-red-50',
 };
 
+/** Superfície comum dos cards do xgestão: fundo do card, borda visível no claro, sombra leve. */
+export const CLASSE_SUPERFICIE_CARD = 'rounded-xl border border-card-border bg-card text-card-foreground shadow-sm';
+
+/** Hover único dos cards de indicador (links ou não). */
+export const CLASSE_HOVER_CARD =
+  'transition-[border-color,box-shadow,transform] duration-200 hover:border-gray-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 dark:hover:border-slate-500';
+
 /**
- * Tamanho do valor pelo comprimento do texto. Até "R$ 999.999,99" segue o
- * tamanho de sempre; milhões descem um passo e bilhões dois. Se ainda assim
- * não couber (card muito estreito), o texto quebra em vez de sair do card.
+ * Tamanho do valor. Pelo texto: até "R$ 999.999,99" o tamanho cheio, milhões um
+ * passo abaixo, bilhões dois. Pela largura do card (`@container` na raiz): em card
+ * com menos de 16rem desce mais um passo. Se ainda não couber, quebra.
  */
 export function classeTamanhoValor(valor: string | number, compact = false): string {
   const tamanho = String(valor).length;
-  if (tamanho <= 13) return compact ? 'text-2xl' : 'text-3xl';
-  if (tamanho <= 17) return compact ? 'text-xl' : 'text-2xl';
-  return compact ? 'text-lg' : 'text-xl';
+  if (tamanho <= 13) return compact ? 'text-2xl @max-3xs:text-xl' : 'text-3xl @max-3xs:text-2xl';
+  if (tamanho <= 17) return compact ? 'text-xl @max-3xs:text-lg' : 'text-2xl @max-3xs:text-xl';
+  return compact ? 'text-lg @max-3xs:text-base' : 'text-xl @max-3xs:text-lg';
+}
+
+interface IndicadorCardProps extends StatsCardProps {
+  /** Linha de apoio abaixo do valor (ex.: "entre quem já terminou o teste"). */
+  descricao?: ReactNode;
 }
 
 export function IndicadorCard({
@@ -40,59 +55,59 @@ export function IndicadorCard({
   badge,
   href,
   testId,
-  luminous = false,
   compact = false,
-}: StatsCardProps) {
-  return (
-    <LuminousHoverCard
-      href={href}
-      testId={testId}
-      luminous={luminous}
-      cardClassName={cn(
-        'min-w-0',
-        href && (luminous ? 'cursor-pointer' : 'cursor-pointer hover:border-primary/30'),
-      )}
-    >
-      <CardHeader className="relative z-10 flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
-        <div
-          className={cn(
-            'p-3 rounded-lg transition-all duration-300',
-            iconBgColor,
-            luminous && 'border border-transparent group-hover:border-primary/40 group-hover:scale-105',
-          )}
-        >
-          <Icon className="w-5 h-5" />
+  descricao,
+}: IndicadorCardProps) {
+  const conteudo = (
+    <>
+      {/* Linha fina no topo, só no hover. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary/70 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+      />
+      <div className="flex items-start justify-between gap-2">
+        <div className={cn('rounded-lg p-2.5', iconBgColor)}>
+          <Icon className="size-5" aria-hidden />
         </div>
         {badge && (
           <span
             className={cn(
-              'text-xs font-bold px-2 py-1 rounded-full',
+              'rounded-full px-2 py-1 text-right text-xs font-bold',
               BADGE_CLASSES[badge.variant] ?? BADGE_CLASSES.neutral,
             )}
           >
             {badge.label}
           </span>
         )}
-      </CardHeader>
-      <CardContent className="relative z-10 min-w-0">
-        <p
-          className={cn(
-            'text-sm font-medium text-muted-foreground mb-1 transition-colors duration-300',
-            luminous && 'group-hover:text-primary',
-          )}
-        >
-          {label}
-        </p>
-        <p
-          className={cn(
-            'font-extrabold text-gray-900 [overflow-wrap:anywhere] dark:text-foreground',
-            classeTamanhoValor(value, compact),
-          )}
-          data-testid={testId ? `${testId}-valor` : undefined}
-        >
-          {value}
-        </p>
-      </CardContent>
-    </LuminousHoverCard>
+      </div>
+      <p className="mt-4 text-sm font-medium text-muted-foreground">{label}</p>
+      <p
+        className={cn(
+          'mt-1 font-extrabold leading-tight tabular-nums text-gray-900 [overflow-wrap:anywhere] dark:text-foreground',
+          classeTamanhoValor(value, compact),
+        )}
+        data-testid={testId ? `${testId}-valor` : undefined}
+      >
+        {value}
+      </p>
+      {descricao && <p className="mt-1 text-xs text-muted-foreground">{descricao}</p>}
+    </>
+  );
+
+  const classes = cn(
+    'group @container relative block h-full min-w-0 overflow-hidden p-5',
+    CLASSE_SUPERFICIE_CARD,
+    CLASSE_HOVER_CARD,
+    href && 'cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+  );
+
+  return href ? (
+    <Link href={href} className={classes} data-testid={testId}>
+      {conteudo}
+    </Link>
+  ) : (
+    <div className={classes} data-testid={testId}>
+      {conteudo}
+    </div>
   );
 }

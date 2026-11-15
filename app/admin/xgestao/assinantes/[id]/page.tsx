@@ -42,6 +42,7 @@ import { ROTULO_ENGAJAMENTO } from '@features/xgestao/admin/lib/engajamento';
 import type { SituacaoObraAdmin } from '@features/xgestao/admin/server/assinantes';
 import { formatCurrency, formatDate } from '@shared/lib/formatters';
 import { cn } from '@shared/lib/utils';
+import { CLASSE_SUBTITULO_PAGINA, CLASSE_TITULO_PAGINA } from '@features/xgestao/components/painel/CabecalhoPagina';
 
 const STATUS_OBRA: Record<string, string> = {
   planejamento: 'Planejamento',
@@ -60,8 +61,9 @@ const SITUACAO_OBRA: Record<SituacaoObraAdmin, { rotulo: string; estilo: string 
 function Linha({ rotulo, children, testId }: { rotulo: string; children: React.ReactNode; testId?: string }) {
   return (
     <div className="flex items-start justify-between gap-3 text-sm" data-testid={testId}>
-      <span className="text-muted-foreground">{rotulo}</span>
-      <span className="text-right font-semibold">{children}</span>
+      {/* O rótulo não encolhe (até metade da linha) e o valor longo, como e-mail, é que quebra. */}
+      <span className="max-w-[50%] shrink-0 text-muted-foreground">{rotulo}</span>
+      <span className="min-w-0 text-right font-semibold [overflow-wrap:anywhere]">{children}</span>
     </div>
   );
 }
@@ -104,7 +106,7 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
     return (
       <div className="space-y-6 p-6 md:p-10">
         <Skeleton className="h-8 w-64" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
           {Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-32 rounded-2xl" />)}
         </div>
         <Skeleton className="h-96 rounded-2xl" />
@@ -122,10 +124,10 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
         {voltar}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-2xl font-extrabold tracking-tight">{assinante.empreiteiraNome}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h1 className={CLASSE_TITULO_PAGINA}>{assinante.empreiteiraNome}</h1>
+            <p className={CLASSE_SUBTITULO_PAGINA}>
               {assinante.nome || 'Responsável não informado'} · {assinante.email}
-              {assinante.contato.telefone && <> · {formatarTelefone(assinante.contato.telefone)}</>}
+              {assinante.contato.telefone && <> · <span className="whitespace-nowrap">{formatarTelefone(assinante.contato.telefone)}</span></>}
             </p>
             {/* CRM-01 — atalhos de contato (WhatsApp só com telefone válido). */}
             <div className="mt-2">
@@ -182,7 +184,7 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
       </div>
 
       {/* O StatsCard só aplica `testId` quando tem link; o invólucro identifica os KPIs. */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-testid="xgestao-assinante-kpis">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0" data-testid="xgestao-assinante-kpis">
         <IndicadorCard
           label="Orçamento gerenciado"
           value={formatCurrency(consolidado.orcamento)}
@@ -209,8 +211,8 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="border-gray-100 dark:border-border" data-testid="xgestao-assinante-plano">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 [&>*]:min-w-0">
+        <Card className="border-card-border dark:border-border" data-testid="xgestao-assinante-plano">
           <CardHeader><CardTitle className="text-lg">Plano e situação</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <Linha rotulo="Plano">{plano.nome}</Linha>
@@ -260,7 +262,7 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
           </CardContent>
         </Card>
 
-        <Card className="border-gray-100 dark:border-border" data-testid="xgestao-assinante-uso">
+        <Card className="border-card-border dark:border-border" data-testid="xgestao-assinante-uso">
           <CardHeader><CardTitle className="text-lg">Uso do plano</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <UsoRecursoBarra rotulo="Obras em aberto" uso={usoPlano.obras} testId="xgestao-assinante-uso-obras" />
@@ -278,7 +280,7 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
           </CardContent>
         </Card>
 
-        <Card className="border-gray-100 dark:border-border" data-testid="xgestao-assinante-saude">
+        <Card className="border-card-border dark:border-border" data-testid="xgestao-assinante-saude">
           <CardHeader><CardTitle className="text-lg">Saúde das obras</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <Linha rotulo="Atrasadas" testId="xgestao-assinante-saude-atrasadas">{consolidado.obrasAtrasadas}</Linha>
@@ -293,7 +295,7 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
               <span className={cn(saldo < 0 && 'text-red-600 dark:text-red-400')}>{formatCurrency(Math.abs(saldo))}</span>
             </Linha>
             {/* XG46 — uso do app pela empresa (responsável e equipe) e registros nas obras. */}
-            <div className="space-y-3 border-t border-gray-100 pt-3 dark:border-border" data-testid="xgestao-assinante-engajamento" data-nivel={assinante.engajamento.nivel}>
+            <div className="space-y-3 border-t border-card-border pt-3 dark:border-border" data-testid="xgestao-assinante-engajamento" data-nivel={assinante.engajamento.nivel}>
               <Linha rotulo="Uso" testId="xgestao-assinante-engajamento-nivel">{ROTULO_ENGAJAMENTO[assinante.engajamento.nivel]}</Linha>
               <Linha rotulo="Último uso da equipe">
                 {assinante.engajamento.ultimoUsoEquipeEm ? formatarDataAdmin(assinante.engajamento.ultimoUsoEquipeEm) : '—'}
@@ -308,8 +310,8 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
       </div>
 
       {/* CRM-01/CRM-07 — contato do responsável e acompanhamento dos contatos do admin. */}
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
-        <Card className="border-gray-100 dark:border-border" data-testid="xgestao-assinante-contato">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
+        <Card className="border-card-border dark:border-border" data-testid="xgestao-assinante-contato">
           <CardHeader><CardTitle className="text-lg">Contato</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <Linha rotulo="Telefone" testId="xgestao-assinante-telefone">
@@ -340,11 +342,11 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
             Nenhuma obra cadastrada.
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white dark:border-border dark:bg-card">
+          <div className="overflow-hidden rounded-xl border border-card-border bg-card shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-gray-100 bg-gray-50 dark:border-border dark:bg-muted">
+                  <tr className="border-b border-card-border bg-gray-50 dark:border-border dark:bg-muted">
                     <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-muted-foreground">Obra</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-muted-foreground">Situação</th>
                     <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-muted-foreground">Orçamento</th>
@@ -395,8 +397,8 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
         />
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="border-gray-100 dark:border-border" data-testid="xgestao-assinante-equipe">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        <Card className="border-card-border dark:border-border" data-testid="xgestao-assinante-equipe">
           <CardHeader><CardTitle className="text-lg">Equipe</CardTitle></CardHeader>
           <CardContent>
             {assinante.membros.length === 0 ? (
@@ -417,7 +419,7 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
           </CardContent>
         </Card>
 
-        <Card className="border-gray-100 dark:border-border" data-testid="xgestao-assinante-historico">
+        <Card className="border-card-border dark:border-border" data-testid="xgestao-assinante-historico">
           <CardHeader><CardTitle className="text-lg">Histórico da assinatura</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             {historico.assinaturas.length === 0 ? (
@@ -425,7 +427,7 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
             ) : (
               <ul className="space-y-2">
                 {historico.assinaturas.map((item) => (
-                  <li key={item.id} className="rounded-xl border border-gray-100 p-3 text-sm dark:border-border">
+                  <li key={item.id} className="rounded-xl border border-card-border p-3 text-sm dark:border-border">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold">{item.teste ? `Teste grátis · ${item.plano}` : item.plano}</span>
                       <span className="text-xs font-semibold text-muted-foreground">{rotuloStatusAssinatura(item.status)}</span>
@@ -497,7 +499,7 @@ function AcompanhamentoContatos({ userId, contatos }: { userId: string; contatos
     registrar.mutate({ canal, nota: nota.trim() || null }, { onSuccess: () => setNota('') });
   };
   return (
-    <Card className="border-gray-100 dark:border-border" data-testid="xgestao-assinante-acompanhamento">
+    <Card className="border-card-border dark:border-border" data-testid="xgestao-assinante-acompanhamento">
       <CardHeader><CardTitle className="text-lg">Acompanhamento</CardTitle></CardHeader>
       <CardContent className="space-y-4">
         <form onSubmit={enviar} className="space-y-2" data-testid="xgestao-contato-form">
@@ -548,7 +550,7 @@ function AcompanhamentoContatos({ userId, contatos }: { userId: string; contatos
           ) : (
             <ol className="space-y-2" data-testid="xgestao-contatos-historico">
               {contatos.map((c) => (
-                <li key={c.id} className="rounded-xl border border-gray-100 p-3 text-sm dark:border-border" data-canal={c.canal}>
+                <li key={c.id} className="rounded-xl border border-card-border p-3 text-sm dark:border-border" data-canal={c.canal}>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-semibold">{ROTULO_CANAL_CONTATO[c.canal]}{c.adminNome ? ` · ${c.adminNome}` : ''}</span>
                     <span className="text-muted-foreground">{formatarDataAdmin(c.criadoEm)}</span>

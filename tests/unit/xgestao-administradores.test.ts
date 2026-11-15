@@ -8,6 +8,8 @@ import {
   podeGerenciarAdministradores,
 } from '@features/xgestao/admin/lib/administradores';
 import { adminEscopoPodeAcessar } from '@features/auth/api/admin-scope';
+import { rotuloNoAdminXgestao } from '@features/xgestao/admin/lib/menu-admin';
+import { ADMIN_NAV_ITEMS } from '@features/admin/constants';
 import { classeTamanhoValor } from '@features/xgestao/components/painel/IndicadorCard';
 import { formatCurrency } from '@shared/lib/formatters';
 
@@ -56,11 +58,27 @@ describe('administradores do xgestão', () => {
 
 describe('valor dos cards do xgestão', () => {
   it('mantém o tamanho de sempre até centenas de milhares e reduz em milhões e bilhões', () => {
-    assert.equal(classeTamanhoValor(12), 'text-3xl');
-    assert.equal(classeTamanhoValor(formatCurrency(999_999.99)), 'text-3xl');
-    assert.equal(classeTamanhoValor(formatCurrency(5_000_000)), 'text-2xl');
-    assert.equal(classeTamanhoValor(formatCurrency(999_999_999.99)), 'text-2xl');
-    assert.equal(classeTamanhoValor(formatCurrency(5_000_000_000)), 'text-xl');
-    assert.equal(classeTamanhoValor(formatCurrency(5_000_000_000), true), 'text-lg');
+    const base = (v: string | number, compact?: boolean) => classeTamanhoValor(v, compact).split(' ')[0];
+    assert.equal(base(12), 'text-3xl');
+    assert.equal(base(formatCurrency(999_999.99)), 'text-3xl');
+    assert.equal(base(formatCurrency(5_000_000)), 'text-2xl');
+    assert.equal(base(formatCurrency(999_999_999.99)), 'text-2xl');
+    assert.equal(base(formatCurrency(5_000_000_000)), 'text-xl');
+    assert.equal(base(formatCurrency(5_000_000_000), true), 'text-lg');
+  });
+
+  it('em card estreito (menos de 16rem) desce mais um passo', () => {
+    assert.equal(classeTamanhoValor(formatCurrency(88_424)), 'text-3xl @max-3xs:text-2xl');
+    assert.equal(classeTamanhoValor(formatCurrency(5_000_000_000)), 'text-xl @max-3xs:text-lg');
+    assert.equal(classeTamanhoValor(12, true), 'text-2xl @max-3xs:text-xl');
+  });
+});
+
+describe('menu do admin xgestão', () => {
+  it('primeiro item vira Dashboard e os demais perdem o sufixo; o marketplace não muda', () => {
+    const doXgestao = ADMIN_NAV_ITEMS.filter((item) => item.url.startsWith('/admin/xgestao'));
+    assert.deepEqual(doXgestao.map(rotuloNoAdminXgestao), ['Dashboard', 'Obras', 'Assinantes', 'Conversão', 'Financeiro', 'Engajamento', 'Mês a mês']);
+    // Os títulos originais seguem com o sufixo (é o que o menu do marketplace mostra).
+    assert.ok(doXgestao.slice(1).every((item) => item.title.endsWith(' xgestão')));
   });
 });

@@ -102,6 +102,8 @@ export default defineConfig({
         "**/tema-painel-escuro-forcado.browser.spec.ts",
         "**/painel-barras.browser.spec.ts",
         "**/xgestao-admin-configuracoes.browser.spec.ts",
+        "**/xgestao-fotos-ux.browser.spec.ts",
+        "**/xgestao-padrao-visual.browser.spec.ts",
         "**/site-publico.browser.spec.ts",
       ],
       use: { ...devices["Desktop Chrome"] },

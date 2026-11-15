@@ -11,7 +11,7 @@ import {
   RiToolsLine,
   RiWallet3Line,
 } from 'react-icons/ri';
-import { PageHeader } from '@features/shared/components/PageHeader';
+import { CabecalhoPagina } from '@features/xgestao/components/painel/CabecalhoPagina';
 import { IndicadorCard } from '@features/xgestao/components/painel/IndicadorCard';
 import {
   semaforoFinanceiro,
@@ -208,9 +208,9 @@ export function XGestaoDashboard() {
   if (obrasProprias.length === 0) {
     return (
       <div className="space-y-8 p-6 md:p-10">
-        <PageHeader
-          title="Painel de Visão Geral"
-          subtitle="Acompanhe os principais indicadores das suas próprias obras."
+        <CabecalhoPagina
+          titulo="Painel de Visão Geral"
+          subtitulo="Acompanhe os principais indicadores das suas próprias obras."
         />
         <Card className="luminous-section border-transparent shadow-none">
           <CardContent className="flex flex-col items-center py-16 text-center">
@@ -231,9 +231,9 @@ export function XGestaoDashboard() {
   return (
     <div className="space-y-8 p-6 md:p-10" data-testid="xgestao-dashboard-page">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-        <PageHeader
-          title="Painel de Visão Geral"
-          subtitle="Acompanhe os principais indicadores das suas próprias obras."
+        <CabecalhoPagina
+          titulo="Painel de Visão Geral"
+          subtitulo="Acompanhe os principais indicadores das suas próprias obras."
         />
         <NovaObraModal />
       </div>

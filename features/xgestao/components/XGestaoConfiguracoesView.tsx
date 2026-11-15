@@ -35,6 +35,7 @@ import {
   useAlterarConsentimentoMarketing,
   useConsentimentoMarketing,
 } from '@features/xgestao/marketing/hooks/use-consentimento-marketing';
+import { CLASSE_SUBTITULO_PAGINA, CLASSE_TITULO_PAGINA } from '@features/xgestao/components/painel/CabecalhoPagina';
 
 type Section = 'perfil' | 'empresa' | 'notificacoes' | 'seguranca' | 'plano';
 
@@ -182,8 +183,8 @@ export function XGestaoConfiguracoesView({ isOwner = true }: { isOwner?: boolean
   return (
     <div className="min-h-full p-6 md:p-10" data-testid="xgestao-configuracoes-page">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-foreground">Configurações</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h1 className={CLASSE_TITULO_PAGINA}>Configurações</h1>
+        <p className={CLASSE_SUBTITULO_PAGINA}>
           Gerencie sua conta, empresa e preferências do xgestão.
         </p>
       </div>

@@ -44,7 +44,7 @@ function SessoesAtivasCard() {
   };
 
   return (
-    <Card className="rounded-xl border border-gray-100 dark:border-gray-800">
+    <Card className="rounded-xl border border-card-border dark:border-gray-800">
       <CardHeader className="p-6 pb-2">
         <SectionTitle>Sessões ativas</SectionTitle>
       </CardHeader>
@@ -60,7 +60,7 @@ function SessoesAtivasCard() {
             <div
               key={session.id}
               data-testid={`row-sessao-${session.id}`}
-              className="flex items-center gap-4 p-4 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-700"
+              className="flex items-center gap-4 p-4 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-card-border dark:border-gray-700"
             >
               <div className="w-9 h-9 rounded-lg bg-gray-200 dark:bg-gray-700 flex items-center justify-center shrink-0">
                 <RiComputerLine className="w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -228,7 +228,7 @@ export function SecaoPerfilAdmin() {
   return (
     <div className="flex flex-col gap-6">
       {/* Dados pessoais */}
-      <Card className="rounded-xl border border-gray-100 dark:border-gray-800">
+      <Card className="rounded-xl border border-card-border dark:border-gray-800">
         <CardHeader className="p-6 pb-0">
           <SectionTitle>Dados pessoais</SectionTitle>
         </CardHeader>
@@ -319,7 +319,7 @@ export function SecaoPerfilAdmin() {
       </Card>
 
       {/* Segurança da conta */}
-      <Card className="rounded-xl border border-gray-100 dark:border-gray-800">
+      <Card className="rounded-xl border border-card-border dark:border-gray-800">
         <CardHeader className="p-6 pb-0">
           <SectionTitle>Segurança da conta</SectionTitle>
         </CardHeader>

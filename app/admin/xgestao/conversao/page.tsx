@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import {
-  RiArrowLeftLine,
   RiCloseCircleLine,
   RiLineChartLine,
   RiTimeLine,
@@ -12,13 +11,14 @@ import {
 } from 'react-icons/ri';
 import { Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui/card';
 import { Skeleton } from '@shared/components/ui/skeleton';
-import { StatsCard } from '@features/shared/components/StatsCard';
+import { IndicadorCard } from '@features/xgestao/components/painel/IndicadorCard';
 import { AdminDashboardError } from '@features/xgestao/admin/components/AdminDashboardError';
 import { useXgestaoAdminConversao } from '@features/xgestao/admin/hooks/use-admin-xgestao';
 import { formatCurrency, formatDate } from '@shared/lib/formatters';
 import { cn } from '@shared/lib/utils';
 import { PERIODOS_ADMIN, ROTULO_PERIODO, type PeriodoAdmin } from '@features/xgestao/admin/lib/estornos';
 import { rotuloMotivoCancelamento } from '@features/xgestao/lib/motivo-cancelamento';
+import { CabecalhoPagina } from '@features/xgestao/components/painel/CabecalhoPagina';
 
 const TIPO_SAIDA: Record<string, { rotulo: string; estilo: string }> = {
   agendado: { rotulo: 'Cancelou, usa até', estilo: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' },
@@ -65,7 +65,7 @@ export default function AdminXgestaoConversaoPage() {
     return (
       <div className="space-y-6 p-6 md:p-10">
         <Skeleton className="h-8 w-64" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
           {Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-32 rounded-2xl" />)}
         </div>
         <Skeleton className="h-72 rounded-2xl" />
@@ -77,28 +77,20 @@ export default function AdminXgestaoConversaoPage() {
 
   return (
     <div className="space-y-8 p-6 md:p-10" data-testid="xgestao-conversao-page">
-      <div>
-        <Link
-          href="/admin/xgestao"
-          className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
-        >
-          <RiArrowLeftLine /> Voltar ao resumo
-        </Link>
-        <h1 className="text-2xl font-extrabold tracking-tight">Conversão e cancelamentos</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Quem começa o teste grátis, quantos assinam, em quanto tempo, e quem está saindo.
-        </p>
-      </div>
+      <CabecalhoPagina
+        titulo="Conversão e cancelamentos"
+        subtitulo="Quem começa o teste grátis, quantos assinam, em quanto tempo, e quem está saindo."
+      />
 
       <section data-testid="xgestao-funil">
-        <h2 className="mb-4 text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-muted-foreground">Teste grátis</h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatsCard label="Começaram o teste" value={String(funil.iniciados)} icon={RiUserFollowLine} iconBgColor="bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-300" testId="xgestao-funil-iniciados" href="/admin/xgestao/assinantes?situacao=em_teste" />
-          <StatsCard label="Assinaram" value={String(funil.convertidos)} icon={RiLineChartLine} iconBgColor="bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-300" testId="xgestao-funil-convertidos" href="/admin/xgestao/assinantes?situacao=pago" />
-          <StatsCard label="Não assinaram" value={String(funil.perdidos)} icon={RiUserUnfollowLine} iconBgColor="bg-amber-50 text-amber-600 dark:bg-amber-900/20 dark:text-amber-300" testId="xgestao-funil-perdidos" href="/admin/xgestao/assinantes?situacao=somente_leitura" />
-          <StatsCard label="Tempo até assinar (mediana)" value={dias(funil.medianaDiasAteAssinar)} icon={RiTimeLine} iconBgColor="bg-violet-50 text-violet-600 dark:bg-violet-900/20 dark:text-violet-300" />
+        <h2 className="mb-4 text-lg font-semibold tracking-tight text-gray-900 dark:text-foreground">Teste grátis</h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
+          <IndicadorCard label="Começaram o teste" value={String(funil.iniciados)} icon={RiUserFollowLine} iconBgColor="bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-300" testId="xgestao-funil-iniciados" href="/admin/xgestao/assinantes?situacao=em_teste" />
+          <IndicadorCard label="Assinaram" value={String(funil.convertidos)} icon={RiLineChartLine} iconBgColor="bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-300" testId="xgestao-funil-convertidos" href="/admin/xgestao/assinantes?situacao=pago" />
+          <IndicadorCard label="Não assinaram" value={String(funil.perdidos)} icon={RiUserUnfollowLine} iconBgColor="bg-amber-50 text-amber-600 dark:bg-amber-900/20 dark:text-amber-300" testId="xgestao-funil-perdidos" href="/admin/xgestao/assinantes?situacao=somente_leitura" />
+          <IndicadorCard label="Tempo até assinar (mediana)" value={dias(funil.medianaDiasAteAssinar)} icon={RiTimeLine} iconBgColor="bg-violet-50 text-violet-600 dark:bg-violet-900/20 dark:text-violet-300" />
         </div>
-        <div className="mt-4 grid gap-3 rounded-2xl border border-gray-100 bg-white p-5 text-sm sm:grid-cols-2 lg:grid-cols-4 dark:border-border dark:bg-card">
+        <div className="mt-4 grid gap-3 rounded-2xl border border-card-border bg-white p-5 text-sm sm:grid-cols-2 lg:grid-cols-4 dark:border-border dark:bg-card">
           <div data-testid="xgestao-funil-taxa">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Conversão</p>
             <p className="mt-1 text-2xl font-extrabold">{porcento(funil.taxaConversao)}</p>
@@ -124,7 +116,7 @@ export default function AdminXgestaoConversaoPage() {
         </div>
       </section>
 
-      <Card className="border-gray-100 dark:border-border" data-testid="xgestao-coortes">
+      <Card className="border-card-border dark:border-border" data-testid="xgestao-coortes">
         <CardHeader>
           <CardTitle className="text-lg">Por mês de início do teste</CardTitle>
         </CardHeader>
@@ -134,22 +126,22 @@ export default function AdminXgestaoConversaoPage() {
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
                   <th className="pb-2 font-semibold">Mês</th>
-                  <th className="pb-2 text-right font-semibold">Começaram</th>
-                  <th className="pb-2 text-right font-semibold">No teste</th>
-                  <th className="pb-2 text-right font-semibold">Assinaram</th>
-                  <th className="pb-2 text-right font-semibold">Não assinaram</th>
-                  <th className="pb-2 text-right font-semibold">Conversão</th>
+                  <th className="whitespace-nowrap pb-2 pl-4 text-right font-semibold">Começaram</th>
+                  <th className="whitespace-nowrap pb-2 pl-4 text-right font-semibold">No teste</th>
+                  <th className="whitespace-nowrap pb-2 pl-4 text-right font-semibold">Assinaram</th>
+                  <th className="whitespace-nowrap pb-2 pl-4 text-right font-semibold">Não assinaram</th>
+                  <th className="whitespace-nowrap pb-2 pl-4 text-right font-semibold">Conversão</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-border">
+              <tbody className="divide-y divide-gray-100 dark:divide-border [&>tr:hover]:bg-gray-50 dark:[&>tr:hover]:bg-muted/60">
                 {funil.coortes.map((c) => (
                   <tr key={c.mes} data-testid={`xgestao-coorte-${c.mes}`}>
                     <td className="py-2 font-semibold">{rotuloMes(c.mes)}</td>
-                    <td className="py-2 text-right">{c.iniciados}</td>
-                    <td className="py-2 text-right">{c.emTeste}</td>
-                    <td className="py-2 text-right">{c.convertidos}</td>
-                    <td className="py-2 text-right">{c.perdidos}</td>
-                    <td className="py-2 text-right font-bold">{porcento(c.taxaConversao)}</td>
+                    <td className="whitespace-nowrap py-2 pl-4 text-right">{c.iniciados}</td>
+                    <td className="whitespace-nowrap py-2 pl-4 text-right">{c.emTeste}</td>
+                    <td className="whitespace-nowrap py-2 pl-4 text-right">{c.convertidos}</td>
+                    <td className="whitespace-nowrap py-2 pl-4 text-right">{c.perdidos}</td>
+                    <td className="whitespace-nowrap py-2 pl-4 text-right font-bold">{porcento(c.taxaConversao)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -160,8 +152,8 @@ export default function AdminXgestaoConversaoPage() {
         </CardContent>
       </Card>
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        <Card className="border-gray-100 dark:border-border" data-testid="xgestao-convertidos-recentes">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        <Card className="border-card-border dark:border-border" data-testid="xgestao-convertidos-recentes">
           <CardHeader><CardTitle className="text-lg">Assinaram por último</CardTitle></CardHeader>
           <CardContent>
             {recentes.convertidos.length ? (
@@ -182,7 +174,7 @@ export default function AdminXgestaoConversaoPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-gray-100 dark:border-border" data-testid="xgestao-perdidos-recentes">
+        <Card className="border-card-border dark:border-border" data-testid="xgestao-perdidos-recentes">
           <CardHeader>
             <CardTitle className="text-lg">Terminaram o teste sem assinar</CardTitle>
             <p className="text-sm text-muted-foreground">Estão em somente leitura: bons alvos para um contato.</p>
@@ -205,17 +197,17 @@ export default function AdminXgestaoConversaoPage() {
       </section>
 
       <section data-testid="xgestao-cancelamentos">
-        <h2 className="mb-4 text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-muted-foreground">
+        <h2 className="mb-4 text-lg font-semibold tracking-tight text-gray-900 dark:text-foreground">
           Cancelamentos desde {formatDate(cancelamentos.desde)}
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
           {[
             { id: 'novas', rotulo: 'Novas assinaturas no mês', v: cancelamentos.novasNoMes },
             { id: 'encerrados', rotulo: 'Saíram no mês', v: cancelamentos.encerradosNoMes },
             { id: 'agendados', rotulo: 'Cancelaram, ainda usam', v: cancelamentos.agendados },
             { id: 'inadimplentes', rotulo: 'Pagamento pendente', v: cancelamentos.inadimplentes },
           ].map((item) => (
-            <div key={item.id} className="rounded-2xl border border-gray-100 bg-white p-5 dark:border-border dark:bg-card" data-testid={`xgestao-cancel-${item.id}`}>
+            <div key={item.id} className="rounded-xl border border-card-border bg-card p-5 shadow-sm" data-testid={`xgestao-cancel-${item.id}`}>
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{item.rotulo}</p>
               <p className="mt-1 text-2xl font-extrabold" data-valor={item.v.quantidade}>{item.v.quantidade}</p>
               <p className="text-xs text-muted-foreground">{formatCurrency(item.v.mrr)} por mês</p>
@@ -228,7 +220,7 @@ export default function AdminXgestaoConversaoPage() {
           {' '}{cancelamentos.pedidosNoMes} pedido(s) de cancelamento feitos no mês.
         </p>
 
-        <Card className="mt-4 border-gray-100 dark:border-border" data-testid="xgestao-saidas">
+        <Card className="mt-4 border-card-border dark:border-border" data-testid="xgestao-saidas">
           <CardHeader><CardTitle className="text-lg">Quem está saindo ou saiu</CardTitle></CardHeader>
           <CardContent>
             {cancelamentos.saidas.length ? (
@@ -263,7 +255,7 @@ export default function AdminXgestaoConversaoPage() {
         </Card>
 
         {/* CRM-03 — motivos informados ao cancelar, contados por pedido no período. */}
-        <Card className="mt-4 border-gray-100 dark:border-border" data-testid="xgestao-motivos-cancelamento">
+        <Card className="mt-4 border-card-border dark:border-border" data-testid="xgestao-motivos-cancelamento">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-lg">Motivos de cancelamento</CardTitle>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Período dos motivos">

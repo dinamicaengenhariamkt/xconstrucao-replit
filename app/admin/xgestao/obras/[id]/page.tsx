@@ -5,7 +5,7 @@ import { use } from 'react';
 import { RiArrowLeftLine, RiLinkM } from 'react-icons/ri';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { ProfitCard } from '@features/shared/profit';
-import { StatsCard } from '@features/shared/components/StatsCard';
+import { IndicadorCard } from '@features/xgestao/components/painel/IndicadorCard';
 import { AdminDashboardError } from '@features/xgestao/admin/components/AdminDashboardError';
 import { ObraPublicaShell } from '@features/xgestao/obra-publica/components/ObraPublicaShell';
 import { useXgestaoAdminObra } from '@features/xgestao/admin/hooks/use-admin-xgestao';
@@ -17,6 +17,7 @@ import {
   RiCalendarLine,
   RiMoneyDollarCircleLine,
 } from 'react-icons/ri';
+import { CLASSE_SUBTITULO_PAGINA, CLASSE_TITULO_PAGINA } from '@features/xgestao/components/painel/CabecalhoPagina';
 
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' });
 
@@ -48,7 +49,7 @@ export default function AdminXgestaoObraDetalhePage({
     return (
       <div className="space-y-6 p-6 md:p-10">
         <Skeleton className="h-8 w-64" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
           {Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-32 rounded-2xl" />)}
         </div>
         <Skeleton className="h-96 rounded-2xl" />
@@ -67,8 +68,8 @@ export default function AdminXgestaoObraDetalhePage({
         >
           <RiArrowLeftLine /> Voltar para as obras
         </Link>
-        <h1 className="text-2xl font-extrabold tracking-tight">{obra.nome}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h1 className={CLASSE_TITULO_PAGINA}>{obra.nome}</h1>
+        <p className={CLASSE_SUBTITULO_PAGINA}>
           {/* XG44 — da obra (micro) para o assinante (visão da conta inteira). */}
           <Link
             href={`/admin/xgestao/assinantes/${assinante.userId}`}
@@ -82,20 +83,20 @@ export default function AdminXgestaoObraDetalhePage({
       </div>
 
       {/* XG34 — o card "Progresso" saiu: lia `obras.progresso`, coluna sem escritor desde a XG23. */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatsCard
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+        <IndicadorCard
           label="Orçamento"
           value={formatCurrency(obra.valorTotal)}
           icon={RiMoneyDollarCircleLine}
           iconBgColor="bg-violet-50 text-violet-600 dark:bg-violet-900/20 dark:text-violet-300"
         />
-        <StatsCard
+        <IndicadorCard
           label="Custo real"
           value={formatCurrency(obra.valorPago)}
           icon={RiBuilding2Line}
           iconBgColor="bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-300"
         />
-        <StatsCard
+        <IndicadorCard
           label="Previsão"
           value={formatarData(obra.dataPrevisao)}
           icon={RiCalendarLine}
@@ -105,7 +106,7 @@ export default function AdminXgestaoObraDetalhePage({
 
       {/* O lucro é leitura administrativa: não vai para o link público, porque
           revela a margem do assinante. A Saúde saiu na XG34 (dado morto). */}
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0">
         <ProfitCard
           metrics={lucro.metrics}
           title="Lucro desta obra"
@@ -113,8 +114,8 @@ export default function AdminXgestaoObraDetalhePage({
         />
       </div>
 
-      <section className="rounded-2xl border border-gray-100 bg-white p-5 dark:border-border dark:bg-card">
-        <h2 className="text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-muted-foreground">Link público</h2>
+      <section className="rounded-xl border border-card-border bg-card p-5 shadow-sm">
+        <h2 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-foreground">Link público</h2>
         {linkPublico.ativo ? (
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-slate-300">
             <span className="inline-flex items-center gap-1.5 font-semibold text-primary">
@@ -130,7 +131,7 @@ export default function AdminXgestaoObraDetalhePage({
         ) : null}
         {/* XG36 — um link por público (XG30). ADM-01: todos, com status e seções. */}
         {linksPublicos.length > 0 && (
-          <ul className="mt-3 divide-y divide-gray-100 rounded-xl border border-gray-100 text-sm dark:divide-border dark:border-border" data-testid="xgestao-obra-links">
+          <ul className="mt-3 divide-y divide-gray-100 rounded-xl border border-card-border text-sm dark:divide-border dark:border-border" data-testid="xgestao-obra-links">
             {linksPublicos.map((link, index) => (
               <li key={`${link.nome}-${index}`} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2" data-status={link.status}>
                 <span className="font-medium">
@@ -158,7 +159,7 @@ export default function AdminXgestaoObraDetalhePage({
 
       {conteudo && (
         <section>
-          <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-muted-foreground">
+          <h2 className="mb-3 text-lg font-semibold tracking-tight text-gray-900 dark:text-foreground">
             Acompanhamento da obra
           </h2>
           {/* Reusa a visão de leitura do link público, com todas as seções
@@ -194,9 +195,9 @@ const ROTULO_STATUS_LANCAMENTO: Record<string, string> = {
   cancelado: 'Cancelado',
 };
 
-const CARTAO = 'rounded-2xl border border-gray-100 bg-white p-5 dark:border-border dark:bg-card';
-const TITULO = 'text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-muted-foreground';
-const LISTA = 'mt-3 divide-y divide-gray-100 rounded-xl border border-gray-100 text-sm dark:divide-border dark:border-border';
+const CARTAO = 'rounded-xl border border-card-border bg-card p-5 shadow-sm';
+const TITULO = 'text-lg font-semibold tracking-tight text-gray-900 dark:text-foreground';
+const LISTA = 'mt-3 divide-y divide-gray-100 rounded-xl border border-card-border text-sm dark:divide-border dark:border-border';
 
 /**
  * ADM-01 — o que a obra tem por dentro, em leitura: financeiro interno, equipe
@@ -246,7 +247,7 @@ function ProjecaoAdministrativa({ dados }: { dados: XgestaoObraAdministrativo })
         )}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <section className={CARTAO} data-testid="xgestao-obra-equipe">
           <h2 className={TITULO}>Equipe da obra</h2>
           {dados.equipe.length === 0 ? vazio('Ninguém cadastrado na equipe.') : (

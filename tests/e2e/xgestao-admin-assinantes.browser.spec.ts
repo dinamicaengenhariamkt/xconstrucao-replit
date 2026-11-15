@@ -46,7 +46,7 @@ test('XG44 admin: home leva à lista filtrada, ao detalhe do assinante e à obra
     // Clique na situação: a lista abre já filtrada pela URL.
     await contadorTeste.click();
     await page.waitForURL(/\/admin\/xgestao\/assinantes\?situacao=em_teste$/);
-    await expect(page.getByTestId('xgestao-assinantes-filtro-em_teste')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('xgestao-assinantes-situacao')).toContainText('Em teste grátis');
     await page.getByTestId('xgestao-assinantes-busca').fill(email);
     const linha = page.getByTestId(`xgestao-assinante-${userId}`);
     await expect(linha).toBeVisible();
@@ -58,12 +58,15 @@ test('XG44 admin: home leva à lista filtrada, ao detalhe do assinante e à obra
     await expect(page.getByTestId(`xgestao-assinante-atencao-${userId}`)).toContainText('No limite de obras (1 de 1)');
 
     // Outros recortes: aparece em "Pedem atenção", some em "Pagamento pendente".
+    await page.getByTestId('xgestao-assinantes-situacao').click();
     await page.getByTestId('xgestao-assinantes-filtro-atencao').click();
     await page.waitForURL(/\/admin\/xgestao\/assinantes\?situacao=atencao$/);
     await expect(linha).toBeVisible();
+    await page.getByTestId('xgestao-assinantes-situacao').click();
     await page.getByTestId('xgestao-assinantes-filtro-inadimplente').click();
     await page.waitForURL(/\/admin\/xgestao\/assinantes\?situacao=inadimplente$/);
     await expect(linha).toHaveCount(0);
+    await page.getByTestId('xgestao-assinantes-situacao').click();
     await page.getByTestId('xgestao-assinantes-filtro-todos').click();
     await page.waitForURL(/\/admin\/xgestao\/assinantes$/);
     await expect(linha).toBeVisible();

@@ -313,6 +313,22 @@ input[type="radio"],
   --destructive-foreground: 210 9% 12%;
 }
 
+/*
+ * Painel do xgestão no claro: o card era #FAFAFA com borda #F0F0F0 sobre a página
+ * #F9FAFB (cinza sobre cinza). Aqui o card fica branco e a borda vira a cinza-200
+ * já usada no app. Só vale com `.xg-painel` sem `.dark`; o marketplace não muda.
+ */
+.xg-painel:not(.dark) {
+  --card: 0 0% 100%;
+  --card-border: 220 13% 91%;
+}
+/* Cards grandes de seção (`luminous-section`, que vêm com borda transparente e sem
+ * sombra) ganham a mesma borda e sombra dos cards pequenos, para não sumirem no fundo. */
+.xg-painel:not(.dark) .luminous-section {
+  border-color: hsl(var(--card-border));
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
 @utility hover-elevate {
   position: relative;
   z-index: 0;

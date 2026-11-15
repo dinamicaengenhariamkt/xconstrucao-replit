@@ -54,11 +54,11 @@ test('XG46 admin: home leva ao engajamento, ao assinante parado e ao mês a mês
     await page.goto(`${origem}/admin/xgestao/engajamento`);
     await page.getByTestId('xgestao-sem-uso-ver-lista').click();
     await page.waitForURL(/\/admin\/xgestao\/assinantes\?situacao=sem_uso$/);
-    await expect(page.getByTestId('xgestao-assinantes-filtro-sem_uso')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('xgestao-assinantes-situacao')).toContainText('Sem uso');
     await expect(page.getByTestId(`xgestao-assinante-${userId}`)).toBeVisible();
 
     // Mês a mês pelo menu lateral: 12 linhas, o mês corrente presente.
-    await page.getByRole('link', { name: 'Mês a mês xgestão' }).first().click();
+    await page.locator('[data-sidebar="sidebar"]').first().getByRole('link', { name: 'Mês a mês', exact: true }).click();
     await page.waitForURL('**/admin/xgestao/historico');
     const mes = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).slice(0, 7);
     const linhaMes = page.getByTestId(`xgestao-historico-${mes}`);

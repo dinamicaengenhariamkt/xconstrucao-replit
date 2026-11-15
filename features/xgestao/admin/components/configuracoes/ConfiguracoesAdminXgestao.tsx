@@ -9,6 +9,7 @@ import { RiShieldUserLine, RiUser3Line } from 'react-icons/ri';
 import { cn } from '@shared/lib/utils';
 import { SecaoPerfilAdmin } from './SecaoPerfilAdmin';
 import { SecaoAdministradores } from './SecaoAdministradores';
+import { CLASSE_SUBTITULO_PAGINA, CLASSE_TITULO_PAGINA } from '@features/xgestao/components/painel/CabecalhoPagina';
 
 type Aba = 'perfil' | 'administradores';
 
@@ -33,8 +34,8 @@ export function ConfiguracoesAdminXgestao() {
   return (
     <div className="min-h-full p-6 md:p-10" data-testid="xgestao-admin-configuracoes">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Configurações do administrador</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Seu perfil e quem administra o xgestão.</p>
+        <h1 className={CLASSE_TITULO_PAGINA}>Configurações do administrador</h1>
+        <p className={CLASSE_SUBTITULO_PAGINA}>Seu perfil e quem administra o xgestão.</p>
       </div>
 
       <div className="mb-6 flex gap-2 overflow-x-auto pb-2 lg:hidden">
@@ -62,7 +63,7 @@ export function ConfiguracoesAdminXgestao() {
 
       <div className="flex items-start gap-8">
         <nav className="sticky top-6 hidden w-56 shrink-0 flex-col lg:flex">
-          <div className="overflow-hidden rounded-xl border border-gray-100 bg-white dark:border-gray-800 dark:bg-gray-900">
+          <div className="overflow-hidden rounded-xl border border-card-border bg-white dark:border-gray-800 dark:bg-gray-900">
             {ABAS.map((item, idx) => {
               const Icon = item.icon;
               const ativa = aba === item.id;

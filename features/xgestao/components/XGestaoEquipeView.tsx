@@ -20,6 +20,7 @@ import { Label } from '@shared/components/ui/label';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import type { AreaXgestao, CategoriaFinanceiroRestrita } from '@features/xgestao/equipe/permissions';
 import { equipeLotada, type UsoEquipe } from '@features/xgestao/equipe/vagas';
+import { CLASSE_SUBTITULO_PAGINA, CLASSE_TITULO_PAGINA } from '@features/xgestao/components/painel/CabecalhoPagina';
 
 type Papel = 'gestor' | 'colaborador';
 type Permissao = 'visualizar' | 'editar';
@@ -441,8 +442,8 @@ export function XGestaoEquipeView() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary"><RiTeamLine className="size-4" /> Empresa</p>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-foreground sm:text-3xl">Equipe</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Convide pessoas para acessar as obras da empresa e gerencie suas permissões.</p>
+          <h1 className={CLASSE_TITULO_PAGINA}>Equipe</h1>
+          <p className={CLASSE_SUBTITULO_PAGINA}>Convide pessoas para acessar as obras da empresa e gerencie suas permissões.</p>
         </div>
         <Button onClick={openInvite} disabled={loading || Boolean(loadError) || !data || equipeLotada(data.usoEquipe)}><RiAddLine /> Convidar pessoa</Button>
       </div>

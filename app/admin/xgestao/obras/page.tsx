@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { RiArrowLeftLine, RiDownloadLine, RiLinkM, RiSearchLine } from 'react-icons/ri';
+import { RiDownloadLine, RiLinkM, RiSearchLine } from 'react-icons/ri';
 import { Input } from '@shared/components/ui/input';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { Button } from '@shared/components/ui/button';
@@ -17,6 +17,7 @@ import {
 import type { SituacaoObra } from '@features/xgestao/admin/server/situacao';
 import { formatCurrency, formatDate } from '@shared/lib/formatters';
 import { cn } from '@shared/lib/utils';
+import { CabecalhoPagina } from '@features/xgestao/components/painel/CabecalhoPagina';
 
 const STATUS_LABEL: Record<XgestaoObraStatus, string> = {
   planejamento: 'Planejamento',
@@ -92,20 +93,12 @@ function ObrasXgestao() {
 
   return (
     <div className="space-y-6 p-6 md:p-10">
-      <div>
-        <Link
-          href="/admin/xgestao"
-          className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
-        >
-          <RiArrowLeftLine /> Voltar ao resumo
-        </Link>
-        <h1 className="text-2xl font-extrabold tracking-tight">Obras por assinante</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Acompanhe as obras próprias de cada empreiteira do xgestão. Somente leitura.
-        </p>
-      </div>
+      <CabecalhoPagina
+        titulo="Obras por assinante"
+        subtitulo="Acompanhe as obras próprias de cada empreiteira do xgestão. Somente leitura."
+      />
 
-      <div className="grid items-start gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[280px_minmax(0,1fr)] [&>*]:min-w-0">
         <AssinantesObrasPicker
           assinantes={assinantes.data?.rows ?? []}
           selecionadaId={empreiteiraId}
@@ -130,7 +123,7 @@ function ObrasXgestao() {
           </div>
           </div>
       {/* PRD 55 (A3) — busca, filtros e "Exportar CSV" numa linha só. */}
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-center">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-center [&>*]:min-w-0">
         <div className="relative">
           <RiSearchLine className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400 dark:text-muted-foreground" />
           <Input
@@ -198,11 +191,11 @@ function ObrasXgestao() {
         </div>
       ) : (
         <>
-          <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white dark:border-border dark:bg-card">
+          <div className="overflow-hidden rounded-xl border border-card-border bg-card shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-gray-100 bg-gray-50 dark:border-border dark:bg-muted">
+                  <tr className="border-b border-card-border bg-gray-50 dark:border-border dark:bg-muted">
                     <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-muted-foreground">Obra</th>
                     <th className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 md:table-cell dark:text-muted-foreground">Empreiteira</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-muted-foreground">Status</th>

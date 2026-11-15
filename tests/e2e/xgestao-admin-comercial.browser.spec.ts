@@ -64,7 +64,7 @@ test('XG45 admin: home leva à conversão, ao assinante que pagou e à receita p
     await expect(page.getByTestId('xgestao-assinante-jornada')).toContainText('no teste, com mês extra');
 
     // Financeiro pelo menu lateral: receita por plano e quem mais pagou.
-    await page.getByRole('link', { name: 'Financeiro xgestão' }).first().click();
+    await page.locator('[data-sidebar="sidebar"]').first().getByRole('link', { name: 'Financeiro', exact: true }).click();
     await page.waitForURL('**/admin/xgestao/financeiro');
     await expect(page.getByTestId('xgestao-receita-planos')).toBeVisible();
     await expect(page.getByTestId('xgestao-receita-plano-basic_plus')).toBeVisible();

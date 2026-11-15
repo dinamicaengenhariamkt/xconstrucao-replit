@@ -3,14 +3,13 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import {
-  RiArrowLeftLine,
   RiGroupLine,
   RiMoneyDollarCircleLine,
   RiRepeatLine,
   RiUserStarLine,
 } from 'react-icons/ri';
 import { Skeleton } from '@shared/components/ui/skeleton';
-import { StatsCard } from '@features/shared/components/StatsCard';
+import { IndicadorCard } from '@features/xgestao/components/painel/IndicadorCard';
 import { ProfitSummary } from '@features/shared/profit';
 import { AdminDashboardError } from '@features/xgestao/admin/components/AdminDashboardError';
 import { useXgestaoAdminFinanceiro } from '@features/xgestao/admin/hooks/use-admin-xgestao';
@@ -20,6 +19,7 @@ import { PERIODOS_ADMIN, ROTULO_PERIODO, ROTULO_TIPO_ESTORNO, type PeriodoAdmin 
 import { RiDownloadLine } from 'react-icons/ri';
 import { Button } from '@shared/components/ui/button';
 import { cn } from '@shared/lib/utils';
+import { CabecalhoPagina } from '@features/xgestao/components/painel/CabecalhoPagina';
 
 const TIER_LABEL: Record<string, string> = { free: 'Somente leitura', pro: 'Basic anterior', enterprise: 'Pro anterior', basic: 'Basic', basic_plus: 'Basic Plus', premium: 'Premium' };
 
@@ -40,7 +40,7 @@ export default function AdminXgestaoFinanceiroPage() {
     return (
       <div className="space-y-6 p-6 md:p-10">
         <Skeleton className="h-8 w-64" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
           {Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-32 rounded-2xl" />)}
         </div>
         <Skeleton className="h-72 rounded-2xl" />
@@ -52,44 +52,35 @@ export default function AdminXgestaoFinanceiroPage() {
 
   return (
     <div className="space-y-8 p-6 md:p-10">
-      <div>
-        <Link
-          href="/admin/xgestao"
-          className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
-        >
-          <RiArrowLeftLine /> Voltar ao resumo
-        </Link>
-        <h1 className="text-2xl font-extrabold tracking-tight">Financeiro do xgestão</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Duas leituras distintas: o que a plataforma arrecada com assinaturas e o que os assinantes
-          lucram nas obras que gerenciam.
-        </p>
-      </div>
+      <CabecalhoPagina
+        titulo="Financeiro"
+        subtitulo="Duas leituras distintas: o que a plataforma arrecada com assinaturas e o que os assinantes lucram nas obras que gerenciam."
+      />
 
       <section>
-        <h2 className="mb-4 text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-muted-foreground">
+        <h2 className="mb-4 text-lg font-semibold tracking-tight text-gray-900 dark:text-foreground">
           Receita da plataforma
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatsCard
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
+          <IndicadorCard
             label="Receita acumulada"
             value={formatCurrency(faturamento.receitaAcumulada)}
             icon={RiMoneyDollarCircleLine}
             iconBgColor="bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-300"
           />
-          <StatsCard
+          <IndicadorCard
             label="Recorrente mensal"
             value={formatCurrency(faturamento.receitaRecorrenteMensal)}
             icon={RiRepeatLine}
             iconBgColor="bg-violet-50 text-violet-600 dark:bg-violet-900/20 dark:text-violet-300"
           />
-          <StatsCard
+          <IndicadorCard
             label="Assinantes pagantes"
             value={String(faturamento.assinantesPagantes)}
             icon={RiUserStarLine}
             iconBgColor="bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-300"
           />
-          <StatsCard
+          <IndicadorCard
             label="Sem plano ativo"
             value={String(faturamento.assinantesFree)}
             icon={RiGroupLine}
@@ -97,8 +88,8 @@ export default function AdminXgestaoFinanceiroPage() {
           />
         </div>
 
-        <div className="mt-4 rounded-2xl border border-gray-100 bg-white p-5 dark:border-border dark:bg-card">
-          <p className="text-sm font-semibold text-gray-900 dark:text-foreground">Distribuição por plano</p>
+        <div className="mt-4 rounded-xl border border-card-border bg-card p-5 shadow-sm">
+          <p className="text-lg font-semibold tracking-tight text-gray-900 dark:text-foreground">Distribuição por plano</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             {Object.entries(faturamento.distribuicaoPlanos).map(([tier, total]) => (
               <div key={tier} className="rounded-xl bg-gray-50 p-4 dark:bg-muted">
@@ -120,10 +111,10 @@ export default function AdminXgestaoFinanceiroPage() {
       </section>
 
       {/* XG45 — de onde vem a receita e quanto está saindo ou em risco. */}
-      <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 dark:border-border dark:bg-card" data-testid="xgestao-receita-planos">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
+        <div className="rounded-xl border border-card-border bg-card p-5 shadow-sm" data-testid="xgestao-receita-planos">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-sm font-semibold text-gray-900 dark:text-foreground">Receita por plano</p>
+            <p className="text-lg font-semibold tracking-tight text-gray-900 dark:text-foreground">Receita por plano</p>
             <p className="text-xs text-muted-foreground" data-testid="xgestao-ticket-medio">
               Ticket médio: <strong className="text-foreground">{receita.ticketMedio === null ? 'sem pagantes' : formatCurrency(receita.ticketMedio)}</strong>
             </p>
@@ -133,22 +124,22 @@ export default function AdminXgestaoFinanceiroPage() {
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
                   <th className="pb-2 font-semibold">Plano</th>
-                  <th className="pb-2 text-right font-semibold">Pagantes</th>
-                  <th className="pb-2 text-right font-semibold">Recorrente</th>
-                  <th className="pb-2 text-right font-semibold">Saindo</th>
-                  <th className="pb-2 text-right font-semibold">Pendente</th>
-                  <th className="pb-2 text-right font-semibold">No teste</th>
+                  <th className="pb-2 whitespace-nowrap pl-4 text-right font-semibold">Pagantes</th>
+                  <th className="pb-2 whitespace-nowrap pl-4 text-right font-semibold">Recorrente</th>
+                  <th className="pb-2 whitespace-nowrap pl-4 text-right font-semibold">Saindo</th>
+                  <th className="pb-2 whitespace-nowrap pl-4 text-right font-semibold">Pendente</th>
+                  <th className="pb-2 whitespace-nowrap pl-4 text-right font-semibold">No teste</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-border">
+              <tbody className="divide-y divide-gray-100 dark:divide-border [&>tr:hover]:bg-gray-50 dark:[&>tr:hover]:bg-muted/60">
                 {receita.porPlano.map((linha) => (
                   <tr key={linha.tier} data-testid={`xgestao-receita-plano-${linha.tier}`}>
                     <td className="py-2 font-semibold">{TIER_LABEL[linha.tier] ?? linha.tier}</td>
-                    <td className="py-2 text-right">{linha.pagantes}</td>
-                    <td className="py-2 text-right font-bold">{formatCurrency(linha.mrr)}</td>
-                    <td className="py-2 text-right">{linha.saindo ? `${linha.saindo} · ${formatCurrency(linha.mrrSaindo)}` : '0'}</td>
-                    <td className="py-2 text-right">{linha.inadimplentes ? `${linha.inadimplentes} · ${formatCurrency(linha.mrrEmRisco)}` : '0'}</td>
-                    <td className="py-2 text-right">{linha.emTeste}</td>
+                    <td className="py-2 whitespace-nowrap pl-4 text-right">{linha.pagantes}</td>
+                    <td className="py-2 whitespace-nowrap pl-4 text-right font-bold">{formatCurrency(linha.mrr)}</td>
+                    <td className="py-2 whitespace-nowrap pl-4 text-right">{linha.saindo ? `${linha.saindo} · ${formatCurrency(linha.mrrSaindo)}` : '0'}</td>
+                    <td className="py-2 whitespace-nowrap pl-4 text-right">{linha.inadimplentes ? `${linha.inadimplentes} · ${formatCurrency(linha.mrrEmRisco)}` : '0'}</td>
+                    <td className="py-2 whitespace-nowrap pl-4 text-right">{linha.emTeste}</td>
                   </tr>
                 ))}
               </tbody>
@@ -162,8 +153,8 @@ export default function AdminXgestaoFinanceiroPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 dark:border-border dark:bg-card" data-testid="xgestao-top-clientes">
-          <p className="text-sm font-semibold text-gray-900 dark:text-foreground">Quem mais pagou</p>
+        <div className="rounded-xl border border-card-border bg-card p-5 shadow-sm" data-testid="xgestao-top-clientes">
+          <p className="text-lg font-semibold tracking-tight text-gray-900 dark:text-foreground">Quem mais pagou</p>
           {receita.topClientes.length ? (
             <div className="mt-2 divide-y divide-gray-100 dark:divide-border">
               {receita.topClientes.map((cliente) => (
@@ -190,10 +181,10 @@ export default function AdminXgestaoFinanceiroPage() {
       {/* ADM-03 — cobrança com problema: o card fica na home, a lista aqui. */}
       <section
         id="cobranca"
-        className="rounded-2xl border border-gray-100 bg-white p-5 dark:border-border dark:bg-card"
+        className="rounded-xl border border-card-border bg-card p-5 shadow-sm"
         data-testid="xgestao-cobranca-problema"
       >
-        <p className="text-sm font-semibold text-gray-900 dark:text-foreground">Cobrança com problema</p>
+        <p className="text-lg font-semibold tracking-tight text-gray-900 dark:text-foreground">Cobrança com problema</p>
         <p className="mt-0.5 text-xs text-muted-foreground">
           {TIPOS_PROBLEMA_COBRANCA.map((t) => `${ROTULO_PROBLEMA_COBRANCA[t]}: ${data.cobranca.totais[t]}`).join(' · ')}
         </p>
@@ -225,11 +216,11 @@ export default function AdminXgestaoFinanceiroPage() {
       {/* CRM-11 — estornos e chargebacks separados, por período, com CSV. */}
       <section
         id="estornos"
-        className="rounded-2xl border border-gray-100 bg-white p-5 dark:border-border dark:bg-card"
+        className="rounded-xl border border-card-border bg-card p-5 shadow-sm"
         data-testid="xgestao-estornos"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-semibold text-gray-900 dark:text-foreground">Estornos e chargebacks</p>
+          <p className="text-lg font-semibold tracking-tight text-gray-900 dark:text-foreground">Estornos e chargebacks</p>
           <div className="flex flex-wrap items-center gap-2">
             {PERIODOS_ADMIN.map((p) => (
               <button
@@ -283,7 +274,7 @@ export default function AdminXgestaoFinanceiroPage() {
       </section>
 
       <section>
-        <h2 className="mb-4 text-sm font-bold uppercase tracking-wide text-gray-500 dark:text-muted-foreground">
+        <h2 className="mb-4 text-lg font-semibold tracking-tight text-gray-900 dark:text-foreground">
           Lucro dos assinantes
         </h2>
         <ProfitSummary
