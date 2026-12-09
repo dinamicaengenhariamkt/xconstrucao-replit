@@ -5,6 +5,7 @@ import { verifyImpersonationToken } from "@features/auth/api/impersonation";
 import { isManutencaoAtiva } from "@features/admin/platform-settings/server/settings-reader";
 import { adminPodeAcessar } from "@features/auth/api/admin-scope";
 import { getUser } from "@features/auth/api/auth-storage";
+import { resolveDomainRedirect } from "@shared/lib/domain-redirect";
 
 function isAdminLike(role: string): boolean {
   return role === "admin" || role === "superadmin";
@@ -145,8 +146,25 @@ function adminEscopoIndisponivelResponse(): NextResponse {
 }
 
 export async function proxy(request: NextRequest) {
-  const accessToken = request.cookies.get("access_token")?.value;
   const pathname = request.nextUrl.pathname;
+
+  // ── Redirecionamento de domínio (www → canônico 301; hosts antigos → 302) ──
+  const requestHost =
+    request.headers.get("x-forwarded-host") ||
+    request.headers.get("host") ||
+    request.nextUrl.host;
+  const domainRedirect = resolveDomainRedirect({
+    host: requestHost,
+    pathname,
+    search: request.nextUrl.search,
+    redirectFromHosts: process.env.REDIRECT_FROM_HOSTS,
+    replitDevDomain: process.env.REPLIT_DEV_DOMAIN,
+  });
+  if (domainRedirect) {
+    return NextResponse.redirect(domainRedirect.destination, domainRedirect.status);
+  }
+
+  const accessToken = request.cookies.get("access_token")?.value;
 
   // ── Guards globais de /api/* (mantidos da versão anterior) ────────────────
 
@@ -288,13 +306,10 @@ export async function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-// Rotas que passam pelo proxy. As páginas autenticadas + /api/* (para os guards globais).
+// Rotas que passam pelo proxy: todas as páginas e APIs (exceto estáticos internos
+// do Next.js e favicon) para suportar redirecionamento de domínio + guards globais.
 export const config = {
   matcher: [
-    "/contratante/:path*",
-    "/empreiteiro/:path*",
-    "/xgestao/:path*",
-    "/admin/:path*",
-    "/api/:path*",
+    "/((?!_next/static|_next/image|favicon\\.ico).*)",
   ],
 };

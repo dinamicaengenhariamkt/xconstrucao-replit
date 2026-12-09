@@ -103,7 +103,7 @@ O prazo em si (2 ou 3 meses) é parâmetro comercial e ficou explicitamente em a
 PAYMENT_GATEWAY  = "asaas"     # .replit:70
 ASAAS_ENVIRONMENT = "sandbox"  # cobrança simulada, nenhum valor real
 ASAAS_API_KEY     = aact_hmlg_…  # chave de homologação
-NEXT_PUBLIC_BASE_URL = https://dinamicareforma.com.br
+NEXT_PUBLIC_BASE_URL = https://xconstrucao.com.br
 ```
 
 O checkout é **hospedado pelo Asaas** (`billingTypes: ["CREDIT_CARD"]` em

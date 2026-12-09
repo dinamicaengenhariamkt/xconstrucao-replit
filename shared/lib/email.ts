@@ -23,7 +23,7 @@ import { captureTestEmail, isEmailTestMode } from '@shared/lib/test-email-store'
 
 const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
 const SENDER_NAME = 'XConstrução';
-const DEFAULT_SENDER_EMAIL = 'noreply@dinamicareforma.com.br';
+const DEFAULT_SENDER_EMAIL = 'noreply@xconstrucao.com.br';
 
 type SendArgs = {
   to: string;

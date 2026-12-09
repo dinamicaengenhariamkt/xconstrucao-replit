@@ -43,7 +43,7 @@ describe("contexto do login xgestão", () => {
 
   it("mantém destino e contexto no mesmo domínio e impede redirecionamento externo", async () => {
     const redirect = authConfig.callbacks.redirect;
-    const baseUrl = "https://dinamicareforma.com.br";
+    const baseUrl = "https://xconstrucao.com.br";
     assert.equal(
       await redirect({ url: "/auth/oauth-success?next=%2Fxgestao&context=xgestao", baseUrl }),
       `${baseUrl}/auth/oauth-success?next=%2Fxgestao&context=xgestao`,

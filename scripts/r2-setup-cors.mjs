@@ -33,6 +33,8 @@ const client = new S3Client({
 
 // Origens permitidas (dev + produção). Ajuste a prod URL conforme necessário.
 const ALLOWED_ORIGINS = [
+  "https://xconstrucao.com.br",
+  "https://www.xconstrucao.com.br",
   "https://dinamicareforma.com.br",
   "https://attached-assets-dinamicaengenha.replit.app",
   "https://xconstrucao.replit.app",

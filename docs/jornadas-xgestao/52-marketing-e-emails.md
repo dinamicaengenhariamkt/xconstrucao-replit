@@ -25,7 +25,7 @@ O token do link de descadastro é o id da conta cifrado (AES-256-GCM, chave deri
 
 ## 2. Os e-mails
 
-Remetente: "xgestão" `noreply@dinamicareforma.com.br`. Visual igual ao aviso de expiração existente (`features/notificacoes/emails/xgestao-ciclo.tsx`); textos em `features/xgestao/marketing/lib/textos-emails.ts`.
+Remetente: "xgestão" `noreply@xconstrucao.com.br`. Visual igual ao aviso de expiração existente (`features/notificacoes/emails/xgestao-ciclo.tsx`); textos em `features/xgestao/marketing/lib/textos-emails.ts`.
 
 | E-mail | Quando sai | O que diz | Tipo e base legal |
 |---|---|---|---|
@@ -105,7 +105,7 @@ Cada rodada fica em `job_runs` como `cron.xgestao-diario`.
    curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/xgestao-diario"
    ```
 
-4. Secrets do Scheduled Deployment: `CRON_SECRET` (o mesmo do app) e `APP_URL` (domínio público, ex.: `https://www.dinamicareforma.com.br`, sem barra no fim).
+4. Secrets do Scheduled Deployment: `CRON_SECRET` (o mesmo do app) e `APP_URL` (domínio público, ex.: `https://xconstrucao.com.br`, sem barra no fim).
 5. Build command: deixar vazio ou `true`. O comando só faz uma chamada HTTP, leva segundos.
 6. Depois da 1ª execução, conferir no log do Scheduled Deployment o JSON com `"ok": true`. Se aparecer 503, faltou o `CRON_SECRET` nos Secrets do app publicado; 401, os dois valores são diferentes.
 

@@ -87,8 +87,8 @@ XConstrução is a comprehensive construction management platform that connects 
 ## Transactional Email (Brevo)
 - Provider: **Brevo** via HTTP API `POST https://api.brevo.com/v3/smtp/email` (header `api-key`).
 - Service module: `shared/lib/email.ts` exposes `sendVerificationEmail`, `sendWelcomeEmail`, `sendPasswordResetEmail`. Templates in `features/auth/emails/*.tsx` rendered with `@react-email/render`.
-- Required secret: `BREVO_API_KEY` (Replit Secret). Required env: `EMAIL_FROM=noreply@dinamicareforma.com.br` (domain must be verified inside the Brevo account).
-- Sender exibido: `XConstrução <noreply@dinamicareforma.com.br>`.
+- Required secret: `BREVO_API_KEY` (Replit Secret). Required env: `EMAIL_FROM=noreply@xconstrucao.com.br` (domain must be verified inside the Brevo account).
+- Sender exibido: `XConstrução <noreply@xconstrucao.com.br>`.
 - Test mode: `EMAIL_TEST_MODE=1` → emails são capturados em memória (`shared/lib/test-email-store.ts`) e expostos por `/api/test/emails` para os E2E. A API da Brevo NÃO é chamada nesse modo.
 
 ## Rate-limit & Trusted Proxy
