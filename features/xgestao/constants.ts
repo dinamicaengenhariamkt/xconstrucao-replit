@@ -3,6 +3,7 @@ import {
   RiDashboardLine,
   RiTeamLine,
   RiSettings3Line,
+  RiStore2Line,
 } from 'react-icons/ri';
 import type { IconType } from 'react-icons';
 
@@ -35,6 +36,12 @@ export const XGESTAO_NAV_ITEMS: XGestaoNavItem[] = [
     url: '/xgestao/equipe',
     icon: RiTeamLine,
     description: 'Acessos da equipe da empresa',
+  },
+  {
+    title: 'Fornecedores',
+    url: '/xgestao/fornecedores',
+    icon: RiStore2Line,
+    description: 'Cadastro de prestadores e empresas',
   },
 ];
 

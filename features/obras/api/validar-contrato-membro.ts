@@ -23,6 +23,11 @@ import { userFiles } from "@shared/db/schema";
 export async function validarContratoMembro(
   contratoFileId: string | null | undefined,
   userId: string,
+  // Reusado pela proposta da etapa (ajustes 09/12), com o texto dela.
+  mensagens: { naoEncontrado: string; invalido: string } = {
+    naoEncontrado: "Contrato não encontrado.",
+    invalido: "Contrato inválido.",
+  },
 ): Promise<string | null> {
   if (!contratoFileId) return null;
 
@@ -36,9 +41,9 @@ export async function validarContratoMembro(
     .from(userFiles)
     .where(eq(userFiles.id, contratoFileId));
 
-  if (!file || file.deletedAt) return "Contrato não encontrado.";
-  if (file.ownerUserId !== userId) return "Contrato inválido.";
-  if (file.kind !== "obra_anexo") return "Contrato inválido.";
+  if (!file || file.deletedAt) return mensagens.naoEncontrado;
+  if (file.ownerUserId !== userId) return mensagens.invalido;
+  if (file.kind !== "obra_anexo") return mensagens.invalido;
 
   return null;
 }

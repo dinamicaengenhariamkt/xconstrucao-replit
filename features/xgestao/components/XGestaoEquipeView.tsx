@@ -9,6 +9,9 @@ import {
   RiShieldUserLine,
   RiTeamLine,
   RiUserForbidLine,
+  RiWhatsappLine,
+  RiFileCopyLine,
+  RiCheckLine,
 } from 'react-icons/ri';
 import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
@@ -21,6 +24,12 @@ import { Skeleton } from '@shared/components/ui/skeleton';
 import type { AreaXgestao, CategoriaFinanceiroRestrita } from '@features/xgestao/equipe/permissions';
 import { equipeLotada, type UsoEquipe } from '@features/xgestao/equipe/vagas';
 import { CLASSE_SUBTITULO_PAGINA, CLASSE_TITULO_PAGINA } from '@features/xgestao/components/painel/CabecalhoPagina';
+import {
+  formatarTelefoneBR,
+  linkWhatsApp,
+  mensagemConviteWhatsApp,
+  normalizarTelefoneBR,
+} from '@features/xgestao/equipe/whatsapp';
 
 type Papel = 'gestor' | 'colaborador';
 type Permissao = 'visualizar' | 'editar';
@@ -30,6 +39,7 @@ type Membro = {
   id: string;
   nome: string;
   email: string;
+  telefone?: string | null;
   papel: string;
   status: string;
   obras: MembroObra[];
@@ -40,6 +50,7 @@ type EquipeData = { rows: Membro[]; obras: Obra[]; usoEquipe: UsoEquipe };
 type FormState = {
   nome: string;
   email: string;
+  telefone: string;
   papel: Papel;
   obras: MembroObra[];
   areasPermitidas: AreaXgestao[] | null;
@@ -84,9 +95,21 @@ const STATUS_STYLE: Record<string, string> = {
   pausado: 'border-gray-200 bg-gray-100 text-gray-600 dark:border-border dark:bg-muted dark:text-slate-300',
 };
 
+/** Convite com o link em mãos, para o dono mandar pelo WhatsApp. */
+type ConvitePronto = {
+  nome: string;
+  email: string;
+  telefone: string | null;
+  url: string;
+  convidadoPor: string | null;
+  /** `email`: acabou de sair por e-mail também. `whatsapp`: só o link novo. */
+  canal: 'email' | 'whatsapp';
+};
+
 const blankForm = (): FormState => ({
   nome: '',
   email: '',
+  telefone: '',
   papel: 'colaborador',
   obras: [],
   areasPermitidas: null,
@@ -329,6 +352,7 @@ export function XGestaoEquipeView() {
   const [saving, setSaving] = useState(false);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
+  const [convitePronto, setConvitePronto] = useState<ConvitePronto | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -374,6 +398,7 @@ export function XGestaoEquipeView() {
     setForm({
       nome: member.nome,
       email: member.email,
+      telefone: member.telefone ?? '',
       papel: member.papel === 'gestor' ? 'gestor' : 'colaborador',
       obras: member.obras.map((obra) => ({ ...obra })),
       areasPermitidas: member.areasPermitidas ?? null,
@@ -390,6 +415,10 @@ export function XGestaoEquipeView() {
       setFormError('Informe o nome e o e-mail da pessoa.');
       return;
     }
+    if (!editing && form.telefone.trim() && !normalizarTelefoneBR(form.telefone)) {
+      setFormError('Celular inválido. Use DDD e número, ex.: (11) 98765-4321.');
+      return;
+    }
     setSaving(true);
     setFormError('');
     try {
@@ -404,10 +433,26 @@ export function XGestaoEquipeView() {
           }),
         });
       } else {
-        await apiRequest('/api/xgestao/membros', {
+        const result = await apiRequest('/api/xgestao/membros', {
           method: 'POST',
-          body: JSON.stringify({ nome: form.nome.trim(), email: form.email.trim(), papel: form.papel, obras: form.obras }),
-        });
+          body: JSON.stringify({
+            nome: form.nome.trim(),
+            email: form.email.trim(),
+            telefone: form.telefone.trim() || null,
+            papel: form.papel,
+            obras: form.obras,
+          }),
+        }) as { row?: { nome: string; email: string; telefone: string | null; conviteUrl?: string; convidadoPor?: string | null } };
+        if (result.row?.conviteUrl) {
+          setConvitePronto({
+            nome: result.row.nome,
+            email: result.row.email,
+            telefone: result.row.telefone,
+            url: result.row.conviteUrl,
+            convidadoPor: result.row.convidadoPor ?? null,
+            canal: 'email',
+          });
+        }
       }
       setFormOpen(false);
       await load();
@@ -418,7 +463,7 @@ export function XGestaoEquipeView() {
     }
   }
 
-  async function runMemberAction(member: Membro, action: 'reenviar' | 'revogar') {
+  async function runMemberAction(member: Membro, action: 'reenviar' | 'revogar' | 'whatsapp') {
     setPendingAction(`${member.id}:${action}`);
     setActionError('');
     try {
@@ -426,6 +471,22 @@ export function XGestaoEquipeView() {
         const confirmed = window.confirm(`Revogar o acesso de ${member.nome}?`);
         if (!confirmed) return;
         await apiRequest(`/api/xgestao/membros/${encodeURIComponent(member.id)}`, { method: 'DELETE' });
+      } else if (action === 'whatsapp') {
+        // Link novo sem e-mail; o anterior deixa de valer (um convite pendente por vez).
+        const result = await apiRequest(`/api/xgestao/membros/${encodeURIComponent(member.id)}/reenviar`, {
+          method: 'POST',
+          body: JSON.stringify({ canal: 'whatsapp' }),
+        }) as { row?: { conviteUrl?: string; convidadoPor?: string | null; telefone?: string | null } };
+        if (result.row?.conviteUrl) {
+          setConvitePronto({
+            nome: member.nome,
+            email: member.email,
+            telefone: result.row.telefone ?? member.telefone ?? null,
+            url: result.row.conviteUrl,
+            convidadoPor: result.row.convidadoPor ?? null,
+            canal: 'whatsapp',
+          });
+        }
       } else {
         await apiRequest(`/api/xgestao/membros/${encodeURIComponent(member.id)}/reenviar`, { method: 'POST', body: '{}' });
       }
@@ -512,7 +573,10 @@ export function XGestaoEquipeView() {
                         {STATUS_LABEL[status] ?? member.status}
                       </Badge>
                     </div>
-                    <p className="mt-1 break-all text-sm text-muted-foreground">{member.email}</p>
+                    <p className="mt-1 break-all text-sm text-muted-foreground">
+                      {member.email}
+                      {member.telefone ? <span className="whitespace-nowrap"> · {formatarTelefoneBR(member.telefone)}</span> : null}
+                    </p>
                     <p className="mt-2 text-xs text-muted-foreground">
                       {ROLE_LABEL[member.papel] ?? member.papel} · {member.obras.length ? `${member.obras.length} ${member.obras.length === 1 ? 'obra vinculada' : 'obras vinculadas'}` : 'sem obras vinculadas'}
                     </p>
@@ -532,6 +596,17 @@ export function XGestaoEquipeView() {
                     {isPending(member.status) && (
                       <Button variant="outline" size="sm" onClick={() => void runMemberAction(member, 'reenviar')} disabled={busy || data.usoEquipe.limite === 0}>
                         <RiMailSendLine /> {pendingAction === `${member.id}:reenviar` ? 'Reenviando…' : 'Reenviar convite'}
+                      </Button>
+                    )}
+                    {isPending(member.status) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void runMemberAction(member, 'whatsapp')}
+                        disabled={busy || data.usoEquipe.limite === 0}
+                        data-testid={`xgestao-membro-whatsapp-${member.id}`}
+                      >
+                        <RiWhatsappLine /> {pendingAction === `${member.id}:whatsapp` ? 'Gerando link…' : 'WhatsApp'}
                       </Button>
                     )}
                     {!isRevoked(member.status) && (
@@ -565,6 +640,23 @@ export function XGestaoEquipeView() {
                 <div className="space-y-1.5">
                   <Label htmlFor="member-email">E-mail</Label>
                   <Input id="member-email" type="email" value={form.email} onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} autoComplete="email" required />
+                  <p className="text-xs text-muted-foreground">É o login da pessoa no sistema.</p>
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="member-telefone">
+                    Celular com WhatsApp <span className="font-normal text-muted-foreground">(opcional)</span>
+                  </Label>
+                  <Input
+                    id="member-telefone"
+                    type="tel"
+                    inputMode="tel"
+                    placeholder="(11) 98765-4321"
+                    value={form.telefone}
+                    onChange={(event) => setForm((current) => ({ ...current, telefone: event.target.value }))}
+                    autoComplete="tel"
+                    data-testid="xgestao-convite-telefone"
+                  />
+                  <p className="text-xs text-muted-foreground">Depois de enviar, você também pode mandar o convite pelo WhatsApp.</p>
                 </div>
               </div>
             )}
@@ -595,6 +687,58 @@ export function XGestaoEquipeView() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConviteProntoDialog convite={convitePronto} onClose={() => setConvitePronto(null)} />
     </div>
+  );
+}
+
+function ConviteProntoDialog({ convite, onClose }: { convite: ConvitePronto | null; onClose: () => void }) {
+  const [copiado, setCopiado] = useState(false);
+  useEffect(() => setCopiado(false), [convite]);
+  if (!convite) return null;
+  const mensagem = mensagemConviteWhatsApp({ nome: convite.nome, convidadoPor: convite.convidadoPor, url: convite.url });
+  const whatsapp = linkWhatsApp(convite.telefone, mensagem);
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(convite.url);
+      setCopiado(true);
+    } catch {
+      setCopiado(false);
+    }
+  };
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="sm:max-w-lg" data-testid="xgestao-convite-pronto">
+        <DialogHeader>
+          <DialogTitle>{convite.canal === 'email' ? 'Convite enviado' : 'Link novo do convite'}</DialogTitle>
+          <DialogDescription className="[overflow-wrap:anywhere]">
+            {convite.canal === 'email'
+              ? `Enviamos o convite para ${convite.email}. Para garantir que ${convite.nome.split(' ')[0]} veja, mande também pelo WhatsApp.`
+              : `O link anterior deixou de valer. Mande este para ${convite.nome.split(' ')[0]} pelo WhatsApp.`}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="min-w-0 whitespace-pre-line rounded-xl border bg-muted/40 p-3 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+          {mensagem}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {convite.telefone
+            ? `Vai abrir a conversa com ${formatarTelefoneBR(convite.telefone)}.`
+            : 'Sem celular informado: o WhatsApp abre para você escolher o contato.'}
+          {' '}O link é pessoal e vale para um único acesso.
+        </p>
+        <DialogFooter className="gap-2 sm:gap-2">
+          <Button type="button" variant="ghost" onClick={onClose}>Concluir</Button>
+          <Button type="button" variant="outline" onClick={() => void copiar()} data-testid="xgestao-convite-copiar">
+            {copiado ? <RiCheckLine /> : <RiFileCopyLine />} {copiado ? 'Link copiado' : 'Copiar link'}
+          </Button>
+          <Button asChild data-testid="xgestao-convite-whatsapp">
+            <a href={whatsapp} target="_blank" rel="noopener noreferrer">
+              <RiWhatsappLine /> Enviar pelo WhatsApp
+            </a>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -8,8 +8,18 @@ import { Label } from '@shared/components/ui/label';
 import { Textarea } from '@shared/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@shared/components/ui/dialog';
-import { RiAddLine, RiDeleteBinLine, RiEditLine, RiLoader4Line } from 'react-icons/ri';
+import { RiAddLine, RiDeleteBinLine, RiEditLine, RiFileTextLine, RiLoader4Line } from 'react-icons/ri';
+import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@shared/hooks/use-toast';
+import { formatCurrency } from '@shared/lib/formatters';
+import { dinheiroDecimal } from '@features/xgestao/lib/dinheiro';
+import { useFornecedores } from '@features/xgestao/fornecedores/hooks';
+import {
+  SERVICO_VAZIO,
+  ServicoTerceirizadoCampos,
+  type MembroOpcao,
+  type ServicoTerceirizadoValor,
+} from '@features/xgestao/fornecedores/components/ServicoTerceirizadoCampos';
 import {
   useObraEtapas,
   useCreateEtapa,
@@ -19,10 +29,24 @@ import {
 } from '../hooks/use-obra-j06';
 import type { EtapaJ06Data, J06DataSource } from './types';
 
+/**
+ * Ajustes 09/12 — serviço terceirizado da etapa. Só a obra do xgestão passa
+ * esta prop; os outros três consumidores do card seguem como estavam.
+ */
+export interface ServicoTerceirizadoConfig {
+  /** Membros reais da equipe da obra (sem os virtuais). */
+  equipe: MembroOpcao[];
+  /** Vê e grava valor e anexo da proposta (contrato da obra). */
+  mostrarValores: boolean;
+  /** Pode pôr alguém do cadastro na equipe desta obra. */
+  podeAdicionarNaEquipe: boolean;
+}
+
 interface Props extends J06DataSource<EtapaJ06Data> {
   obraId: string;
   canWrite: boolean;
   canEditScope: boolean; // contratante/admin
+  servicoTerceirizado?: ServicoTerceirizadoConfig;
   /*
    * XG23 — a prop `progressoDerivado` saiu daqui.
    *
@@ -151,7 +175,42 @@ function ProgressoEtapaControl({
   );
 }
 
-export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading: isLoadingProp }: Props) {
+/** Membro da equipe criado a partir do cadastro, para a etapa apontar para ele. */
+async function adicionarDoCadastroNaEquipe(
+  obraId: string,
+  ficha: { id: string; nome: string; servico: string | null; telefone: string | null; email: string | null; registro: string | null; empresa: string | null; documento: string | null; pixChave?: string | null },
+  incluirPix: boolean,
+): Promise<string> {
+  const res = await fetch(`/api/obras/${obraId}/equipe`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      nome: ficha.nome,
+      papel: ficha.servico ?? 'Fornecedor',
+      tipo: 'equipe',
+      telefone: ficha.telefone,
+      email: ficha.email,
+      registro: ficha.registro,
+      empresa: ficha.empresa,
+      documento: ficha.documento,
+      fornecedorCatalogoId: ficha.id,
+      ...(incluirPix && ficha.pixChave ? { pixChave: ficha.pixChave } : {}),
+    }),
+  });
+  const corpo = await res.json().catch(() => null) as { id?: string; message?: string } | null;
+  if (!res.ok || !corpo?.id) throw new Error(corpo?.message ?? 'Não foi possível adicionar o fornecedor na equipe.');
+  return corpo.id;
+}
+
+/** Valor da proposta gravado ("8500.00") → texto do campo ("8.500,00"). */
+function valorParaCampo(valor: string | null | undefined): string {
+  if (valor == null || valor === '') return '';
+  const n = Number(valor);
+  return Number.isFinite(n) ? n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+}
+
+export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading: isLoadingProp, servicoTerceirizado }: Props) {
   const injected = data !== undefined;
   const query = useObraEtapas(obraId, !injected);
   const etapas = injected ? data : query.data;
@@ -170,6 +229,12 @@ export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading:
   const [dataFim, setDataFim] = useState('');
   // XG23 — percentual editável junto do resto da etapa (só na edição).
   const [progressoForm, setProgressoForm] = useState(0);
+  // Ajustes 09/12 — serviço terceirizado.
+  const [servico, setServico] = useState<ServicoTerceirizadoValor>(SERVICO_VAZIO);
+  const [erroServico, setErroServico] = useState('');
+  const [salvandoServico, setSalvandoServico] = useState(false);
+  const queryClient = useQueryClient();
+  const fornecedoresQuery = useFornecedores(Boolean(servicoTerceirizado?.podeAdicionarNaEquipe) && open);
 
   const resetForm = () => {
     setNome('');
@@ -178,7 +243,46 @@ export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading:
     setDataInicio('');
     setDataFim('');
     setProgressoForm(0);
+    setServico(SERVICO_VAZIO);
+    setErroServico('');
     setEditingId(null);
+  };
+
+  /**
+   * Monta a parte "serviço terceirizado" do corpo. Quem vem do cadastro entra
+   * na equipe primeiro. `undefined` quando a obra não tem o recurso.
+   */
+  const montarServico = async () => {
+    if (!servicoTerceirizado) return {};
+    const { fornecedor, valor, arquivo, link } = servico;
+    const temProposta = Boolean(valor.trim() || arquivo || link.trim());
+    if (temProposta && !fornecedor) throw new Error('Escolha o fornecedor da proposta.');
+    if (arquivo && link.trim()) throw new Error('Envie um arquivo OU informe um link da proposta, não os dois.');
+    if (link.trim() && !/^https?:\/\//i.test(link.trim())) throw new Error('O link precisa começar com http:// ou https://.');
+    let propostaValor: number | null = null;
+    if (valor.trim()) {
+      try {
+        propostaValor = Number(dinheiroDecimal(valor));
+      } catch (e) {
+        throw new Error(e instanceof Error ? e.message : 'Valor da proposta inválido.');
+      }
+    }
+    let fornecedorId: string | null = null;
+    if (fornecedor.startsWith('membro:')) fornecedorId = fornecedor.slice('membro:'.length);
+    if (fornecedor.startsWith('catalogo:')) {
+      const ficha = fornecedoresQuery.data?.rows.find((f) => f.id === fornecedor.slice('catalogo:'.length));
+      if (!ficha) throw new Error('Fornecedor do cadastro não encontrado. Recarregue a página.');
+      fornecedorId = await adicionarDoCadastroNaEquipe(obraId, ficha, servicoTerceirizado.mostrarValores);
+      await queryClient.invalidateQueries({ queryKey: ['empreiteiro', 'minhas-obras', obraId] });
+    }
+    return servicoTerceirizado.mostrarValores
+      ? {
+          fornecedorId,
+          propostaValor,
+          propostaFileId: arquivo?.fileId ?? null,
+          propostaLinkUrl: link.trim() || null,
+        }
+      : { fornecedorId };
   };
 
   /** "AAAA-MM-DD" → ISO que a API espera; vazio vira null. */
@@ -189,6 +293,17 @@ export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading:
   const handleSave = async () => {
     if (!canWrite) return;
     if (nome.trim().length < 2) return;
+    setErroServico('');
+    let camposServico: Awaited<ReturnType<typeof montarServico>>;
+    setSalvandoServico(true);
+    try {
+      camposServico = await montarServico();
+    } catch (e) {
+      setErroServico(e instanceof Error ? e.message : 'Revise o serviço terceirizado.');
+      setSalvandoServico(false);
+      return;
+    }
+    setSalvandoServico(false);
     try {
       if (editingId) {
         await updateMut.mutateAsync({
@@ -200,6 +315,7 @@ export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading:
           prazo: toIso(dataFim),
           // XG23 — o percentual vai junto com o resto da edição.
           progresso: progressoForm,
+          ...camposServico,
         });
       } else {
         await createMut.mutateAsync({
@@ -208,13 +324,14 @@ export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading:
           responsavel: responsavel.trim() || null,
           dataInicio: toIso(dataInicio),
           prazo: toIso(dataFim),
+          ...camposServico,
         });
       }
       resetForm();
       setOpen(false);
       toast({ title: editingId ? 'Etapa atualizada' : 'Etapa criada' });
     } catch (e) {
-      toast({ title: 'Erro ao criar etapa', description: e instanceof Error ? e.message : '', variant: 'destructive' });
+      toast({ title: editingId ? 'Erro ao salvar etapa' : 'Erro ao criar etapa', description: e instanceof Error ? e.message : '', variant: 'destructive' });
     }
   };
 
@@ -257,7 +374,7 @@ export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading:
               <DialogTrigger asChild>
                 <Button size="sm" data-testid="button-nova-etapa" onClick={resetForm}><RiAddLine className="w-4 h-4 mr-1" />Nova etapa</Button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="max-h-[92vh] overflow-y-auto">
                 <DialogHeader><DialogTitle>{editingId ? 'Editar etapa' : 'Nova etapa'}</DialogTitle></DialogHeader>
                 <div className="space-y-3">
                   <div><Label>Nome*</Label><Input value={nome} onChange={(e) => setNome(e.target.value)} data-testid="input-etapa-nome" /></div>
@@ -321,11 +438,23 @@ export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading:
                       </div>
                     </div>
                   )}
+                  {servicoTerceirizado && (
+                    <ServicoTerceirizadoCampos
+                      obraId={obraId}
+                      valor={servico}
+                      onChange={(v) => { setServico(v); setErroServico(''); }}
+                      equipe={servicoTerceirizado.equipe}
+                      catalogo={fornecedoresQuery.data?.rows ?? []}
+                      mostrarValores={servicoTerceirizado.mostrarValores}
+                      podeAdicionarNaEquipe={servicoTerceirizado.podeAdicionarNaEquipe}
+                    />
+                  )}
+                  {erroServico && <p role="alert" className="text-sm text-destructive" data-testid="etapa-servico-erro">{erroServico}</p>}
                 </div>
                 <DialogFooter>
                   <Button variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
-                  <Button onClick={handleSave} disabled={createMut.isPending || updateMut.isPending || nome.trim().length < 2} data-testid="button-criar-etapa">
-                    {(createMut.isPending || updateMut.isPending) && <RiLoader4Line className="w-4 h-4 mr-1 animate-spin" />}
+                  <Button onClick={handleSave} disabled={salvandoServico || createMut.isPending || updateMut.isPending || nome.trim().length < 2} data-testid="button-criar-etapa">
+                    {(salvandoServico || createMut.isPending || updateMut.isPending) && <RiLoader4Line className="w-4 h-4 mr-1 animate-spin" />}
                     {editingId ? 'Salvar alterações' : 'Criar'}
                   </Button>
                 </DialogFooter>
@@ -378,6 +507,28 @@ export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading:
                     <p className="font-semibold">{e.nome}</p>
                     {e.descricao && <p className="text-xs text-muted-foreground mt-0.5">{e.descricao}</p>}
                      {e.responsavel && <p className="text-xs text-muted-foreground">Responsável: {e.responsavel}</p>}
+                    {/* Ajustes 09/12 — quem executa a etapa e a proposta dele. */}
+                    {e.fornecedorNome && (
+                      <p className="mt-0.5 text-xs text-muted-foreground" data-testid={`etapa-fornecedor-${e.id}`}>
+                        Fornecedor: <span className="font-medium text-foreground">{e.fornecedorNome}</span>
+                        {e.fornecedorEmpresa ? ` (${e.fornecedorEmpresa})` : ''}
+                        {e.propostaValor != null && Number(e.propostaValor) > 0 && (
+                          <> · Proposta {formatCurrency(Number(e.propostaValor))}</>
+                        )}
+                      </p>
+                    )}
+                    {e.propostaUrl && (
+                      <a
+                        href={e.propostaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs font-medium text-primary hover:underline"
+                        data-testid={`etapa-proposta-${e.id}`}
+                      >
+                        <RiFileTextLine className="shrink-0" aria-hidden />
+                        <span className="truncate">Ver proposta{e.propostaNome && e.propostaNome !== 'Proposta (link)' ? `: ${e.propostaNome}` : ''}</span>
+                      </a>
+                    )}
                     {/* XG15 — as datas passam a aparecer na lista. Sem isto, o
                         aviso do cronograma ("N etapas ainda não têm início e
                         fim") era inacionável: o usuário teria de abrir uma a uma
@@ -435,6 +586,13 @@ export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading:
                             setDataInicio(toInputDate(e.dataInicio));
                             setDataFim(toInputDate(e.prazo));
                             setProgressoForm(e.progresso);
+                            setServico({
+                              fornecedor: e.fornecedorId ? `membro:${e.fornecedorId}` : '',
+                              valor: valorParaCampo(e.propostaValor),
+                              arquivo: e.propostaFileId ? { fileId: e.propostaFileId, nome: e.propostaNome ?? 'Proposta anexada' } : null,
+                              link: e.propostaLinkUrl ?? '',
+                            });
+                            setErroServico('');
                             setOpen(true);
                           }}
                           data-testid={`button-edit-etapa-${e.id}`}

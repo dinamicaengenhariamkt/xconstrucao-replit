@@ -1,12 +1,25 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { RiImageLine } from 'react-icons/ri';
+import { RiCropLine, RiImageLine } from 'react-icons/ri';
 import { Button } from '@shared/components/ui/button';
 import { FileUploader } from '@features/shared/components/FileUploader';
+import { useUpload } from '@features/shared/hooks/use-uploads';
 import { useToast } from '@shared/hooks/use-toast';
 import { cn } from '@shared/lib/utils';
 import { patchObra, useInvalidarObra } from '../hooks/use-editar-obra';
+import { RecorteCapaDialog } from './RecorteCapaDialog';
+
+/**
+ * O que está aberto no recorte. `arquivo`: escolhido agora no computador, o
+ * envio espera o recorte. `foto`: uma foto já registrada na obra. `atual`: a
+ * capa de hoje, para reenquadrar.
+ */
+type Recorte =
+  | { origem: 'arquivo'; src: string; nome: string; original: File; responder: (f: File | null) => void }
+  | { origem: 'foto'; src: string; nome: string; foto: { fileId: string; url: string } }
+  | { origem: 'atual'; src: string; nome: string };
 
 /**
  * XG12 — a capa da obra, editável de onde o usuário estiver.
@@ -51,6 +64,53 @@ export function CapaObraEditor({
 }) {
   const { toast } = useToast();
   const invalidarObra = useInvalidarObra(obraId);
+  const { upload } = useUpload();
+  const [recorte, setRecorte] = useState<Recorte | null>(null);
+  const recorteRef = useRef<Recorte | null>(null);
+  recorteRef.current = recorte;
+
+  // Libera o `blob:` do arquivo escolhido e, se o componente sair com o recorte
+  // aberto, cancela o envio pendente em vez de deixá-lo esperando para sempre.
+  useEffect(
+    () => () => {
+      const aberto = recorteRef.current;
+      if (aberto?.origem === 'arquivo') {
+        URL.revokeObjectURL(aberto.src);
+        aberto.responder(null);
+      }
+    },
+    [],
+  );
+
+  const fecharRecorte = (arquivo: File | null) => {
+    if (recorte?.origem === 'arquivo') {
+      URL.revokeObjectURL(recorte.src);
+      recorte.responder(arquivo);
+    }
+    setRecorte(null);
+  };
+
+  /** Arquivo novo: abre o recorte e só segue para o envio depois dele. */
+  const prepararArquivo = (arquivo: File) =>
+    new Promise<File | null>((responder) => {
+      setRecorte({
+        origem: 'arquivo',
+        src: URL.createObjectURL(arquivo),
+        nome: arquivo.name,
+        original: arquivo,
+        responder,
+      });
+    });
+
+  /** Foto da obra ou capa atual: envia o recorte como arquivo novo de capa. */
+  const salvarRecorte = async (arquivo: File) => {
+    const enviado = await upload({ file: arquivo, kind: 'obra_capa', obraId });
+    await coverMutation.mutateAsync({
+      fileId: enviado.id,
+      url: enviado.publicUrl ?? enviado.signedUrl,
+    });
+    setRecorte(null);
+  };
 
   const fotosQuery = useQuery({
     queryKey: ['obras', obraId, 'fotos'],
@@ -105,9 +165,10 @@ export function CapaObraEditor({
           obraId={obraId}
           accept="image/jpeg,image/png,image/webp"
           label="Enviar nova capa"
-          helper="PNG, JPG ou WebP, até 8 MB. Prefira imagens horizontais."
+          helper="PNG, JPG ou WebP, até 8 MB. Depois de escolher, você ajusta o enquadramento."
           testId="xgestao-upload-capa"
           disabled={coverMutation.isPending}
+          prepararArquivo={prepararArquivo}
           onUploaded={async (file) => {
             await coverMutation.mutateAsync({
               fileId: file.id,
@@ -115,6 +176,21 @@ export function CapaObraEditor({
             });
           }}
         />
+        {cover.fileId && cover.url && (
+          <Button
+            type="button"
+            variant="outline"
+            className="gap-2"
+            disabled={coverMutation.isPending}
+            onClick={() =>
+              setRecorte({ origem: 'atual', src: cover.url!, nome: 'capa.jpg' })
+            }
+            data-testid="xgestao-ajustar-capa"
+          >
+            <RiCropLine className="size-4" />
+            Ajustar enquadramento
+          </Button>
+        )}
         {cover.fileId && (
           <Button
             type="button"
@@ -138,7 +214,14 @@ export function CapaObraEditor({
                   key={foto.id}
                   type="button"
                   disabled={coverMutation.isPending || !foto.url}
-                  onClick={() => coverMutation.mutate({ fileId: foto.fileId, url: foto.url })}
+                  onClick={() =>
+                    setRecorte({
+                      origem: 'foto',
+                      src: foto.url,
+                      nome: foto.tag || 'foto-da-obra.jpg',
+                      foto: { fileId: foto.fileId, url: foto.url },
+                    })
+                  }
                   className={cn(
                     'group relative aspect-[4/3] overflow-hidden rounded-xl border-2 bg-gray-100 transition-all dark:bg-muted',
                     selected
@@ -161,6 +244,27 @@ export function CapaObraEditor({
           </div>
         </div>
       )}
+
+      <RecorteCapaDialog
+        open={recorte !== null}
+        src={recorte?.src ?? null}
+        nomeArquivo={recorte?.nome}
+        onCancel={() => fecharRecorte(null)}
+        onConfirm={async (arquivo) => {
+          if (recorte?.origem === 'arquivo') return fecharRecorte(arquivo);
+          await salvarRecorte(arquivo);
+        }}
+        onUsarOriginal={
+          recorte?.origem === 'arquivo'
+            ? () => fecharRecorte(recorte.original)
+            : recorte?.origem === 'foto'
+              ? async () => {
+                  await coverMutation.mutateAsync(recorte.foto);
+                  setRecorte(null);
+                }
+              : undefined
+        }
+      />
     </>
   );
 }

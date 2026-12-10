@@ -18,6 +18,11 @@ interface FileUploaderProps {
   disabled?: boolean;
   extras?: { tipoDocumento?: string; observacao?: string };
   onUploaded: (file: CommitResponse) => void | Promise<void>;
+  /**
+   * Etapa opcional entre escolher e enviar (ex.: recorte da capa). Devolve o
+   * arquivo a enviar, ou `null` quando o usuário desistiu.
+   */
+  prepararArquivo?: (file: File) => Promise<File | null>;
   className?: string;
 }
 
@@ -32,6 +37,7 @@ export function FileUploader({
   disabled,
   extras,
   onUploaded,
+  prepararArquivo,
   className,
 }: FileUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -42,8 +48,13 @@ export function FileUploader({
   const handlePick = () => inputRef.current?.click();
 
   const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const escolhido = e.target.files?.[0];
+    if (!escolhido) return;
+    const file = prepararArquivo ? await prepararArquivo(escolhido) : escolhido;
+    if (!file) {
+      if (inputRef.current) inputRef.current.value = '';
+      return;
+    }
     setBusy(true);
     try {
       const result = await upload({ file, kind, obraId, extras });

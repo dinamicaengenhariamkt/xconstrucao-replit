@@ -10,7 +10,7 @@ const METHODS = new Set(["GET", "POST", "PATCH", "PUT", "DELETE"]);
 const ACCESS_IMPORTS: Record<string, string[]> = {
   "@features/obras/api/access": ["findObraAccess"],
   "@features/xgestao/equipe/server/access": ["resolverAcessoObraXgestao"],
-  "@features/xgestao/obra-publica/server/share-api": ["requireXgestaoObraAccess"],
+  "@features/xgestao/obra-publica/server/share-api": ["requireXgestaoObraAccess", "requireXgestaoObraReadAccess"],
   "@features/xgestao/lib/entitlement": ["assertXgestaoUser"],
 };
 
@@ -33,7 +33,7 @@ export function checkObraRouteAccess(file: string, content: string): ObraRouteIs
   const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true);
   const names = new Set<string>();
   const expected = isCreate ? ["assertXgestaoUser"] : isDetail
-    ? ["findObraAccess", "resolverAcessoObraXgestao", "requireXgestaoObraAccess"]
+    ? ["findObraAccess", "resolverAcessoObraXgestao", "requireXgestaoObraAccess", "requireXgestaoObraReadAccess"]
     : [];
   for (const node of source.statements) {
     if (!ts.isImportDeclaration(node) || !ts.isStringLiteral(node.moduleSpecifier)) continue;

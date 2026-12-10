@@ -94,6 +94,8 @@ export default defineConfig({
         "**/xgestao-admin-engajamento.browser.spec.ts",
         "**/xgestao-troca-plano.browser.spec.ts",
         "**/xgestao-somente-leitura.browser.spec.ts",
+        "**/xgestao-tour-guiado.browser.spec.ts",
+        "**/xgestao-fornecedores.browser.spec.ts",
         "**/xgestao-link-publico-mobile.browser.spec.ts",
         "**/xgestao-marketing.browser.spec.ts",
         "**/pwa-instalar.browser.spec.ts",

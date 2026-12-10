@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@shared/db/db";
 import { obraEtapas } from "@shared/db/schema";
 import { requireVerifiedUser, setNoCacheHeaders } from "@features/auth/api/auth-utils";
 import { recordAudit } from "@features/auth/api/audit";
-import { findObraAccess, canAccessObraArea, canWriteObraArea } from "@features/obras/api/access";
+import { findObraAccess, canAccessObraArea, canAccessObraContrato, canWriteObraArea } from "@features/obras/api/access";
+import {
+  listarEtapasComServico,
+  ocultarProposta,
+  propostaEtapaFields,
+  validarServicoTerceirizado,
+} from "@features/xgestao/fornecedores/server/proposta-etapa";
 
 const createSchema = z.object({
   nome: z.string().trim().min(2).max(160),
@@ -15,6 +20,8 @@ const createSchema = z.object({
   // XG10 — par de datas do Gantt (início e fim previstos da etapa).
   dataInicio: z.string().datetime().optional().nullable(),
   prazo: z.string().datetime().optional().nullable(),
+  // Ajustes 09/12 — serviço terceirizado (só obra do xgestão).
+  ...propostaEtapaFields,
 });
 
 export async function GET(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
@@ -32,7 +39,9 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
     setNoCacheHeaders(r);
     return r;
   }
-  const rows = await db.select().from(obraEtapas).where(eq(obraEtapas.obraId, id)).orderBy(asc(obraEtapas.ordem), asc(obraEtapas.createdAt));
+  // Ajustes 09/12 — junto vêm o nome do fornecedor e a proposta; valor e anexo
+  // só para quem vê o contrato da obra.
+  const rows = await listarEtapasComServico(id, canAccessObraContrato(access));
   const r = NextResponse.json({ rows });
   setNoCacheHeaders(r);
   return r;
@@ -68,6 +77,17 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
     return r;
   }
   const { nome, descricao, ordem, responsavel, dataInicio, prazo } = parsed.data;
+  const servico = await validarServicoTerceirizado({
+    access,
+    obraId: id,
+    userId: guard.user.id,
+    dados: parsed.data,
+  });
+  if (!servico.ok) {
+    const r = NextResponse.json(servico.body, { status: servico.status });
+    setNoCacheHeaders(r);
+    return r;
+  }
   const [created] = await db.insert(obraEtapas).values({
     obraId: id,
     nome,
@@ -76,9 +96,10 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
     responsavel: responsavel ?? null,
     dataInicio: dataInicio ? new Date(dataInicio) : null,
     prazo: prazo ? new Date(prazo) : null,
+    ...servico.campos,
   }).returning();
   await recordAudit({ actorId: guard.user.id, action: "obras.etapa.create", payload: { obraId: id, etapaId: created.id, nome }, request });
-  const r = NextResponse.json(created, { status: 201 });
+  const r = NextResponse.json(canAccessObraContrato(access) ? created : ocultarProposta(created), { status: 201 });
   setNoCacheHeaders(r);
   return r;
 }

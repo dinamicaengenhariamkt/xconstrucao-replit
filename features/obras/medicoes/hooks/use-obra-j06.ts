@@ -18,6 +18,26 @@ export interface ObraEtapaApi {
   prazo: string | null;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Ajustes 09/12 — serviço terceirizado (obra do xgestão). Valor e anexo só
+   * chegam para quem vê o contrato da obra; o link público não os recebe.
+   */
+  fornecedorId?: string | null;
+  fornecedorNome?: string | null;
+  fornecedorEmpresa?: string | null;
+  propostaValor?: string | null;
+  propostaFileId?: string | null;
+  propostaLinkUrl?: string | null;
+  propostaUrl?: string | null;
+  propostaNome?: string | null;
+}
+
+/** Campos do serviço terceirizado que o POST/PATCH de etapa aceita. */
+export interface ServicoEtapaBody {
+  fornecedorId?: string | null;
+  propostaValor?: number | null;
+  propostaFileId?: string | null;
+  propostaLinkUrl?: string | null;
 }
 
 export interface ObraDiarioApi {
@@ -107,7 +127,7 @@ export function useObraEtapas(obraId: string, enabled = true) {
 export function useCreateEtapa(obraId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { nome: string; descricao?: string | null; ordem?: number; responsavel?: string | null; dataInicio?: string | null; prazo?: string | null }) =>
+    mutationFn: (body: { nome: string; descricao?: string | null; ordem?: number; responsavel?: string | null; dataInicio?: string | null; prazo?: string | null } & ServicoEtapaBody) =>
       sendJSON<ObraEtapaApi>('POST', `/api/obras/${obraId}/etapas`, body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['obras', obraId, 'etapas'] });
@@ -121,7 +141,7 @@ export function useCreateEtapa(obraId: string) {
 export function useUpdateEtapa(obraId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ etapaId, ...body }: { etapaId: string; nome?: string; progresso?: number; status?: EtapaStatus; descricao?: string | null; responsavel?: string | null; dataInicio?: string | null; prazo?: string | null; ordem?: number }) =>
+    mutationFn: ({ etapaId, ...body }: { etapaId: string; nome?: string; progresso?: number; status?: EtapaStatus; descricao?: string | null; responsavel?: string | null; dataInicio?: string | null; prazo?: string | null; ordem?: number } & ServicoEtapaBody) =>
       sendJSON<ObraEtapaApi>('PATCH', `/api/obras/${obraId}/etapas/${etapaId}`, body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['obras', obraId, 'etapas'] });

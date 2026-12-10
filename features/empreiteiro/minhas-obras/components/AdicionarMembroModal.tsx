@@ -33,6 +33,10 @@ import { Button } from '@shared/components/ui/button';
 import { cn } from '@shared/lib/utils';
 import { IconAttachFile, IconPerson, IconPersonAdd } from '@shared/components/icons';
 import { FileUploader } from '@features/shared/components/FileUploader';
+import { Checkbox } from '@shared/components/ui/checkbox';
+import { cnpjValido, formatarDocumento, normalizarDocumento, somenteDigitos } from '@features/xgestao/fornecedores/documento';
+import { CHAVE_FORNECEDORES, consultarCnpj, useFornecedores } from '@features/xgestao/fornecedores/hooks';
+import { useQueryClient } from '@tanstack/react-query';
 import type { MembroEquipe } from '../types';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -87,6 +91,15 @@ const schema = z.object({
     .refine((v) => !v || /^https?:\/\//i.test(v), 'O link precisa começar com http:// ou https://')
     .optional()
     .or(z.literal('')),
+  // Ajustes 09/12 — empresa do prestador (só no xgestão).
+  empresa: z.string().max(160, 'Máximo 160 caracteres').optional(),
+  documento: z
+    .string()
+    .max(24, 'CNPJ ou CPF inválido')
+    .optional()
+    .refine((v) => {
+      try { normalizarDocumento(v); return true; } catch { return false; }
+    }, 'CNPJ ou CPF inválido. Confira os números.'),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -115,6 +128,11 @@ interface AdicionarMembroModalProps {
    * "não mexer"), para não apagar o que o dono cadastrou.
    */
   mostrarContrato?: boolean;
+  /**
+   * Ajustes 09/12 — obra do xgestão: campos da empresa do prestador, "Escolher
+   * do cadastro" e "Salvar no cadastro de fornecedores".
+   */
+  cadastroFornecedores?: boolean;
   onSalvar: (data: Omit<MembroEquipe, 'id' | 'ativo' | 'permissao'>) => void | Promise<unknown>;
 }
 
@@ -127,9 +145,20 @@ export function AdicionarMembroModal({
   membro,
   obraId,
   mostrarContrato = true,
+  cadastroFornecedores = false,
   onSalvar,
 }: AdicionarMembroModalProps) {
   const isEdit = !!membro;
+
+  // Ajustes 09/12 — cadastro de fornecedores da empresa.
+  const queryClient = useQueryClient();
+  const fornecedoresQuery = useFornecedores(cadastroFornecedores && open);
+  const catalogo = fornecedoresQuery.data?.rows ?? [];
+  const podeSalvarNoCadastro = fornecedoresQuery.data?.podeGerenciar ?? false;
+  const [catalogoId, setCatalogoId] = useState<string | null>(null);
+  const [salvarNoCadastro, setSalvarNoCadastro] = useState(true);
+  const [avisoCnpj, setAvisoCnpj] = useState('');
+  const [buscandoCnpj, setBuscandoCnpj] = useState(false);
 
   // XG22 — o anexo vive fora do react-hook-form: o upload já aconteceu quando o
   // usuário escolheu o arquivo, e o que guardamos é só a referência. Mesmo
@@ -150,6 +179,8 @@ export function AdicionarMembroModal({
       pixChave: '',
       valorContrato: '',
       contratoLinkUrl: '',
+      empresa: '',
+      documento: '',
     },
   });
 
@@ -176,7 +207,11 @@ export function AdicionarMembroModal({
               ? ''
               : membro.valorContrato.toFixed(2).replace('.', ','),
           contratoLinkUrl: membro.contratoLinkUrl ?? '',
+          empresa: membro.empresa ?? '',
+          documento: membro.documento ? formatarDocumento(membro.documento) : '',
         });
+        setCatalogoId(membro.fornecedorCatalogoId ?? null);
+        setSalvarNoCadastro(false);
         setContrato(
           membro.contratoFileId
             ? { fileId: membro.contratoFileId, nome: membro.contratoNome ?? 'Contrato anexado' }
@@ -195,11 +230,54 @@ export function AdicionarMembroModal({
           pixChave: '',
           valorContrato: '',
           contratoLinkUrl: '',
+          empresa: '',
+          documento: '',
         });
+        setCatalogoId(null);
+        setSalvarNoCadastro(true);
         setContrato(null);
       }
+      setAvisoCnpj('');
     }
   }, [open, membro]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Preenche o formulário com a ficha escolhida no cadastro. */
+  const escolherDoCadastro = (id: string) => {
+    const ficha = catalogo.find((f) => f.id === id);
+    if (!ficha) return;
+    setCatalogoId(ficha.id);
+    const opcoes = { shouldDirty: true, shouldValidate: true } as const;
+    form.setValue('nome', ficha.nome, opcoes);
+    form.setValue('papel', ficha.servico ?? form.getValues('papel') ?? '', opcoes);
+    if (form.getValues('tipo') === 'contratante' || form.getValues('tipo') === 'engenheiro') {
+      form.setValue('tipo', 'equipe', opcoes);
+    }
+    form.setValue('telefone', ficha.telefone ?? '', opcoes);
+    form.setValue('email', ficha.email ?? '', opcoes);
+    form.setValue('registro', ficha.registro ?? '', opcoes);
+    form.setValue('empresa', ficha.empresa ?? '', opcoes);
+    form.setValue('documento', ficha.documento ? formatarDocumento(ficha.documento) : '', opcoes);
+    if (mostrarContrato && ficha.pixChave) form.setValue('pixChave', ficha.pixChave, opcoes);
+  };
+
+  const buscarCnpj = async () => {
+    setAvisoCnpj('');
+    setBuscandoCnpj(true);
+    try {
+      const dados = await consultarCnpj(somenteDigitos(form.getValues('documento')));
+      const opcoes = { shouldDirty: true } as const;
+      form.setValue('documento', formatarDocumento(dados.cnpj), opcoes);
+      if (!form.getValues('empresa')) form.setValue('empresa', dados.razaoSocial ?? '', opcoes);
+      if (!form.getValues('nome')) form.setValue('nome', dados.nomeFantasia ?? dados.razaoSocial ?? '', opcoes);
+      if (!form.getValues('telefone')) form.setValue('telefone', dados.telefone ?? '', opcoes);
+      if (!form.getValues('email')) form.setValue('email', dados.email ?? '', opcoes);
+      setAvisoCnpj('Dados preenchidos pela Receita. Confira antes de salvar.');
+    } catch (e) {
+      setAvisoCnpj(e instanceof Error ? e.message : 'Consulta do CNPJ indisponível agora. Preencha à mão.');
+    } finally {
+      setBuscandoCnpj(false);
+    }
+  };
 
   const handleClose = () => {
     form.reset();
@@ -236,8 +314,18 @@ export function AdicionarMembroModal({
           contratoLinkUrl: link ?? null,
         }
       : {};
+    const empresaPayload = cadastroFornecedores
+      ? {
+          empresa: data.empresa?.trim() || null,
+          documento: data.documento?.trim() || null,
+          // Só manda o vínculo quando mudou: no PATCH, ausente é "não mexer".
+          ...(catalogoId !== (membro?.fornecedorCatalogoId ?? null) ? { fornecedorCatalogoId: catalogoId } : {}),
+          ...(salvarNoCadastro && !catalogoId && podeSalvarNoCadastro ? { salvarNoCadastro: true } : {}),
+        }
+      : {};
     try {
       await onSalvar({
+      ...empresaPayload,
       nome: data.nome.trim(),
       iniciais: gerarIniciais(data.nome),
       papel: data.papel.trim(),
@@ -254,6 +342,8 @@ export function AdicionarMembroModal({
       form.setError('root', { message: erro instanceof Error ? erro.message : 'Não foi possível salvar. Revise os dados e tente novamente.' });
       return;
     }
+    // A ficha nova (ou o vínculo) aparece na lista sem recarregar a página.
+    if ('salvarNoCadastro' in empresaPayload) void queryClient.invalidateQueries({ queryKey: CHAVE_FORNECEDORES });
     handleClose();
   };
 
@@ -296,6 +386,35 @@ export function AdicionarMembroModal({
         <div className="p-6 overflow-y-auto max-h-[70vh]">
           <Form {...form}>
             <form id="form-membro" onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
+              {/* Ajustes 09/12 — escolher do cadastro de fornecedores. */}
+              {cadastroFornecedores && !isEdit && catalogo.length > 0 && (
+                <div className="space-y-1.5 rounded-lg border border-dashed border-gray-200 p-3 dark:border-border">
+                  <FormLabel>Escolher do cadastro</FormLabel>
+                  <Select value={catalogoId ?? undefined} onValueChange={escolherDoCadastro}>
+                    <SelectTrigger data-testid="membro-escolher-cadastro" aria-label="Escolher do cadastro de fornecedores">
+                      <SelectValue placeholder="Selecione um fornecedor cadastrado" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {catalogo.map((f) => (
+                        <SelectItem key={f.id} value={f.id}>
+                          {f.nome}{f.servico ? ` · ${f.servico}` : ''}{f.empresa ? ` (${f.empresa})` : ''}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-gray-500 dark:text-muted-foreground">
+                    {catalogoId ? (
+                      <>
+                        Dados preenchidos pelo cadastro.{' '}
+                        <button type="button" className="font-semibold text-primary hover:underline" onClick={() => setCatalogoId(null)}>
+                          Não vincular
+                        </button>
+                      </>
+                    ) : 'Ou preencha abaixo para alguém novo.'}
+                  </p>
+                </div>
+              )}
+
               {/* Nome */}
               <FormField
                 control={form.control}
@@ -437,6 +556,56 @@ export function AdicionarMembroModal({
                 )}
               />
 
+              {/* Ajustes 09/12 — empresa do prestador. */}
+              {cadastroFornecedores && (
+                <>
+                  <FormField
+                    control={form.control}
+                    name="empresa"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          Empresa{' '}
+                          <span className="text-gray-400 font-normal dark:text-muted-foreground">(opcional)</span>
+                        </FormLabel>
+                        <FormControl>
+                          <Input placeholder="Razão social ou nome fantasia" data-testid="input-empresa-membro" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="documento"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          CNPJ ou CPF{' '}
+                          <span className="text-gray-400 font-normal dark:text-muted-foreground">(opcional)</span>
+                        </FormLabel>
+                        <div className="flex gap-2">
+                          <FormControl>
+                            <Input inputMode="numeric" placeholder="00.000.000/0000-00" data-testid="input-documento-membro" {...field} />
+                          </FormControl>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => void buscarCnpj()}
+                            disabled={!cnpjValido(field.value ?? '') || buscandoCnpj}
+                            data-testid="buscar-cnpj-membro"
+                          >
+                            {buscandoCnpj ? 'Buscando…' : 'Buscar dados'}
+                          </Button>
+                        </div>
+                        {avisoCnpj && <p className="text-xs text-gray-500 dark:text-muted-foreground" aria-live="polite">{avisoCnpj}</p>}
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </>
+              )}
+
               {/* Membros — apenas para tipo equipe */}
               {tipoValue === 'equipe' && (
                 <FormField
@@ -568,6 +737,24 @@ export function AdicionarMembroModal({
                 )}
               </div>
               </>)}
+
+              {/* Ajustes 09/12 — guardar no cadastro para usar em outras obras. */}
+              {cadastroFornecedores && podeSalvarNoCadastro && !catalogoId && (
+                <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 p-3 text-sm dark:border-border">
+                  <Checkbox
+                    checked={salvarNoCadastro}
+                    onCheckedChange={(v) => setSalvarNoCadastro(v === true)}
+                    data-testid="membro-salvar-cadastro"
+                    className="mt-0.5"
+                  />
+                  <span>
+                    <span className="font-medium text-gray-900 dark:text-foreground">Salvar no cadastro de fornecedores</span>
+                    <span className="block text-xs text-gray-500 dark:text-muted-foreground">
+                      Para escolher da lista nas próximas obras.
+                    </span>
+                  </span>
+                </label>
+              )}
             </form>
           </Form>
         </div>

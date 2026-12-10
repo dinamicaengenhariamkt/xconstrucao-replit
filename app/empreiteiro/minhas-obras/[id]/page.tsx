@@ -5,6 +5,7 @@ import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMinhaObraDetalhe } from '@features/empreiteiro/minhas-obras/hooks/use-minhas-obras';
+import { isVirtualMembroId } from '@features/empreiteiro/minhas-obras/hooks/use-obra-operacao';
 import type { MinhaObraDetalhe } from '@features/empreiteiro/minhas-obras/types';
 import {
   STATUS_LABELS,
@@ -177,7 +178,8 @@ function tabsVisiveis(isObraPropria: boolean, obra?: MinhaObraDetalhe) {
  * com etapas datadas, `valores-do-contrato` depende de contrato. Obra
  * recém-criada é exatamente quem vê o tour — alvo condicional a dados quebra
  * para o público certo. Onde a raiz também é condicional (Localização só
- * renderiza sob `obra.localizacao`), o `GuidedTour` pula o passo sozinho.
+ * renderiza sob `obra.localizacao`), o passo é marcado `opcional` e o `GuidedTour` o pula. Os demais ficam,
+ * centralizados, ou usam a `alternativa` (obra sem etapas).
  */
 function tourConsole(irParaAba: (aba: ObraTab) => void): TourStep[] {
   return [
@@ -201,6 +203,13 @@ function tourConsole(irParaAba: (aba: ObraTab) => void): TourStep[] {
       description:
         'Arraste a barrinha da etapa ou digite a porcentagem ao lado. Vale na hora, aparece no cronograma e é o que o seu cliente vê no link.',
       onEnter: () => irParaAba('etapas'),
+      // Obra sem etapas não tem barrinha: o passo aponta para o botão de criar.
+      alternativa: {
+        target: '[data-testid="button-etapa-empty"]',
+        title: 'Comece pela primeira etapa',
+        description:
+          'Crie a primeira etapa aqui. Depois é só arrastar a barrinha dela ou digitar a porcentagem: vale na hora, aparece no cronograma e é o que o seu cliente vê no link.',
+      },
     },
     {
       target: '[data-tour="aba-cronograma"]',
@@ -279,6 +288,7 @@ function tourConsole(irParaAba: (aba: ObraTab) => void): TourStep[] {
         'Descrição, tipo, área e prazos: o mesmo conteúdo que o cliente vê. Clique em "Editar informações" para ajustar sem trocar de tela.',
     },
     {
+      opcional: true,
       target: '[data-tour="localizacao-obra"]',
       title: 'Endereço e mapa',
       description:
@@ -680,6 +690,21 @@ export function ObraConsoleView({
     obra.permissoesXgestao.areasPermitidas === null ||
     obra.permissoesXgestao.areasPermitidas.includes('links');
   const podeEscreverConteudo = !obra?.isObraPropria || allowOwnWorkEdit;
+  // Ajustes 09/12 — serviço terceirizado na etapa (só obra própria). Valor e
+  // anexo seguem a regra do contrato do prestador (`canAccessObraContrato`).
+  const veContratoObra = !obra?.permissoesXgestao || (
+    (obra.permissoesXgestao.areasPermitidas === null || obra.permissoesXgestao.areasPermitidas.includes('financeiro')) &&
+    obra.permissoesXgestao.categoriasFinanceiroPermitidas == null
+  );
+  const servicoTerceirizado = obra?.isObraPropria
+    ? {
+        equipe: (obra.equipe ?? [])
+          .filter((m) => !isVirtualMembroId(m.id))
+          .map((m) => ({ id: m.id, nome: m.nome, papel: m.papel, empresa: m.empresa, fornecedorCatalogoId: m.fornecedorCatalogoId })),
+        mostrarValores: veContratoObra,
+        podeAdicionarNaEquipe: Boolean(allowOwnWorkEdit && equipeAreaPermitida),
+      }
+    : undefined;
   const [showAtualizacao, setShowAtualizacao] = useState(false);
   const [showShare, setShowShare] = useState(false);
   // XG12 — a edição da obra vem para a tela do console, em modais.
@@ -1311,6 +1336,7 @@ export function ObraConsoleView({
                   obraId={obra.id}
                   canWrite={podeEscreverConteudo}
                   canEditScope={obra.isObraPropria && allowOwnWorkEdit}
+                  servicoTerceirizado={servicoTerceirizado}
                 />
               )}
               {abaAtual === 'cronograma' && (

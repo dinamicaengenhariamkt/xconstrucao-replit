@@ -73,7 +73,8 @@ export async function urlDeArquivo(
 
 /**
  * Todos os arquivos ligados a uma obra: galeria, documentos, capa, fotos de
- * diário e de ocorrência, contratos da equipe e comprovantes financeiros.
+ * diário e de ocorrência, contratos da equipe, propostas das etapas e
+ * comprovantes financeiros.
  */
 export function sqlIdsArquivosDaObra(obraId: string) {
   return sql`
@@ -83,6 +84,7 @@ export function sqlIdsArquivosDaObra(obraId: string) {
     UNION SELECT unnest(foto_file_ids)::text FROM obra_diario WHERE obra_id = ${obraId}
     UNION SELECT foto_file_id::text FROM obra_ocorrencias WHERE obra_id = ${obraId} AND foto_file_id IS NOT NULL
     UNION SELECT contrato_file_id::text FROM obra_equipe WHERE obra_id = ${obraId} AND contrato_file_id IS NOT NULL
+    UNION SELECT proposta_file_id::text FROM obra_etapas WHERE obra_id = ${obraId} AND proposta_file_id IS NOT NULL
     UNION SELECT comprovante_file_id::text FROM financeiro WHERE obra_id = ${obraId} AND comprovante_file_id IS NOT NULL
   `;
 }
@@ -125,6 +127,7 @@ export async function obrasComArquivo(fileId: string): Promise<string[]> {
     UNION SELECT obra_id FROM obra_diario WHERE ${fileId} = ANY(foto_file_ids)
     UNION SELECT obra_id FROM obra_ocorrencias WHERE foto_file_id = ${fileId}
     UNION SELECT obra_id FROM obra_equipe WHERE contrato_file_id = ${fileId}
+    UNION SELECT obra_id FROM obra_etapas WHERE proposta_file_id = ${fileId}
     UNION SELECT obra_id FROM financeiro WHERE comprovante_file_id = ${fileId} AND obra_id IS NOT NULL
   `);
   const rows = (result as unknown as { rows: Array<{ id: string }> }).rows ?? [];

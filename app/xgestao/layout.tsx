@@ -34,7 +34,7 @@ export default async function XGestaoRouteLayout({ children }: { children: React
     <>
       <ScriptTemaPainel />
       <PainelTemaRaiz>
-        <XGestaoLayout isOwner={entitlement.papel === 'dono'}>{children}</XGestaoLayout>
+        <XGestaoLayout isOwner={entitlement.papel === 'dono'} podeVerFornecedores={entitlement.papel !== 'colaborador'}>{children}</XGestaoLayout>
       </PainelTemaRaiz>
     </>
   );

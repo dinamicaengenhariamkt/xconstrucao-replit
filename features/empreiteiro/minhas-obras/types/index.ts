@@ -308,6 +308,17 @@ export interface MembroEquipe {
   contratoUrl?: string;
   /** Nome original do arquivo, para rotular o link no card. */
   contratoNome?: string;
+  /** Ajustes 09/12 — empresa do prestador (razão social ou nome fantasia). */
+  empresa?: string | null;
+  /** Só dígitos do CNPJ ou CPF; a tela aplica a máscara. */
+  documento?: string | null;
+  /** Ficha no cadastro de fornecedores da empresa, quando veio de lá. */
+  fornecedorCatalogoId?: string | null;
+  /** Serviço e observação da ficha do cadastro (somente leitura aqui). */
+  servico?: string;
+  observacaoFornecedor?: string;
+  /** Só no envio: cria a ficha no cadastro de fornecedores. */
+  salvarNoCadastro?: boolean;
 }
 
 export interface MinhaObraCardProps {

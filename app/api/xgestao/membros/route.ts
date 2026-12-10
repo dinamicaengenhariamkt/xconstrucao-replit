@@ -23,6 +23,7 @@ const categoriasFinanceiroPermitidasSchema = z.array(
 const createSchema = z.object({
   nome: z.string().trim().min(2).max(160),
   email: z.string().trim().toLowerCase().email(),
+  telefone: z.string().trim().max(25).optional().nullable(),
   papel: z.enum(["gestor", "colaborador"]),
   obras: grantsSchema,
   areasPermitidas: areasPermitidasSchema.optional(),

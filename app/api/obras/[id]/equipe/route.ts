@@ -10,6 +10,7 @@ import { findObraAccess, canAccessObraArea, canAccessObraContrato, canWriteObraA
 import { ocultarContratoMembro } from "@features/obras/api/equipe-contrato-visibilidade";
 import { contratoFields, refineContrato } from "@features/obras/api/equipe-contrato-schema";
 import { validarContratoMembro } from "@features/obras/api/validar-contrato-membro";
+import { empresaPrestadorFields, resolverEmpresaPrestador } from "@features/xgestao/fornecedores/server/vinculo-equipe";
 
 const createSchema = z
   .object({
@@ -24,6 +25,7 @@ const createSchema = z
     ativo: z.boolean().optional(),
     permissao: z.enum(["visualizar", "editar", "admin"]).nullable().optional(),
     ...contratoFields,
+    ...empresaPrestadorFields,
   })
   .superRefine(refineContrato);
 
@@ -93,6 +95,19 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
     setNoCacheHeaders(r);
     return r;
   }
+  // Ajustes 09/12 — empresa do prestador e vínculo com o cadastro de
+  // fornecedores. No marketplace os campos são descartados.
+  const vinculo = await resolverEmpresaPrestador({
+    obra: access.obra,
+    userId: guard.user.id,
+    dados: data,
+    podeVerContrato: canAccessObraContrato(access),
+  });
+  if (!vinculo.ok) {
+    const r = NextResponse.json({ message: vinculo.message }, { status: vinculo.status });
+    setNoCacheHeaders(r);
+    return r;
+  }
   const [created] = await db
     .insert(obraEquipe)
     .values({
@@ -113,6 +128,9 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
       valorContrato: data.valorContrato == null ? null : String(data.valorContrato),
       contratoFileId: data.contratoFileId ?? null,
       contratoLinkUrl: data.contratoLinkUrl ?? null,
+      empresa: vinculo.campos.empresa ?? null,
+      documento: vinculo.campos.documento ?? null,
+      fornecedorCatalogoId: vinculo.campos.fornecedorCatalogoId ?? null,
     })
     .returning();
   await recordAudit({

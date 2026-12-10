@@ -11,6 +11,7 @@ import {
   obraDiario,
   obraEquipe,
   obraEtapas,
+  xgestaoFornecedores,
   obraFotos,
   obraOcorrencias,
   obraTarefas,
@@ -703,6 +704,10 @@ export async function buildMinhaObraDetalheReal(
   const equipeJoin = await db
     .select({
       m: obraEquipe,
+      // Ajustes 09/12 — serviço e observação vêm da ficha do cadastro de
+      // fornecedores, para a ficha da empresa no cartão do membro.
+      catalogoServico: xgestaoFornecedores.servico,
+      catalogoObservacao: xgestaoFornecedores.observacao,
       bucketKey: userFiles.bucketKey,
       visibility: userFiles.visibility,
       publicUrl: userFiles.publicUrl,
@@ -710,6 +715,7 @@ export async function buildMinhaObraDetalheReal(
     })
     .from(obraEquipe)
     .leftJoin(userFiles, eq(userFiles.id, obraEquipe.contratoFileId))
+    .leftJoin(xgestaoFornecedores, eq(xgestaoFornecedores.id, obraEquipe.fornecedorCatalogoId))
     .where(eq(obraEquipe.obraId, obraId))
     .orderBy(asc(obraEquipe.createdAt));
   const equipeRows = equipeJoin.map((r) => r.m);
@@ -724,7 +730,9 @@ export async function buildMinhaObraDetalheReal(
    * tabela, logo nunca têm contrato. Inativos ficam de fora: quem saiu da obra
    * não deve continuar pesando no custo previsto.
    */
-  Object.assign(financeiroOut, resumirCustosEquipe(equipeRows, finRows, empreiteiroUserId));
+  // Ajustes 09/12 — a proposta do fornecedor na etapa também é previsto
+  // (contrato da equipe vale primeiro; ver `previstoPorPrestador`).
+  Object.assign(financeiroOut, resumirCustosEquipe(equipeRows, finRows, empreiteiroUserId, etapasRows));
 
   const equipe: MembroEquipe[] = [];
   if (temContratante) {
@@ -793,6 +801,11 @@ export async function buildMinhaObraDetalheReal(
       contratoNome: m.contratoLinkUrl
         ? "Contrato (link)"
         : (linha.originalName ?? undefined),
+      empresa: m.empresa ?? undefined,
+      documento: m.documento ?? undefined,
+      fornecedorCatalogoId: m.fornecedorCatalogoId ?? undefined,
+      servico: linha.catalogoServico ?? undefined,
+      observacaoFornecedor: linha.catalogoObservacao ?? undefined,
     });
   }
 

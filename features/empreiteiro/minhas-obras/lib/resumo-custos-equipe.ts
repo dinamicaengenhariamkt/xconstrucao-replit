@@ -16,7 +16,42 @@ interface LancamentoEquipe {
   pagadorUserId: string | null;
 }
 
+/** Proposta de serviço terceirizado ligada a uma etapa (ajustes 09/12/2026). */
+interface PropostaEtapa {
+  fornecedorId: string | null;
+  propostaValor: string | number | null;
+}
+
 const centavos = (valor: string | number | null) => Math.round(Number(valor ?? 0) * 100);
+
+/**
+ * Valor previsto de cada prestador ativo, em centavos.
+ *
+ * O contrato da equipe vale primeiro. Sem contrato, entra a soma das propostas
+ * das etapas que ele executa. Somar os dois contaria o mesmo serviço duas vezes:
+ * a proposta aceita é o que vira o contrato. Proposta sem fornecedor não entra,
+ * porque não há a quem pagar.
+ */
+export function previstoPorPrestador(
+  equipe: readonly ContratoEquipe[],
+  propostas: readonly PropostaEtapa[] = [],
+): Map<string, number> {
+  const somaPropostas = new Map<string, number>();
+  for (const p of propostas) {
+    if (!p.fornecedorId || p.propostaValor == null) continue;
+    const valor = centavos(p.propostaValor);
+    if (valor <= 0) continue;
+    somaPropostas.set(p.fornecedorId, (somaPropostas.get(p.fornecedorId) ?? 0) + valor);
+  }
+  const previsto = new Map<string, number>();
+  for (const m of equipe) {
+    if (!m.ativo) continue;
+    const contrato = m.valorContrato == null ? 0 : centavos(m.valorContrato);
+    const valor = contrato > 0 ? contrato : (somaPropostas.get(m.id) ?? 0);
+    if (valor > 0) previsto.set(m.id, valor);
+  }
+  return previsto;
+}
 
 /**
  * Compara apenas pagamentos de mão de obra ligados a contratos ativos.
@@ -28,12 +63,9 @@ export function resumirCustosEquipe(
   equipe: readonly ContratoEquipe[],
   lancamentos: readonly LancamentoEquipe[],
   empreiteiroUserId: string | null,
+  propostas: readonly PropostaEtapa[] = [],
 ) {
-  const contratos = new Map(
-    equipe
-      .filter((m) => m.ativo && m.valorContrato != null && centavos(m.valorContrato) > 0)
-      .map((m) => [m.id, centavos(m.valorContrato)]),
-  );
+  const contratos = previstoPorPrestador(equipe, propostas);
   const pagamentos = new Map<string, number>();
   let foraDosContratos = 0;
 

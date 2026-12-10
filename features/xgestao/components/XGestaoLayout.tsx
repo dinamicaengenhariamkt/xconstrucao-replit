@@ -8,7 +8,16 @@ import { XGestaoTopbar } from './XGestaoTopbar';
 import { TesteGratisAviso } from '../teste/components/TesteGratisAviso';
 import { InstalarAppAviso } from '@features/pwa/components/InstalarAppAviso';
 
-export function XGestaoLayout({ children, isOwner }: { children: ReactNode; isOwner: boolean }) {
+export function XGestaoLayout({
+  children,
+  isOwner,
+  podeVerFornecedores = isOwner,
+}: {
+  children: ReactNode;
+  isOwner: boolean;
+  /** Ajustes 09/12 — dono e gestor cuidam do cadastro de fornecedores. */
+  podeVerFornecedores?: boolean;
+}) {
   return (
     <SidebarProvider
       style={
@@ -19,7 +28,7 @@ export function XGestaoLayout({ children, isOwner }: { children: ReactNode; isOw
       }
     >
       <div className="flex h-screen w-full">
-        <XGestaoSidebar isOwner={isOwner} />
+        <XGestaoSidebar isOwner={isOwner} podeVerFornecedores={podeVerFornecedores} />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <ImpersonationBanner />
           <XGestaoTopbar isOwner={isOwner} />

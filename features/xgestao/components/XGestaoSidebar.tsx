@@ -12,7 +12,13 @@ import { XGESTAO_HOME } from '@features/xgestao/routes';
 import { InstalarAppMenuItem } from '@features/pwa/components/InstalarAppMenuItem';
 import { PainelSidebar } from './painel/PainelSidebar';
 
-export function XGestaoSidebar({ isOwner }: { isOwner: boolean }) {
+export function XGestaoSidebar({
+  isOwner,
+  podeVerFornecedores = isOwner,
+}: {
+  isOwner: boolean;
+  podeVerFornecedores?: boolean;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const { logout } = useAuth();
@@ -33,7 +39,9 @@ export function XGestaoSidebar({ isOwner }: { isOwner: boolean }) {
     <PainelSidebar
       inicio="/xgestao/dashboard"
       area="Área xgestão"
-      itens={XGESTAO_NAV_ITEMS.filter((item) => isOwner || item.url !== '/xgestao/equipe')}
+      itens={XGESTAO_NAV_ITEMS.filter((item) =>
+        (isOwner || item.url !== '/xgestao/equipe') &&
+        (podeVerFornecedores || item.url !== '/xgestao/fornecedores'))}
       itensRodape={XGESTAO_BOTTOM_NAV_ITEMS}
       ativo={isActive}
       onSair={handleLogout}

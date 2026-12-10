@@ -20,7 +20,10 @@ export type EtapaJ06Data = Pick<
   'id' | 'nome' | 'descricao' | 'progresso' | 'status'
   // XG10 — `dataInicio`/`prazo` entram como opcionais: quem injeta dados
   // (link público, admin) nem sempre projeta as datas do Gantt.
-> & Partial<Pick<ObraEtapaApi, 'responsavel' | 'dataInicio' | 'prazo'>>;
+> & Partial<Pick<ObraEtapaApi, 'responsavel' | 'dataInicio' | 'prazo'
+  // Ajustes 09/12 — serviço terceirizado (só a API autenticada envia).
+  | 'fornecedorId' | 'fornecedorNome' | 'fornecedorEmpresa' | 'propostaValor'
+  | 'propostaFileId' | 'propostaLinkUrl' | 'propostaUrl' | 'propostaNome'>>;
 
 export type DiarioJ06Data = Pick<
   ObraDiarioApi,

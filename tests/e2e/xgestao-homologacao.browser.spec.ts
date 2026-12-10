@@ -442,6 +442,10 @@ for (const viewport of [
         await page.getByTestId('xgestao-upload-capa-input').setInputFiles({
           name: 'E2E-capa-homologacao.png', mimeType: 'image/png', buffer: pngDeTeste(),
         });
+        // A capa nova passa pelo ajuste de enquadramento antes do envio.
+        await expect(page.getByTestId('xgestao-recorte-capa')).toBeVisible();
+        await expect(page.getByTestId('xgestao-recorte-aplicar')).toBeEnabled();
+        await page.getByTestId('xgestao-recorte-aplicar').click();
         await expect(page.getByRole('button', { name: 'Remover capa', exact: true })).toBeVisible({ timeout: 60_000 });
         await page.keyboard.press('Escape');
         await page.getByTestId('detalhes-editar-informacoes').click();

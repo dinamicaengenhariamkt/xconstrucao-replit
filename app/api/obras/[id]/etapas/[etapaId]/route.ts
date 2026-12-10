@@ -5,7 +5,13 @@ import { db } from "@shared/db/db";
 import { obraEtapas, obraTarefas } from "@shared/db/schema";
 import { requireVerifiedUser, setNoCacheHeaders } from "@features/auth/api/auth-utils";
 import { recordAudit } from "@features/auth/api/audit";
-import { findObraAccess, canWriteObraArea } from "@features/obras/api/access";
+import { findObraAccess, canAccessObraContrato, canWriteObraArea } from "@features/obras/api/access";
+import { descartarArquivos, ehObraXgestao } from "@features/xgestao/server/arquivos-obra";
+import {
+  ocultarProposta,
+  propostaEtapaFields,
+  validarServicoTerceirizado,
+} from "@features/xgestao/fornecedores/server/proposta-etapa";
 
 const patchSchema = z.object({
   nome: z.string().trim().min(2).max(160).optional(),
@@ -17,6 +23,8 @@ const patchSchema = z.object({
   // XG10 — par de datas do Gantt.
   dataInicio: z.string().datetime().nullable().optional(),
   prazo: z.string().datetime().nullable().optional(),
+  // Ajustes 09/12 — serviço terceirizado (só obra do xgestão).
+  ...propostaEtapaFields,
 });
 
 export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: string; etapaId: string }> }) {
@@ -83,7 +91,19 @@ export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: s
       }
     }
   }
-  const updateData: Record<string, unknown> = { updatedAt: new Date() };
+  const servico = await validarServicoTerceirizado({
+    access,
+    obraId: id,
+    userId: guard.user.id,
+    dados: data,
+    atual: existing,
+  });
+  if (!servico.ok) {
+    const r = NextResponse.json(servico.body, { status: servico.status });
+    setNoCacheHeaders(r);
+    return r;
+  }
+  const updateData: Record<string, unknown> = { updatedAt: new Date(), ...servico.campos };
   if (data.nome !== undefined) updateData.nome = data.nome;
   if (data.descricao !== undefined) updateData.descricao = data.descricao;
   if (data.ordem !== undefined) updateData.ordem = data.ordem;
@@ -121,8 +141,16 @@ export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: s
     }
     return rows;
   });
+  // Proposta trocada ou removida: o arquivo antigo sai do banco e do R2, como
+  // o contrato da equipe (EMP-12).
+  if (servico.arquivoSubstituido) {
+    await descartarArquivos([servico.arquivoSubstituido], {
+      route: "/api/obras/[id]/etapas/[etapaId]",
+      userId: guard.user.id,
+    });
+  }
   await recordAudit({ actorId: guard.user.id, action: "obras.etapa.update", payload: { obraId: id, etapaId, changes: Object.keys(data) }, request });
-  const r = NextResponse.json(updated);
+  const r = NextResponse.json(canAccessObraContrato(access) ? updated : ocultarProposta(updated));
   setNoCacheHeaders(r);
   return r;
 }
@@ -147,11 +175,13 @@ export async function DELETE(request: NextRequest, ctx: { params: Promise<{ id: 
     setNoCacheHeaders(r);
     return r;
   }
+  let propostaRemovida: string | null = null;
   const removida = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM obras WHERE id = ${id} FOR UPDATE`);
-    const [existe] = await tx.select({ id: obraEtapas.id }).from(obraEtapas)
+    const [existe] = await tx.select({ id: obraEtapas.id, propostaFileId: obraEtapas.propostaFileId }).from(obraEtapas)
       .where(and(eq(obraEtapas.id, etapaId), eq(obraEtapas.obraId, id)));
     if (!existe) return false;
+    propostaRemovida = existe.propostaFileId;
     await tx.update(obraTarefas)
       .set({ etapaId: null, etapa: "Geral", updatedAt: new Date() })
       .where(and(eq(obraTarefas.etapaId, etapaId), eq(obraTarefas.obraId, id)));
@@ -162,6 +192,13 @@ export async function DELETE(request: NextRequest, ctx: { params: Promise<{ id: 
     const r = NextResponse.json({ message: "Item não encontrado" }, { status: 404 });
     setNoCacheHeaders(r);
     return r;
+  }
+  // A proposta anexada vai junto com a etapa (antes ficaria órfã no R2).
+  if (propostaRemovida && ehObraXgestao(access.obra)) {
+    await descartarArquivos([propostaRemovida], {
+      route: "/api/obras/[id]/etapas/[etapaId]",
+      userId: guard.user.id,
+    });
   }
   await recordAudit({ actorId: guard.user.id, action: "obras.etapa.delete", payload: { obraId: id, etapaId }, request });
   const r = NextResponse.json({ ok: true });

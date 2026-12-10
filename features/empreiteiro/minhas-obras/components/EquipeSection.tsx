@@ -30,6 +30,9 @@ import { formatCurrency } from '@shared/lib/formatters';
 import { corMembroLegivel } from '@shared/constants/status';
 import { AdicionarMembroModal } from './AdicionarMembroModal';
 import { PermissoesMembroModal } from './PermissoesMembroModal';
+import { FichaEmpresaDialog, type FichaEmpresaDados } from '@features/xgestao/fornecedores/components/FichaEmpresaDialog';
+import { formatarDocumento } from '@features/xgestao/fornecedores/documento';
+import { RiBriefcase4Line } from 'react-icons/ri';
 import type { MembroEquipe, MinhaObraDetalhe } from '../types';
 import { IconMoreVert, IconEdit, IconKey, IconPersonRemove, IconEngineering, IconCall, IconMail, IconGroup, IconPersonAdd, IconPersonOff, IconPersonCheck, IconPayments, IconAttachMoney, IconDescription } from '@shared/components/icons';
 
@@ -69,6 +72,8 @@ interface MembroCardProps {
   onRemover: (m: MembroEquipe) => void;
   /** PRD 55 — xgestão: cor do avatar um tom mais escura (iniciais legíveis). */
   corLegivel?: boolean;
+  /** Ajustes 09/12 — abre a ficha da empresa do prestador. */
+  onVerEmpresa?: (m: MembroEquipe) => void;
 }
 
 function MembroCard({
@@ -80,6 +85,7 @@ function MembroCard({
   onToggleAtivo,
   onRemover,
   corLegivel = false,
+  onVerEmpresa,
 }: MembroCardProps) {
   const theme = TIPO_THEME[membro.tipo];
   const permBadge = membro.permissao ? PERMISSAO_BADGE[membro.permissao] : null;
@@ -170,6 +176,20 @@ function MembroCard({
 
       {/* Contact info */}
       <div className="space-y-1.5 text-xs text-gray-600 dark:text-slate-300">
+        {/* Ajustes 09/12 — empresa do prestador; toque abre a ficha. */}
+        {(membro.empresa || membro.documento) && (
+          <button
+            type="button"
+            onClick={() => onVerEmpresa?.(membro)}
+            className="flex w-full min-w-0 items-center gap-2 text-left font-semibold text-primary hover:underline"
+            data-testid="membro-empresa"
+          >
+            <RiBriefcase4Line className="shrink-0 text-sm" aria-hidden />
+            <span className="truncate">
+              {membro.empresa || (membro.documento ? formatarDocumento(membro.documento) : '')}
+            </span>
+          </button>
+        )}
         {membro.registro && (
           <div className="flex items-center gap-2">
             <IconEngineering className="text-gray-400 text-sm dark:text-muted-foreground" />
@@ -244,6 +264,18 @@ interface EquipeSectionProps {
 export function EquipeSection({ obra, readOnly = false }: EquipeSectionProps) {
   const membros = obra.equipe;
   const [modal, setModal] = useState<ModalState>({ type: null, membro: null });
+  const [fichaEmpresa, setFichaEmpresa] = useState<FichaEmpresaDados | null>(null);
+  const verEmpresa = (m: MembroEquipe) => setFichaEmpresa({
+    nome: m.nome,
+    empresa: m.empresa,
+    documento: m.documento,
+    servico: m.servico ?? (m.papel && m.papel !== '—' ? m.papel : null),
+    telefone: m.telefone,
+    email: m.email,
+    registro: m.registro,
+    observacao: m.observacaoFornecedor,
+    doCadastro: Boolean(m.fornecedorCatalogoId),
+  });
 
   const createMut = useCreateMembro(obra.id);
   const updateMut = useUpdateMembro(obra.id);
@@ -363,6 +395,7 @@ export function EquipeSection({ obra, readOnly = false }: EquipeSectionProps) {
               onToggleAtivo={handleToggleAtivo}
               onRemover={(m) => openModal('remover', m)}
               corLegivel={Boolean(obra.isObraPropria)}
+              onVerEmpresa={verEmpresa}
             />
           ))}
 
@@ -408,8 +441,11 @@ export function EquipeSection({ obra, readOnly = false }: EquipeSectionProps) {
         membro={modal.type === 'editar' ? modal.membro : null}
         obraId={obra.id}
         mostrarContrato={mostrarContrato}
+        cadastroFornecedores={obra.isObraPropria}
         onSalvar={handleSalvar}
       />
+
+      <FichaEmpresaDialog dados={fichaEmpresa} onClose={() => setFichaEmpresa(null)} />
 
       <PermissoesMembroModal
         open={modal.type === 'permissoes'}

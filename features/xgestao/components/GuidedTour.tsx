@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 
@@ -16,6 +16,17 @@ export type TourStep = {
    * spotlight sem erro visível.
    */
   onEnter?: () => void;
+  /**
+   * Versão do passo para quando o alvo não aparece (ex.: obra sem etapas não
+   * tem a barrinha de avanço). Sem isto o passo ficava sem balão e o tour
+   * pulava para o seguinte sozinho, sem o usuário clicar em "Próximo".
+   */
+  alternativa?: { target?: string; title: string; description: string };
+  /**
+   * Passo que só faz sentido quando o alvo existe (ex.: Localização só aparece
+   * com endereço). Só estes são pulados; os demais ficam, centralizados.
+   */
+  opcional?: boolean;
 };
 
 type Rect = { top: number; left: number; width: number; height: number };
@@ -154,7 +165,19 @@ export function GuidedTour({
     setDirecao(1);
   }, [open, setDirecao]);
 
-  const step = steps[index];
+  /** O alvo principal do passo não apareceu e a `alternativa` assumiu. */
+  const [emAlternativa, setEmAlternativa] = useState(false);
+  useEffect(() => setEmAlternativa(false), [index, open]);
+  const passoOriginal = steps[index];
+  // Memorizado: o efeito de medição depende de `step`, e um objeto novo a cada
+  // render o faria rodar de novo sem parar (troca de aba e rolagem em laço).
+  const step = useMemo<TourStep | undefined>(
+    () =>
+      passoOriginal && emAlternativa && passoOriginal.alternativa
+        ? { ...passoOriginal, ...passoOriginal.alternativa, alternativa: undefined }
+        : passoOriginal,
+    [passoOriginal, emAlternativa],
+  );
   const ultimo = index === steps.length - 1;
 
   const avancar = useCallback(() => {
@@ -247,12 +270,16 @@ export function GuidedTour({
       pararDeEsperar();
       if (process.env.NODE_ENV !== 'production') {
         console.warn(
-          `[GuidedTour] passo ${index + 1} ("${step.title}") pulado: nenhum elemento casa com "${alvo}".`,
+          `[GuidedTour] passo ${index + 1} ("${step.title}") sem alvo: nenhum elemento casa com "${alvo}".`,
         );
       }
-      // Sem alvo não há o que explicar: segue em frente em vez de exibir um
-      // balão órfão. Nas pontas do roteiro o passo fica, centralizado.
-      pularPasso();
+      // Antes todo passo sem alvo era pulado, e o usuário via o tour saltar do
+      // passo 3 para o 4 sem clicar (obra sem etapas). Agora: usa a versão
+      // alternativa do passo; se não houver, só pula o passo `opcional`; os
+      // demais ficam com o balão centralizado.
+      if (step.alternativa) setEmAlternativa(true);
+      else if (step.opcional) pularPasso();
+      else setRect(null);
     }, ALVO_TIMEOUT_MS);
 
     function pararDeEsperar() {

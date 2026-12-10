@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { requireVerifiedUser, setNoCacheHeaders } from "@features/auth/api/auth-utils";
 import { resolverEmpresaDoUsuario } from "@features/xgestao/equipe/server/access";
 import {
@@ -7,6 +8,8 @@ import {
 } from "@features/xgestao/equipe/server/member-service";
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+const bodySchema = z.object({ canal: z.enum(["email", "whatsapp"]).optional() });
 
 function json(payload: unknown, status = 200) {
   const response = NextResponse.json(payload, { status });
@@ -24,12 +27,15 @@ export async function POST(request: NextRequest, context: RouteContext) {
   }
 
   const { id } = await context.params;
+  const parsed = bodySchema.safeParse(await request.json().catch(() => ({})));
+  if (!parsed.success) return json({ message: "Dados inválidos." }, 400);
   try {
     const result = await reenviarConviteMembro({
       empreiteiraId: company.empreiteiraId,
       donoUserId: guard.user.id,
       id,
       request,
+      canal: parsed.data.canal,
     });
     return json({ success: true, row: result });
   } catch (error) {

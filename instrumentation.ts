@@ -141,6 +141,12 @@ async function initializeNodeRuntime() {
     const { bootstrapObraEquipeContratoSchema } = await import("./server/bootstrap-obra-equipe-contrato");
     await runBootstrap("obra-equipe-contrato", bootstrapObraEquipeContratoSchema);
 
+    // Ajustes 09/12/2026 — cadastro de fornecedores, empresa do prestador e
+    // proposta da etapa. Depende de `obra-operacao` (`obra_etapas`,
+    // `obra_equipe`) e de `storage` (`user_files`), ambos já registrados acima.
+    const { bootstrapXgestaoFornecedoresSchema } = await import("./server/bootstrap-xgestao-fornecedores");
+    await runBootstrap("xgestao-fornecedores", bootstrapXgestaoFornecedoresSchema);
+
     // XG10 — aditivos de contrato. Depende de `obras` e `users`, ambos já criados acima.
     const { bootstrapObraAditivosSchema } = await import("./server/bootstrap-obra-aditivos");
     await runBootstrap("obra-aditivos", bootstrapObraAditivosSchema);

@@ -943,6 +943,14 @@ export const obraEtapas = pgTable("obra_etapas", {
   // gráfico Gantt aí ficaria legal", 12:52).
   dataInicio: timestamp("data_inicio"),
   prazo: timestamp("prazo"),
+  // Serviço terceirizado (ajustes 09/12/2026): quem executa a etapa e a proposta
+  // dele. `fornecedorId` aponta para `obra_equipe.id`, o mesmo vínculo do
+  // financeiro. A proposta é arquivo OU link, como o contrato da equipe. As FKs
+  // nascem em `server/bootstrap-xgestao-fornecedores.ts`.
+  fornecedorId: varchar("fornecedor_id"),
+  propostaValor: numeric("proposta_valor", { precision: 15, scale: 2 }),
+  propostaFileId: varchar("proposta_file_id"),
+  propostaLinkUrl: text("proposta_link_url"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -1145,11 +1153,40 @@ export const obraEquipe = pgTable("obra_equipe", {
   // no bootstrap, como em `financeiro.fornecedorId`.
   contratoFileId: varchar("contrato_file_id"),
   contratoLinkUrl: text("contrato_link_url"),
+  // Empresa do prestador (ajustes 09/12/2026). `documento` guarda só os dígitos
+  // do CNPJ ou CPF. `fornecedorCatalogoId` liga ao cadastro de fornecedores da
+  // empresa; a FK (ON DELETE SET NULL) nasce no bootstrap.
+  empresa: text("empresa"),
+  documento: text("documento"),
+  fornecedorCatalogoId: varchar("fornecedor_catalogo_id"),
   ativo: boolean("ativo").notNull().default(true),
   permissao: obraEquipePermissaoEnum("permissao"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+/**
+ * Cadastro de fornecedores da empresa xgestão (ajustes 09/12/2026): o prestador
+ * que trabalha em várias obras é cadastrado uma vez e escolhido da lista.
+ * Criado em `server/bootstrap-xgestao-fornecedores.ts`.
+ */
+export const xgestaoFornecedores = pgTable("xgestao_fornecedores", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  empreiteiraId: varchar("empreiteira_id").notNull().references(() => empreiteiras.id, { onDelete: "cascade" }),
+  nome: text("nome").notNull(),
+  empresa: text("empresa"),
+  documento: text("documento"),
+  telefone: text("telefone"),
+  email: text("email"),
+  servico: text("servico"),
+  pixChave: text("pix_chave"),
+  registro: text("registro"),
+  observacao: text("observacao"),
+  criadoPorUserId: varchar("criado_por_user_id").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+export type XgestaoFornecedor = typeof xgestaoFornecedores.$inferSelect;
 
 export type ObraTarefa = typeof obraTarefas.$inferSelect;
 export type ObraChecklist = typeof obraChecklists.$inferSelect;

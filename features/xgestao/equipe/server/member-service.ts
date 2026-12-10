@@ -18,6 +18,7 @@ import { getBaseUrl } from "@features/auth/api/auth-utils";
 import { sendPasswordSetupEmail } from "@shared/lib/email";
 import { equipeLotada } from "../vagas";
 import { consultarVagasEquipe } from "./vagas-service";
+import { normalizarTelefoneBR } from "../whatsapp";
 import type {
   AreasPermitidas,
   CategoriasFinanceiroPermitidas,
@@ -46,6 +47,7 @@ export async function listarMembros(empreiteiraId: string) {
       userId: xgestaoMembros.userId,
       nome: users.name,
       email: users.email,
+      telefone: users.phone,
       papel: xgestaoMembros.papel,
       status: xgestaoMembros.status,
       areasPermitidas: xgestaoMembros.areasPermitidas,
@@ -119,12 +121,18 @@ export async function convidarMembro(input: {
   donoUserId: string;
   nome: string;
   email: string;
+  /** Celular para o convite pelo WhatsApp. Opcional; inválido = 400. */
+  telefone?: string | null;
   papel: PapelMembro;
   obras: ObraGrantInput[];
   areasPermitidas?: AreasPermitidas;
   categoriasFinanceiroPermitidas?: CategoriasFinanceiroPermitidas;
   request: Request;
 }) {
+  const telefone = input.telefone?.trim() ? normalizarTelefoneBR(input.telefone) : null;
+  if (input.telefone?.trim() && !telefone) {
+    throw new MemberServiceError("Celular inválido. Use DDD e número, ex.: (11) 98765-4321.", 400);
+  }
   const grants = input.papel === "colaborador" ? input.obras : [];
   await validarGrants(input.empreiteiraId, grants);
   const [existing] = await db.select({ id: users.id }).from(users).where(ilike(users.email, input.email));
@@ -151,6 +159,7 @@ export async function convidarMembro(input: {
       const [user] = await tx.insert(users).values({
         name: input.nome,
         email: input.email,
+        phone: telefone,
         role: "empreiteiro",
         password: tempPassword,
         mustChangePassword: true,
@@ -184,11 +193,15 @@ export async function convidarMembro(input: {
     throw error;
   }
 
+  let conviteUrl: string;
+  let convidadoPor: string | null;
   try {
     const { token } = await issueSetupToken(member.id, input.donoUserId);
     const setupUrl = `${getBaseUrl(input.request)}/definir-senha-inicial?token=${encodeURIComponent(token)}`;
     const [owner] = await db.select({ name: users.name }).from(users).where(eq(users.id, input.donoUserId));
     await sendPasswordSetupEmail(member.email, setupUrl, member.name, owner?.name ?? null, "Membro da equipe xgestão");
+    conviteUrl = setupUrl;
+    convidadoPor = owner?.name ?? null;
   } catch (error) {
     console.error("[xgestao/membros] Falha ao enviar convite:", error);
     await db.delete(users).where(eq(users.id, member.id)).catch((cleanupError) => {
@@ -200,10 +213,15 @@ export async function convidarMembro(input: {
     id: member.memberId,
     nome: member.name,
     email: member.email,
+    telefone,
     papel: input.papel,
     status: "convidado",
     areasPermitidas: input.areasPermitidas ?? null,
     categoriasFinanceiroPermitidas: input.categoriasFinanceiroPermitidas ?? null,
+    // Só o dono recebe (rota restrita): é o mesmo link do e-mail, para ele
+    // repassar pelo WhatsApp. Uso único e com validade, como no e-mail.
+    conviteUrl,
+    convidadoPor,
   };
 }
 
@@ -265,12 +283,18 @@ export async function reenviarConviteMembro(input: {
   donoUserId: string;
   id: string;
   request: Request;
+  /**
+   * `whatsapp`: gera o link novo sem mandar e-mail; o dono envia pelo
+   * WhatsApp. Padrão `email`, o comportamento de sempre.
+   */
+  canal?: "email" | "whatsapp";
 }) {
   const [member] = await db
     .select({
       userId: xgestaoMembros.userId,
       nome: users.name,
       email: users.email,
+      telefone: users.phone,
       papel: xgestaoMembros.papel,
       status: xgestaoMembros.status,
     })
@@ -299,14 +323,28 @@ export async function reenviarConviteMembro(input: {
       eq(passwordSetupTokens.userId, member.userId),
       sql`${passwordSetupTokens.usedAt} IS NULL`,
     ));
+  let conviteUrl: string;
+  let convidadoPor: string | null;
   try {
     const { token } = await issueSetupToken(member.userId, input.donoUserId);
     const setupUrl = `${getBaseUrl(input.request)}/definir-senha-inicial?token=${encodeURIComponent(token)}`;
     const [owner] = await db.select({ name: users.name }).from(users).where(eq(users.id, input.donoUserId));
-    await sendPasswordSetupEmail(member.email, setupUrl, member.nome, owner?.name ?? null, "Membro da equipe xgestão");
+    if (input.canal !== "whatsapp") {
+      await sendPasswordSetupEmail(member.email, setupUrl, member.nome, owner?.name ?? null, "Membro da equipe xgestão");
+    }
+    conviteUrl = setupUrl;
+    convidadoPor = owner?.name ?? null;
   } catch (error) {
     console.error("[xgestao/membros] Falha ao reenviar convite:", error);
     throw new MemberServiceError("Não foi possível reenviar o convite.", 502);
   }
-  return { id: input.id, email: member.email, status: member.status };
+  return {
+    id: input.id,
+    nome: member.nome,
+    email: member.email,
+    telefone: member.telefone,
+    status: member.status,
+    conviteUrl,
+    convidadoPor,
+  };
 }

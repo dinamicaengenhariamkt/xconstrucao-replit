@@ -11,6 +11,7 @@ import { findObraAccess, canAccessObraContrato, canWriteObraArea } from "@featur
 import { ocultarContratoMembro } from "@features/obras/api/equipe-contrato-visibilidade";
 import { contratoFields } from "@features/obras/api/equipe-contrato-schema";
 import { validarContratoMembro } from "@features/obras/api/validar-contrato-membro";
+import { empresaPrestadorFields, resolverEmpresaPrestador } from "@features/xgestao/fornecedores/server/vinculo-equipe";
 import { descartarArquivos, ehObraXgestao } from "@features/xgestao/server/arquivos-obra";
 
 // Sem `superRefine` aqui de propósito: num PATCH parcial ele só enxergaria o
@@ -28,6 +29,7 @@ const patchSchema = z.object({
   ativo: z.boolean().optional(),
   permissao: z.enum(["visualizar", "editar", "admin"]).nullable().optional(),
   ...contratoFields,
+  ...empresaPrestadorFields,
 });
 
 export async function PATCH(
@@ -117,9 +119,23 @@ export async function PATCH(
     }
   }
 
-  const updateData: Record<string, unknown> = { updatedAt: new Date() };
-  for (const k of Object.keys(data) as (keyof typeof data)[]) {
-    if (data[k] !== undefined) updateData[k] = data[k];
+  // Ajustes 09/12 — empresa do prestador e vínculo com o cadastro.
+  const vinculo = await resolverEmpresaPrestador({
+    obra: access.obra,
+    userId: guard.user.id,
+    dados: data,
+    podeVerContrato,
+    atual: existing,
+  });
+  if (!vinculo.ok) {
+    const r = NextResponse.json({ message: vinculo.message }, { status: vinculo.status });
+    setNoCacheHeaders(r);
+    return r;
+  }
+  const { empresa: _empresa, documento: _documento, fornecedorCatalogoId: _catalogo, salvarNoCadastro: _salvar, ...dadosBasicos } = data;
+  const updateData: Record<string, unknown> = { updatedAt: new Date(), ...vinculo.campos };
+  for (const k of Object.keys(dadosBasicos) as (keyof typeof dadosBasicos)[]) {
+    if (dadosBasicos[k] !== undefined) updateData[k] = dadosBasicos[k];
   }
   // `numeric` vai como string para o driver; o zod entregou number.
   if (data.valorContrato !== undefined) {
