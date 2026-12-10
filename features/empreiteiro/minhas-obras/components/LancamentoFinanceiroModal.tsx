@@ -46,10 +46,12 @@ import {
 import {
   useCriarLancamento,
   useEditarLancamento,
+  type EditarLancamentoInput,
   type ObraLancamentoApi,
 } from '@features/financeiro/hooks/use-obra-lancamentos';
 import { isVirtualMembroId } from '../hooks/use-obra-operacao';
 import type { MembroEquipe } from '../types';
+import { useEdicaoSegura } from '@features/xgestao/sincronia/use-edicao-segura';
 
 /**
  * XG10 — lançamento de entrada e saída da obra.
@@ -135,6 +137,7 @@ export function LancamentoFinanceiroModal({
   const criar = useCriarLancamento(obraId);
   const editar = useEditarLancamento(obraId);
   const editando = Boolean(lancamento);
+  const edicao = useEdicaoSegura<Omit<EditarLancamentoInput, 'lancamentoId'>>();
   const isSaida = tipo === 'saida';
 
   // O anexo vive fora do `react-hook-form`: o upload já aconteceu quando o
@@ -179,6 +182,18 @@ export function LancamentoFinanceiroModal({
   // Reidrata a cada abertura: o modal é reusado para criar e para editar.
   useEffect(() => {
     if (!open) return;
+    if (lancamento) {
+      edicao.abrir({
+        categoria: lancamento.categoria,
+        descricao: lancamento.descricao,
+        valor: Number(lancamento.valor),
+        data: lancamento.data,
+        comprovanteFileId: lancamento.comprovanteFileId,
+        fornecedorId: lancamento.fornecedorId,
+        // Com membro escolhido, o nome é cópia do cadastro dele.
+        fornecedorNome: lancamento.fornecedorId ? null : lancamento.fornecedorNome,
+      });
+    }
     setComprovante(
       lancamento?.comprovanteFileId
         ? { fileId: lancamento.comprovanteFileId, nome: 'Comprovante anexado' }
@@ -210,7 +225,7 @@ export function LancamentoFinanceiroModal({
             data: hojeBr(),
           },
     );
-  }, [open, lancamento, form, somenteMaoDeObra]);
+  }, [open, lancamento, form, somenteMaoDeObra, edicao]);
 
   const onSubmit = async (data: FormData) => {
     if (somenteMaoDeObra && (!isSaida || data.categoria !== 'mao_de_obra')) {
@@ -250,8 +265,7 @@ export function LancamentoFinanceiroModal({
 
     try {
       if (lancamento) {
-        await editar.mutateAsync({
-          lancamentoId: lancamento.id,
+        const corpo = {
           categoria: isSaida ? (data.categoria as LancamentoCategoria) : undefined,
           descricao: data.descricao,
           valor,
@@ -259,7 +273,10 @@ export function LancamentoFinanceiroModal({
           comprovanteFileId: comprovante?.fileId ?? null,
           fornecedorId: membroEscolhido,
           fornecedorNome: nomeEscolhido,
-        });
+        };
+        // Obra própria: só o que mudou, para não apagar a edição de um colega.
+        const alteracoes = moedaXgestao ? edicao.montar(corpo) : corpo;
+        if (alteracoes) await editar.mutateAsync({ lancamentoId: lancamento.id, ...alteracoes });
       } else {
         await criar.mutateAsync({
           tipo,
@@ -278,6 +295,7 @@ export function LancamentoFinanceiroModal({
       });
       onOpenChange(false);
     } catch (error) {
+      edicao.falhou(error);
       toast({
         title: 'Não foi possível salvar',
         description: error instanceof Error ? error.message : 'Tente novamente.',

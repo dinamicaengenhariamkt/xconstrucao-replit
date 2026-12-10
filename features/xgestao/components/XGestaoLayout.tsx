@@ -6,6 +6,7 @@ import { ImpersonationBanner } from '@features/admin/components/ImpersonationBan
 import { XGestaoSidebar } from './XGestaoSidebar';
 import { XGestaoTopbar } from './XGestaoTopbar';
 import { TesteGratisAviso } from '../teste/components/TesteGratisAviso';
+import { AvisoConexao } from '../sincronia/AvisoConexao';
 import { InstalarAppAviso } from '@features/pwa/components/InstalarAppAviso';
 
 export function XGestaoLayout({
@@ -27,11 +28,12 @@ export function XGestaoLayout({
         } as CSSProperties
       }
     >
-      <div className="flex h-screen w-full">
+      <div className="flex h-screen w-full" data-app="xgestao">
         <XGestaoSidebar isOwner={isOwner} podeVerFornecedores={podeVerFornecedores} />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <ImpersonationBanner />
           <XGestaoTopbar isOwner={isOwner} />
+          <AvisoConexao />
           {/* XG35 — plano e teste grátis são decisão do responsável, não do membro. */}
           {isOwner && <TesteGratisAviso />}
           <InstalarAppAviso />

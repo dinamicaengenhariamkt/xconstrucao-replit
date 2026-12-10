@@ -22,9 +22,11 @@ import {
   type CamposLocalizacao,
   type ObraEditavel,
 } from '../hooks/use-editar-obra';
+import { useEdicaoSegura } from '@features/xgestao/sincronia/use-edicao-segura';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { credentials: 'include' });
+  const response = await fetchSeguro(url, { credentials: 'include' });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(
@@ -83,6 +85,8 @@ export function EditarLocalizacaoModal({
   const { toast } = useToast();
   const invalidarObra = useInvalidarObra(obraId);
   const [form, setForm] = useState<CamposLocalizacao>(VAZIO);
+  const [pronto, setPronto] = useState(false);
+  const edicao = useEdicaoSegura<Record<string, unknown>>();
 
   const obraQuery = useQuery({
     queryKey: ['xgestao', 'obra-editavel', obraId],
@@ -90,8 +94,14 @@ export function EditarLocalizacaoModal({
     enabled: open,
   });
 
+  // Uma vez por abertura: uma recarga em segundo plano apagava o que a pessoa
+  // estava digitando (mesma proteção do modal de informações).
   useEffect(() => {
-    if (!open || !obraQuery.data) return;
+    if (!open) {
+      setPronto(false);
+      return;
+    }
+    if (pronto || !obraQuery.data || obraQuery.isFetching) return;
     const obra = obraQuery.data;
     setForm({
       endereco: obra.endereco ?? '',
@@ -101,7 +111,9 @@ export function EditarLocalizacaoModal({
       cidade: obra.cidade ?? '',
       uf: obra.uf ?? '',
     });
-  }, [open, obraQuery.data]);
+    edicao.abrir({ ...obra });
+    setPronto(true);
+  }, [open, pronto, obraQuery.data, obraQuery.isFetching, edicao]);
 
   const update = (key: keyof CamposLocalizacao, value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
@@ -109,7 +121,8 @@ export function EditarLocalizacaoModal({
   const salvar = useMutation({
     mutationFn: () => {
       validarLocalizacao(form);
-      return patchObra(obraId, payloadLocalizacao(form));
+      const alteracoes = edicao.montar(payloadLocalizacao(form));
+      return alteracoes ? patchObra(obraId, alteracoes) : Promise.resolve(null);
     },
     onSuccess: async () => {
       await invalidarObra();
@@ -117,6 +130,7 @@ export function EditarLocalizacaoModal({
       onOpenChange(false);
     },
     onError: (error) => {
+      edicao.falhou(error);
       toast({
         title: 'Não foi possível salvar',
         description: error instanceof Error ? error.message : 'Tente novamente.',

@@ -1,6 +1,6 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@shared/db/db";
-import { obraChecklistMarcacoes } from "@shared/db/schema";
+import { obraChecklistItens, obraChecklistMarcacoes } from "@shared/db/schema";
 import {
   periodoAtual,
   type ChecklistRecorrencia,
@@ -173,4 +173,84 @@ export async function marcarTodosNoPeriodo(
     .insert(obraChecklistMarcacoes)
     .values(ordens.map((itemOrdem) => ({ checklistId, itemOrdem, periodoRef, marcadoPor: usuarioId })))
     .onConflictDoNothing();
+}
+
+/**
+ * Leva o item ao estado pedido, em vez de inverter. Repetir o envio (rede ruim)
+ * ou duas pessoas marcarem o mesmo item dá sempre no mesmo resultado.
+ */
+export async function definirMarcacao(
+  checklistId: string,
+  itemOrdem: number,
+  periodoRef: string,
+  usuarioId: string,
+  concluida: boolean,
+): Promise<void> {
+  if (concluida) {
+    await db
+      .insert(obraChecklistMarcacoes)
+      .values({ checklistId, itemOrdem, periodoRef, marcadoPor: usuarioId })
+      .onConflictDoNothing();
+    return;
+  }
+  await db.delete(obraChecklistMarcacoes).where(and(
+    eq(obraChecklistMarcacoes.checklistId, checklistId),
+    eq(obraChecklistMarcacoes.itemOrdem, itemOrdem),
+    eq(obraChecklistMarcacoes.periodoRef, periodoRef),
+  ));
+}
+
+/**
+ * De onde veio cada item da lista nova: posição nova → posição antiga, casando
+ * pelo título e, para quem foi só renomeado, pela mesma posição. Item novo não
+ * entra no mapa. Puro, para teste.
+ */
+export function mapearItens(antigos: string[], novos: string[]): Map<number, number> {
+  const mapa = new Map<number, number>();
+  const livres = new Set(antigos.map((_, i) => i));
+  novos.forEach((titulo, novo) => {
+    const antigo = antigos[novo] === titulo && livres.has(novo)
+      ? novo
+      : [...livres].find((i) => antigos[i] === titulo);
+    if (antigo === undefined) return;
+    mapa.set(novo, antigo);
+    livres.delete(antigo);
+  });
+  // Renomeado no lugar: mesmo tamanho de lista, posição sem par nos dois lados.
+  if (antigos.length === novos.length) {
+    novos.forEach((_, i) => {
+      if (!mapa.has(i) && livres.has(i)) mapa.set(i, i);
+    });
+  }
+  return mapa;
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Troca a lista de itens sem perder marcação: o que estava marcado no banco (por
+ * esta pessoa ou por um colega, depois que a tela abriu) segue o item, mesmo se
+ * ele mudou de posição. Antes a edição regravava o estado de quando a tela abriu
+ * e, no checklist recorrente, a marca ficava presa à posição.
+ */
+export async function substituirItens(tx: Tx, checklistId: string, titulos: string[]): Promise<void> {
+  const antigos = await tx.select().from(obraChecklistItens)
+    .where(eq(obraChecklistItens.checklistId, checklistId))
+    .orderBy(asc(obraChecklistItens.ordem), asc(obraChecklistItens.createdAt));
+  const marcas = await tx.select().from(obraChecklistMarcacoes).where(eq(obraChecklistMarcacoes.checklistId, checklistId));
+  const mapa = mapearItens(antigos.map((i) => i.titulo), titulos);
+
+  await tx.delete(obraChecklistItens).where(eq(obraChecklistItens.checklistId, checklistId));
+  await tx.delete(obraChecklistMarcacoes).where(eq(obraChecklistMarcacoes.checklistId, checklistId));
+  if (titulos.length === 0) return;
+  await tx.insert(obraChecklistItens).values(titulos.map((titulo, ordem) => {
+    const antigo = mapa.get(ordem);
+    return { checklistId, titulo, ordem, concluida: antigo === undefined ? false : antigos[antigo].concluida };
+  }));
+  const novas = [...mapa].flatMap(([ordem, antigo]) => marcas
+    .filter((m) => m.itemOrdem === antigos[antigo].ordem)
+    .map((m) => ({
+      checklistId, itemOrdem: ordem, periodoRef: m.periodoRef, marcadoPor: m.marcadoPor, marcadoEm: m.marcadoEm,
+    })));
+  if (novas.length > 0) await tx.insert(obraChecklistMarcacoes).values(novas).onConflictDoNothing();
 }

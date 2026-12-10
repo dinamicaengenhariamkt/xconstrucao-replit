@@ -126,7 +126,7 @@ export default function LoginPage() {
     try {
       const result = await login(values.email, values.password, rememberMe, {
         expectedRole,
-        antiBot: antiBot.getPayload(),
+        antiBot: perfil === "xgestao" ? await antiBot.prepararPayload() : antiBot.getPayload(),
       });
 
       // 2FA (J22): conta exige segundo fator — troca o form pelo input do código.
@@ -172,7 +172,7 @@ export default function LoginPage() {
       <GlassNav showAccessButton={perfil !== "xgestao"} />
       <SiteHeroPagina compacto migalhas={[{ nome: 'Entrar' }]} />
 
-      <main className="relative z-10 -mt-2 flex flex-1 justify-center px-4 pb-16 sm:px-6 sm:pb-24">
+      <main data-app={perfil === "xgestao" ? "xgestao-entrada" : undefined} className="relative z-10 -mt-2 flex flex-1 justify-center px-4 pb-16 sm:px-6 sm:pb-24">
         <div className="w-full max-w-md">
         <Reveal y={12}>
           <div

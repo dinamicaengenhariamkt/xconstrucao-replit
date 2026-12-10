@@ -1,3 +1,6 @@
+import { eq } from "drizzle-orm";
+import { db } from "@shared/db/db";
+import { users } from "@shared/db/schema";
 import { test, expect } from "@playwright/test";
 import {
   BROWSER_DISPONIVEL,
@@ -48,6 +51,8 @@ test.describe("Jornada 01 — Cadastro & Onboarding", () => {
     await expect(page.getByTestId("input-cpfcnpj")).toHaveCount(0);
     await page.getByTestId("input-password").fill(password);
     await page.getByTestId("checkbox-terms").click();
+    // O anti-robô recusa envio em menos de 1,5 s; o navegador de teste preenche mais rápido que gente.
+    await page.waitForTimeout(2_000);
 
     await Promise.all([
       page.waitForURL(/\/verificar-email/),
@@ -70,6 +75,7 @@ test.describe("Jornada 01 — Cadastro & Onboarding", () => {
     // J51 — usuário novo (onboarding_concluido=false) cai no wizard, não no
     // dashboard. J61 — é no wizard que o documento é informado; contratante
     // aceita CPF ou CNPJ.
+    await page.waitForTimeout(2_000); // anti-robô do login: mínimo de 1,5 s na tela
     await Promise.all([
       page.waitForURL(/\/onboarding/),
       page.getByTestId("button-login").click(),
@@ -106,6 +112,8 @@ test.describe("Jornada 01 — Cadastro & Onboarding", () => {
     await expect(page.getByTestId("input-cpfcnpj")).toHaveCount(0);
     await page.getByTestId("input-password").fill(password);
     await page.getByTestId("checkbox-terms").click();
+    // O anti-robô recusa envio em menos de 1,5 s; o navegador de teste preenche mais rápido que gente.
+    await page.waitForTimeout(2_000);
 
     await Promise.all([
       page.waitForURL(/\/verificar-email/),
@@ -124,6 +132,7 @@ test.describe("Jornada 01 — Cadastro & Onboarding", () => {
     await page.getByTestId("input-email").fill(email);
     await page.getByTestId("input-password").fill(password);
     // J51 — wizard de onboarding intercepta o login do usuário novo.
+    await page.waitForTimeout(2_000); // anti-robô do login: mínimo de 1,5 s na tela
     await Promise.all([
       page.waitForURL(/\/onboarding/),
       page.getByTestId("button-login").click(),
@@ -207,6 +216,8 @@ test.describe("Jornada 01 — Cadastro & Onboarding", () => {
     await page.getByTestId("input-phone").fill("11977770000");
     await page.getByTestId("input-password").fill(password);
     await page.getByTestId("checkbox-terms").click();
+    // O anti-robô recusa envio em menos de 1,5 s; o navegador de teste preenche mais rápido que gente.
+    await page.waitForTimeout(2_000);
     await Promise.all([
       page.waitForURL(/\/verificar-email/),
       page.getByTestId("button-register").click(),
@@ -214,14 +225,14 @@ test.describe("Jornada 01 — Cadastro & Onboarding", () => {
     await waitForVerificationEmail(request, email);
 
     // 2) /api/auth/login bloqueia com 403 EMAIL_NOT_VERIFIED — confirma o gate de login.
-    const loginRes = await request.post("/api/auth/login", { data: { email, password } });
+    const loginRes = await request.post("/api/auth/login", { data: { email, password, website: "", mountedAt: Date.now() - 5_000 } });
     expect(loginRes.status()).toBe(403);
     expect((await loginRes.json()).error).toBe("EMAIL_NOT_VERIFIED");
 
     // 3) Emite cookies de auth para o user (test-only) — simula "logado mas
     //    com email pendente". Usa page.request para compartilhar cookie jar
     //    com a navegação subsequente.
-    const loginAs = await page.request.post("/api/test/login-as", { data: { email } });
+    const loginAs = await page.request.post("/api/test/login-as", { data: { email, manterEmailPendente: true } });
     expect(loginAs.ok()).toBeTruthy();
     expect((await loginAs.json()).user.emailVerified).toBeFalsy();
 
@@ -232,7 +243,14 @@ test.describe("Jornada 01 — Cadastro & Onboarding", () => {
     expect(createRes.status()).toBe(403);
     expect((await createRes.json()).error).toBe("EMAIL_NOT_VERIFIED");
 
+    // O xgestão usa a mesma trava, e ela vem antes da checagem de perfil.
+    const obraXgestao = await page.request.post("/api/xgestao/obras", { data: { nome: "Obra E2E" } });
+    expect(obraXgestao.status()).toBe(403);
+    expect((await obraXgestao.json()).error).toBe("EMAIL_NOT_VERIFIED");
+
     // 5) UI: o banner "verifique seu email" aparece no dashboard do contratante.
+    // Com o wizard pendente o painel redireciona e o aviso some antes de ser lido.
+    await db.update(users).set({ onboardingConcluido: true }).where(eq(users.email, email));
     await page.goto("/contratante/dashboard");
     await expect(page.getByTestId("banner-email-unverified")).toBeVisible();
 

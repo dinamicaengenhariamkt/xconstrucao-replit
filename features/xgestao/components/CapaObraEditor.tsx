@@ -10,6 +10,7 @@ import { useToast } from '@shared/hooks/use-toast';
 import { cn } from '@shared/lib/utils';
 import { patchObra, useInvalidarObra } from '../hooks/use-editar-obra';
 import { RecorteCapaDialog } from './RecorteCapaDialog';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 /**
  * O que está aberto no recorte. `arquivo`: escolhido agora no computador, o
@@ -37,7 +38,7 @@ type FotoDaObra = {
 };
 
 async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { credentials: 'include' });
+  const response = await fetchSeguro(url, { credentials: 'include' });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(

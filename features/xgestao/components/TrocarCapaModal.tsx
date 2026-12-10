@@ -11,9 +11,10 @@ import {
 } from '@shared/components/ui/dialog';
 import { CapaObraEditor } from './CapaObraEditor';
 import type { ObraEditavel } from '../hooks/use-editar-obra';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { credentials: 'include' });
+  const response = await fetchSeguro(url, { credentials: 'include' });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(

@@ -14,6 +14,8 @@ import {
 import { LANCAMENTO_CATEGORIAS } from "@features/financeiro/lancamentos";
 import { validarComprovante } from "@features/financeiro/api/validar-comprovante";
 import { resolverFornecedor } from "@features/financeiro/api/resolver-fornecedor";
+import { corpoConflito, separarBase } from "@features/xgestao/sincronia/conflito";
+import { atualizarSemConflito } from "@features/xgestao/sincronia/server/atualizar";
 
 /**
  * XG10 — edição e exclusão de um lançamento da obra. O cliente pediu para
@@ -102,7 +104,7 @@ export async function PATCH(
     return r;
   }
 
-  const body = await request.json().catch(() => ({}));
+  const { dados: body, base } = separarBase(await request.json().catch(() => ({})));
   const parsed = patchSchema.safeParse(body);
   if (!parsed.success) {
     const r = NextResponse.json(
@@ -186,11 +188,23 @@ export async function PATCH(
     updateData.fornecedorNome = fornecedor.fornecedorNome;
   }
 
-  const [updated] = await db
-    .update(financeiro)
-    .set(updateData)
-    .where(eq(financeiro.id, lancamentoId))
-    .returning();
+  const gravacao = await atualizarSemConflito({
+    tabela: financeiro,
+    id: lancamentoId,
+    set: updateData,
+    base,
+    enviado: data,
+    // Com membro escolhido, o nome gravado é cópia do cadastro dele, não algo digitado.
+    projetar: (l) => ({ ...l, fornecedorNome: l.fornecedorId ? null : l.fornecedorNome }),
+  });
+  if ("conflito" in gravacao || !gravacao.linha) {
+    const r = "conflito" in gravacao
+      ? NextResponse.json(corpoConflito(gravacao.conflito), { status: 409 })
+      : NextResponse.json({ message: "Lançamento não encontrado" }, { status: 404 });
+    setNoCacheHeaders(r);
+    return r;
+  }
+  const updated = gravacao.linha;
 
   await recordAudit({
     actorId: auth.userId!,

@@ -9,11 +9,14 @@ import { findObraAccess, canWriteObraArea } from "@features/obras/api/access";
 import {
   alternarMarcacao,
   carregarMarcacoes,
+  definirMarcacao,
   marcarTodosNoPeriodo,
   projetarChecklist,
+  substituirItens,
 } from "@features/obras/api/checklist-recorrencia";
 import { periodoAtual } from "@features/empreiteiro/minhas-obras/lib/checklist-periodo";
 import { carimbarAssinaturaChecklist } from "@features/obras/api/checklist-assinatura";
+import { camposEmConflito, corpoConflito, separarBase } from "@features/xgestao/sincronia/conflito";
 
 const itemPatchSchema = z.object({
   id: z.string().optional(),
@@ -34,6 +37,8 @@ const patchSchema = z.object({
   registroProfissional: z.string().max(80).nullable().optional(),
   itens: z.array(itemPatchSchema).max(200).optional(),
   toggleItemId: z.string().optional(),
+  /** Estado desejado do item. `toggleItemId` inverte, e dois envios se anulam. */
+  marcarItem: z.object({ id: z.string(), concluida: z.boolean() }).optional(),
   markAllItens: z.boolean().optional(),
   /**
    * Reabertura de checklist concluído. Não muda nada do que é gravado — o
@@ -72,7 +77,8 @@ export async function PATCH(
     setNoCacheHeaders(r);
     return r;
   }
-  const parsed = patchSchema.safeParse(await request.json().catch(() => ({})));
+  const { dados: corpo, base } = separarBase(await request.json().catch(() => ({})));
+  const parsed = patchSchema.safeParse(corpo);
   if (!parsed.success) {
     const r = NextResponse.json(
       { message: "Dados inválidos", errors: parsed.error.flatten() },
@@ -97,6 +103,22 @@ export async function PATCH(
       ? data.recorrenciaDiaSemana
       : existing.recorrenciaDiaSemana;
   const periodoRef = periodoAtual(recorrenciaEfetiva, diaSemanaEfetivo);
+
+  if (data.marcarItem) {
+    const [item] = await db.select().from(obraChecklistItens).where(
+      and(eq(obraChecklistItens.id, data.marcarItem.id), eq(obraChecklistItens.checklistId, checklistId)),
+    );
+    if (!item) {
+      const r = NextResponse.json({ message: "Este checklist foi editado por outra pessoa. Atualize a página." }, { status: 409 });
+      setNoCacheHeaders(r);
+      return r;
+    }
+    if (periodoRef) {
+      await definirMarcacao(checklistId, item.ordem, periodoRef, guard.user.id, data.marcarItem.concluida);
+    } else {
+      await db.update(obraChecklistItens).set({ concluida: data.marcarItem.concluida }).where(eq(obraChecklistItens.id, item.id));
+    }
+  }
 
   // Toggle de item individual (mutação otimista do cliente)
   if (data.toggleItemId) {
@@ -140,7 +162,27 @@ export async function PATCH(
   }
 
   // Substituição da lista de itens (edição)
-  if (data.itens) {
+  const ehXgestao = access.obra.clienteId === null && access.obra.empreiteiraId !== null;
+  if (ehXgestao && (base || data.itens)) {
+    const campos = await db.transaction(async (tx) => {
+      const [atual] = await tx.select().from(obraChecklists).where(eq(obraChecklists.id, checklistId)).for("update");
+      if (!atual) return [];
+      if (base) {
+        const itensAtuais = await tx.select({ titulo: obraChecklistItens.titulo }).from(obraChecklistItens)
+          .where(eq(obraChecklistItens.checklistId, checklistId))
+          .orderBy(asc(obraChecklistItens.ordem), asc(obraChecklistItens.createdAt));
+        const disputados = camposEmConflito({ ...atual, itens: itensAtuais }, base, data);
+        if (disputados.length > 0) return disputados;
+      }
+      if (data.itens) await substituirItens(tx, checklistId, data.itens.map((i) => i.titulo));
+      return [];
+    });
+    if (campos.length > 0) {
+      const r = NextResponse.json(corpoConflito(campos), { status: 409 });
+      setNoCacheHeaders(r);
+      return r;
+    }
+  } else if (data.itens) {
     await db.delete(obraChecklistItens).where(eq(obraChecklistItens.checklistId, checklistId));
     if (data.itens.length > 0) {
       await db.insert(obraChecklistItens).values(

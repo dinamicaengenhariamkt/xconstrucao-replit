@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, bigint, numeric, timestamp, pgEnum, boolean, jsonb, unique, uniqueIndex, index, date } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, bigint, numeric, timestamp, pgEnum, boolean, jsonb, primaryKey, unique, uniqueIndex, index, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -730,6 +730,14 @@ export const sessions = pgTable("sessions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// 10/12 — tokens já trocados que ainda renovam a própria sessão (queda de rede no
+// meio da renovação). Ver features/auth/api/sessao-anterior.ts.
+export const sessoesTokensAnteriores = pgTable("sessoes_tokens_anteriores", {
+  tokenHash: text("token_hash").primaryKey(),
+  sessionId: varchar("session_id").notNull().references(() => sessions.id, { onDelete: "cascade" }),
+  validoAte: timestamp("valido_ate").notNull(),
+}, (t) => [index("sessoes_tokens_anteriores_session_idx").on(t.sessionId)]);
+
 export const consentDocumentEnum = pgEnum("consent_document", ["termos", "privacidade", "termo_anunciante", "contrato_obra"]);
 
 export const userConsents = pgTable(
@@ -1187,6 +1195,20 @@ export const xgestaoFornecedores = pgTable("xgestao_fornecedores", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 export type XgestaoFornecedor = typeof xgestaoFornecedores.$inferSelect;
+
+// 10/12/2026 — chaves de envio do xgestão (criação repetida por queda de rede
+// não duplica). Bootstrap: server/bootstrap-xgestao-envios.ts. Vive 24 h.
+export const xgestaoEnvios = pgTable("xgestao_envios", {
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  rota: text("rota").notNull(),
+  chave: varchar("chave", { length: 64 }).notNull(),
+  status: integer("status"),
+  corpo: jsonb("corpo"),
+  criadoEm: timestamp("criado_em").defaultNow().notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.rota, t.chave] }),
+  index("xgestao_envios_criado_em_idx").on(t.criadoEm),
+]);
 
 export type ObraTarefa = typeof obraTarefas.$inferSelect;
 export type ObraChecklist = typeof obraChecklists.$inferSelect;

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SecoesPublicas } from '../secoes';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 /**
  * Estado dos links públicos de uma obra, compartilhado entre o modal de
@@ -36,7 +37,7 @@ export function obraShareQueryKey(obraId: string) {
 const baseUrl = (obraId: string) => `/api/xgestao/obras/${obraId}/share`;
 
 async function fetchObraShares(obraId: string): Promise<ObraSharesState> {
-  const response = await fetch(baseUrl(obraId), { credentials: 'include', cache: 'no-store' });
+  const response = await fetchSeguro(baseUrl(obraId), { credentials: 'include', cache: 'no-store' });
   if (!response.ok) {
     const error = new Error('Não foi possível consultar os links.') as Error & { status: number };
     error.status = response.status;
@@ -83,7 +84,7 @@ export function useCriarObraShare(obraId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ nome, expiraEm }: { nome: string; expiraEm: string | null }) => {
-      const response = await fetch(baseUrl(obraId), {
+      const response = await fetchSeguro(baseUrl(obraId), {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -110,7 +111,7 @@ export function useAtualizarSecoes(obraId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ linkId, secoes }: { linkId: string; secoes: SecoesPublicas }) => {
-      const response = await fetch(`${baseUrl(obraId)}/${linkId}`, {
+      const response = await fetchSeguro(`${baseUrl(obraId)}/${linkId}`, {
         method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -144,7 +145,7 @@ export function useRevogarObraShare(obraId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (linkId: string) => {
-      const response = await fetch(`${baseUrl(obraId)}/${linkId}`, {
+      const response = await fetchSeguro(`${baseUrl(obraId)}/${linkId}`, {
         method: 'DELETE',
         credentials: 'include',
       });

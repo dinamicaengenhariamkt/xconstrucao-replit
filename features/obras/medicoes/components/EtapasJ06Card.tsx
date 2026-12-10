@@ -24,10 +24,14 @@ import {
   useObraEtapas,
   useCreateEtapa,
   useUpdateEtapa,
+  type ServicoEtapaBody,
   useDeleteEtapa,
   type EtapaStatus,
 } from '../hooks/use-obra-j06';
 import type { EtapaJ06Data, J06DataSource } from './types';
+import { useEdicaoSegura } from '@features/xgestao/sincronia/use-edicao-segura';
+import { emXgestao } from '@features/xgestao/sincronia/envio';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 /**
  * Ajustes 09/12 — serviço terceirizado da etapa. Só a obra do xgestão passa
@@ -181,7 +185,7 @@ async function adicionarDoCadastroNaEquipe(
   ficha: { id: string; nome: string; servico: string | null; telefone: string | null; email: string | null; registro: string | null; empresa: string | null; documento: string | null; pixChave?: string | null },
   incluirPix: boolean,
 ): Promise<string> {
-  const res = await fetch(`/api/obras/${obraId}/equipe`, {
+  const res = await fetchSeguro(`/api/obras/${obraId}/equipe`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -210,6 +214,16 @@ function valorParaCampo(valor: string | null | undefined): string {
   return Number.isFinite(n) ? n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
 }
 
+/** O que o formulário de edição manda, no formato do PATCH. */
+type EtapaEditavel = {
+  nome: string;
+  descricao: string | null;
+  responsavel: string | null;
+  dataInicio: string | null;
+  prazo: string | null;
+  progresso: number;
+} & ServicoEtapaBody;
+
 export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading: isLoadingProp, servicoTerceirizado }: Props) {
   const injected = data !== undefined;
   const query = useObraEtapas(obraId, !injected);
@@ -218,6 +232,7 @@ export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading:
   const createMut = useCreateEtapa(obraId);
   const updateMut = useUpdateEtapa(obraId);
   const deleteMut = useDeleteEtapa(obraId);
+  const edicao = useEdicaoSegura<EtapaEditavel>();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -306,8 +321,7 @@ export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading:
     setSalvandoServico(false);
     try {
       if (editingId) {
-        await updateMut.mutateAsync({
-          etapaId: editingId,
+        const corpo: EtapaEditavel = {
           nome: nome.trim(),
           descricao: desc.trim() || null,
           responsavel: responsavel.trim() || null,
@@ -316,7 +330,10 @@ export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading:
           // XG23 — o percentual vai junto com o resto da edição.
           progresso: progressoForm,
           ...camposServico,
-        });
+        };
+        // No xgestão vai só o que mudou, para não apagar a edição de um colega.
+        const alteracoes = emXgestao() ? edicao.montar(corpo) : corpo;
+        if (alteracoes) await updateMut.mutateAsync({ etapaId: editingId, ...alteracoes });
       } else {
         await createMut.mutateAsync({
           nome: nome.trim(),
@@ -331,6 +348,7 @@ export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading:
       setOpen(false);
       toast({ title: editingId ? 'Etapa atualizada' : 'Etapa criada' });
     } catch (e) {
+      edicao.falhou(e);
       toast({ title: editingId ? 'Erro ao salvar etapa' : 'Erro ao criar etapa', description: e instanceof Error ? e.message : '', variant: 'destructive' });
     }
   };
@@ -593,6 +611,18 @@ export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading:
                               link: e.propostaLinkUrl ?? '',
                             });
                             setErroServico('');
+                            edicao.abrir({
+                              nome: e.nome,
+                              descricao: e.descricao,
+                              responsavel: e.responsavel,
+                              dataInicio: toIso(toInputDate(e.dataInicio)),
+                              prazo: toIso(toInputDate(e.prazo)),
+                              progresso: e.progresso,
+                              fornecedorId: e.fornecedorId ?? null,
+                              propostaValor: e.propostaValor == null ? null : Number(e.propostaValor),
+                              propostaFileId: e.propostaFileId ?? null,
+                              propostaLinkUrl: e.propostaLinkUrl ?? null,
+                            });
                             setOpen(true);
                           }}
                           data-testid={`button-edit-etapa-${e.id}`}

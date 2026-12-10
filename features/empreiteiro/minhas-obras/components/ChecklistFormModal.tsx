@@ -39,7 +39,8 @@ interface ChecklistFormModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   checklistParaEditar?: MinhaObraChecklist | null;
-  onSalvar: (checklist: MinhaObraChecklist) => void;
+  /** Se devolver promessa, o formulário só fecha quando salvar. */
+  onSalvar: (checklist: MinhaObraChecklist) => unknown;
 }
 
 function gerarId() {
@@ -107,7 +108,8 @@ export function ChecklistFormModal({
     onOpenChange(false);
   };
 
-  const onSubmit = (data: ChecklistFormData) => {
+  const onSubmit = async (data: ChecklistFormData) => {
+    try {
     if (isEdicao && checklistParaEditar) {
       // Preserva estado dos itens existentes (concluida) ao editar
       const itensAtualizados = data.itens.map((item, idx) => {
@@ -118,7 +120,7 @@ export function ChecklistFormModal({
           concluida: original?.concluida ?? false,
         };
       });
-      onSalvar({
+      await onSalvar({
         ...checklistParaEditar,
         nome: data.nome,
         tipo: data.tipo,
@@ -138,7 +140,11 @@ export function ChecklistFormModal({
         recorrenciaDiaSemana: data.recorrencia === 'semanal' ? data.recorrenciaDiaSemana ?? 1 : undefined,
         itens: data.itens.map((item) => ({ id: gerarItemId(), titulo: item.titulo, concluida: false })),
       };
-      onSalvar(novoChecklist);
+      await onSalvar(novoChecklist);
+    }
+    } catch {
+      // O aviso já saiu pelo hook. Mantém aberto: o que foi digitado não se perde.
+      return;
     }
     handleClose();
   };

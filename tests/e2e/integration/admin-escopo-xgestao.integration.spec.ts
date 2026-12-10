@@ -180,7 +180,8 @@ test.describe("XG06 — escopo administrativo", () => {
       "/login?perfil=xgestao&next=%2Fxgestao%2Fobras",
     );
     expect(loginPage.ok()).toBeTruthy();
-    const html = await loginPage.text();
+    // O rodapé do site tem o link fixo "Acessar xgestão"; aqui vale o menu e o formulário.
+    const html = (await loginPage.text()).replace(/<footer[\s\S]*?<\/footer>/g, "");
     expect(html).toContain("xgestão");
     expect(html).not.toContain("Acessar xgestão");
     expect(getLoginContext("xgestao")).toBe("xgestao");

@@ -22,9 +22,11 @@ import {
   type ObraEditavel,
   type ObraStatus,
 } from '../hooks/use-editar-obra';
+import { useEdicaoSegura } from '@features/xgestao/sincronia/use-edicao-segura';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { credentials: 'include' });
+  const response = await fetchSeguro(url, { credentials: 'include' });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(
@@ -92,6 +94,7 @@ export function EditarInformacoesModal({
   const invalidarObra = useInvalidarObra(obraId);
   const [form, setForm] = useState<CamposInformacoes>(VAZIO);
   const [pronto, setPronto] = useState(false);
+  const edicao = useEdicaoSegura<Record<string, unknown>>();
 
   const obraQuery = useQuery({
     queryKey: ['xgestao', 'obra-editavel', obraId],
@@ -119,8 +122,9 @@ export function EditarInformacoesModal({
       dataPrevisao: obra.dataPrevisao ?? '',
       status: obra.status ?? 'planejamento',
     });
+    edicao.abrir({ ...obra });
     setPronto(true);
-  }, [open, pronto, obraQuery.data, obraQuery.isFetching]);
+  }, [open, pronto, obraQuery.data, obraQuery.isFetching, edicao]);
 
   const update = (key: keyof CamposInformacoes, value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
@@ -134,7 +138,8 @@ export function EditarInformacoesModal({
         delete payload.dataInicio;
         delete payload.dataPrevisao;
       }
-      return patchObra(obraId, payload);
+      const alteracoes = edicao.montar(payload);
+      return alteracoes ? patchObra(obraId, alteracoes) : Promise.resolve(null);
     },
     onSuccess: async () => {
       await invalidarObra();
@@ -142,6 +147,7 @@ export function EditarInformacoesModal({
       onOpenChange(false);
     },
     onError: (error) => {
+      edicao.falhou(error);
       toast({
         title: 'Não foi possível salvar',
         description: error instanceof Error ? error.message : 'Tente novamente.',

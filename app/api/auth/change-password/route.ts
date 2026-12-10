@@ -14,6 +14,7 @@ import { getSenhaMinima } from "@features/admin/platform-settings/server/setting
 import { requireVerifiedUser, createAuthCookies, setNoCacheHeaders } from "@features/auth/api/auth-utils";
 import { updateUserPassword } from "@features/auth/api/auth-storage";
 import { isRateLimited, getClientIp } from "@features/auth/api/rate-limit";
+import { esquecerTokensAnteriores } from "@features/auth/api/sessao-anterior";
 import { db } from "@shared/db/db";
 import { sessions } from "@shared/db/schema";
 
@@ -133,6 +134,7 @@ export async function POST(request: NextRequest) {
 
     // Apaga todas as outras sessões do usuário.
     if (currentSessionId) {
+      await esquecerTokensAnteriores(currentSessionId);
       await db
         .delete(sessions)
         .where(and(eq(sessions.userId, user.id), ne(sessions.id, currentSessionId)));

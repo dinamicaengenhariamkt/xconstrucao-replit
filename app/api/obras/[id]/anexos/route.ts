@@ -9,6 +9,7 @@ import { createSignedReadUrl, publicUrlForKey } from "@shared/lib/storage";
 import { ehObraXgestao, erroVinculoArquivoXgestao } from "@features/xgestao/server/arquivos-obra";
 import { isRateLimited, getClientIp } from "@features/auth/api/rate-limit";
 import { findObraAccess, canAccessObraArea, canWriteObraArea } from "@features/obras/api/access";
+import { comEnvioUnico } from "@features/xgestao/sincronia/server/envio-unico";
 
 const TIPOS = [
   "projeto_arquitetonico",
@@ -140,6 +141,10 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
  *  - existência do fileId, kind='obra_anexo', dono = usuário (ou admin).
  */
 export async function POST(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  return comEnvioUnico(request, () => criar(request, ctx));
+}
+
+async function criar(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const guard = await requireVerifiedUser(request);
   if (guard.error) return guard.error;
 

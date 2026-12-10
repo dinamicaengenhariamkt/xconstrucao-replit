@@ -30,6 +30,7 @@ import {
   mensagemConviteWhatsApp,
   normalizarTelefoneBR,
 } from '@features/xgestao/equipe/whatsapp';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 type Papel = 'gestor' | 'colaborador';
 type Permissao = 'visualizar' | 'editar';
@@ -156,7 +157,7 @@ function applyAccessPreset(form: FormState, preset: string): FormState {
 }
 
 async function apiRequest(path: string, init?: RequestInit) {
-  const response = await fetch(path, {
+  const response = await fetchSeguro(path, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...init?.headers },
     cache: 'no-store',
@@ -516,7 +517,7 @@ export function XGestaoEquipeView() {
             {data.usoEquipe.limite !== null ? ` de ${data.usoEquipe.limite}` : ''}
           </p>
           <p className="mt-1 text-muted-foreground">
-            Inclui o titular, {data.usoEquipe.membrosAtivos} membros ativos e {data.usoEquipe.convitesPendentes} convites pendentes.
+            Inclui o titular, {data.usoEquipe.membrosAtivos} {data.usoEquipe.membrosAtivos === 1 ? 'membro ativo' : 'membros ativos'} e {data.usoEquipe.convitesPendentes} {data.usoEquipe.convitesPendentes === 1 ? 'convite pendente' : 'convites pendentes'}.
             {' '}Prestadores sem acesso ao sistema não ocupam vagas.
           </p>
           {equipeLotada(data.usoEquipe) && (

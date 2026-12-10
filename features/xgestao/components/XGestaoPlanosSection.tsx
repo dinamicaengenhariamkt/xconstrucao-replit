@@ -547,7 +547,7 @@ export function XGestaoPlanosSection() {
                   onClick={() => setMotivoCancelamento(motivoCancelamento === m ? null : m)}
                   data-testid={`cancelar-motivo-${m}`}
                   className={cn(
-                    'rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                    'rounded-full border px-3 py-1 text-xs font-semibold transition-colors pointer-coarse:py-2.5',
                     motivoCancelamento === m
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-gray-200 text-gray-600 hover:border-primary/40 hover:text-primary dark:border-border dark:text-slate-300',
@@ -586,8 +586,12 @@ export function XGestaoPlanosSection() {
                         : 'Sua assinatura foi cancelada.',
                     });
                   },
-                  onError: () => {
-                    toast({ title: 'Não foi possível cancelar agora', description: 'Tente novamente em instantes.', variant: 'destructive' });
+                  onError: (erro) => {
+                    toast({
+                      title: 'Não foi possível cancelar agora',
+                      description: erro.cause === 'servidor' ? erro.message : 'Tente novamente em instantes.',
+                      variant: 'destructive',
+                    });
                   },
                 });
               }}

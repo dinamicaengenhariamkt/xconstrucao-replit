@@ -501,3 +501,30 @@ input[type="search"]::-webkit-search-cancel-button {
 .leaflet-control { z-index: 9; }
 .leaflet-top,
 .leaflet-bottom { z-index: 10; }
+
+/* ---------------------------------------------------------------------------
+   xgestão no celular: ações que só apareciam ao passar o mouse
+   (excluir foto, menu do checklist, documentos, tarefas). Tela de toque não
+   tem "passar o mouse", então o botão existia e ninguém via.
+   --------------------------------------------------------------------------- */
+@media (hover: none) {
+  [data-app="xgestao"] :is(button, a, [role="button"]).group-hover\:opacity-100 { opacity: 1; }
+}
+
+/* xgestão no dedo: o desenho do botão não muda, só a área que responde ao toque
+   (fechar janela tinha 16 px; menu ⋮ 24 px; menu lateral 28 px). */
+@media (pointer: coarse) {
+  body:has([data-app="xgestao"]) [role="dialog"] > button.absolute.right-4.top-4::after {
+    content: ""; position: absolute; inset: -14px;
+  }
+  [data-app="xgestao"] :is([data-sidebar="trigger"], button[aria-label^="Opções"], button[aria-label^="Ações"]) { position: relative; }
+  [data-app="xgestao"] :is([data-sidebar="trigger"], button[aria-label^="Opções"], button[aria-label^="Ações"])::after {
+    content: ""; position: absolute; inset: -8px;
+  }
+}
+
+/* iPhone dá zoom sozinho em campo com letra menor que 16 px: na entrada do xgestão
+   a tela "pulava" ao tocar no e-mail. */
+@media (pointer: coarse) {
+  [data-app="xgestao-entrada"] input:not([type="checkbox"]) { font-size: 16px; }
+}

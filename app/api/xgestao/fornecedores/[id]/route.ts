@@ -9,6 +9,7 @@ import {
   FornecedorServiceError,
   paraApi,
 } from "@features/xgestao/fornecedores/server/fornecedor-service";
+import { ConflitoEdicaoError, corpoConflito, separarBase } from "@features/xgestao/sincronia/conflito";
 
 function json(payload: unknown, status = 200) {
   const response = NextResponse.json(payload, { status });
@@ -31,12 +32,13 @@ export async function PATCH(request: NextRequest, route: { params: Promise<{ id:
   const c = await contextoGestor(request);
   if ("response" in c) return c.response;
   const { id } = await route.params;
-  const parsed = fornecedorPatchSchema.safeParse(await request.json().catch(() => ({})));
+  const { dados: corpo, base } = separarBase(await request.json().catch(() => ({})));
+  const parsed = fornecedorPatchSchema.safeParse(corpo);
   if (!parsed.success) {
     return json({ message: parsed.error.issues[0]?.message ?? "Dados inválidos.", errors: parsed.error.flatten() }, 400);
   }
   try {
-    const row = await atualizarFornecedor(c.ctx.empreiteiraId, id, parsed.data);
+    const row = await atualizarFornecedor(c.ctx.empreiteiraId, id, parsed.data, base);
     await recordAudit({
       actorId: c.user.id,
       action: "xgestao.fornecedor.update",
@@ -45,6 +47,7 @@ export async function PATCH(request: NextRequest, route: { params: Promise<{ id:
     });
     return json({ row: paraApi(row, true) });
   } catch (error) {
+    if (error instanceof ConflitoEdicaoError) return json(corpoConflito(error.campos), 409);
     if (error instanceof FornecedorServiceError) return json({ message: error.message }, error.status);
     console.error("[xgestao/fornecedores] erro ao atualizar:", error);
     return json({ message: "Não foi possível salvar o fornecedor." }, 500);

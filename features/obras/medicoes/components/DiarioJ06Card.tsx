@@ -88,7 +88,7 @@ export function DiarioJ06Card({ obraId, canWrite, currentUserId, podeEditar = fa
                 ))}
               </div>
             )}
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 in-data-[app=xgestao]:max-sm:flex-wrap">
               <FileUploader
                 kind="obra_foto"
                 accept="image/jpeg,image/png,image/webp"

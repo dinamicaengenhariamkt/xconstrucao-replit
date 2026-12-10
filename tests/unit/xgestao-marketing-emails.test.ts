@@ -96,8 +96,14 @@ test('XG52 token de descadastro: ida e volta, sem expor o id', () => {
 test('XG52 token de descadastro: alterado, de outro segredo ou malformado não vale', () => {
   const token = criarTokenDescadastro('conta-1', SEGREDO)!;
   const [v, dados] = token.split('.');
-  const ultimo = dados.at(-1) === 'A' ? 'B' : 'A';
-  assert.equal(lerTokenDescadastro(`${v}.${dados.slice(0, -1)}${ultimo}`, SEGREDO), null);
+  // Altera cada byte (IV, autenticação e conteúdo). Trocar o último caractere não serve:
+  // ele tem 2 bits sem uso, e 1 em 16 sorteios resultava nos mesmos bytes.
+  const bytes = Buffer.from(dados, 'base64url');
+  for (let i = 0; i < bytes.length; i += 1) {
+    const mexido = Buffer.from(bytes);
+    mexido[i] ^= 1;
+    assert.equal(lerTokenDescadastro(`${v}.${mexido.toString('base64url')}`, SEGREDO), null, `byte ${i}`);
+  }
   assert.equal(lerTokenDescadastro(token, 'outro-segredo'), null);
   for (const ruim of ['', 'v1.', 'v2.abc', 'abc', `${token}.x`, 'v1.' + 'A'.repeat(500), null, undefined]) {
     assert.equal(lerTokenDescadastro(ruim as string, SEGREDO), null, String(ruim));

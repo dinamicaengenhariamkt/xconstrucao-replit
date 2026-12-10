@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import type { AtividadeTipo } from '@shared/db/schema';
+import { emXgestao } from '@features/xgestao/sincronia/envio';
 
 export interface AtividadeFeedItem {
   id: string;
@@ -145,6 +146,10 @@ function tituloDaAtividade(
   padrao: string,
 ): string {
   if (tipo === 'medicao_aprovada' && isOwnWorkPayload(payload)) return 'Avanço registrado';
+  // No xgestão ninguém emite fatura: a pessoa lançou uma entrada ou uma saída.
+  if (tipo === 'lancamento_criado' && emXgestao()) {
+    return payload.tipo === 'entrada' ? 'Entrada lançada' : payload.tipo === 'saida' ? 'Saída lançada' : 'Lançamento no financeiro';
+  }
   return padrao;
 }
 
@@ -203,6 +208,7 @@ function describePayload(tipo: AtividadeTipo, payload: Record<string, unknown>, 
       const fmt = valor != null
         ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor)
         : null;
+      if (emXgestao()) return fmt ? `${fmt} no financeiro de "${obra}".` : `Novo lançamento em "${obra}".`;
       return fmt ? `Fatura de ${fmt} criada em "${obra}".` : `Nova fatura emitida em "${obra}".`;
     }
     case 'lancamento_quitado': {

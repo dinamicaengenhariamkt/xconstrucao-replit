@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { useAuthStore } from '@features/auth/store/auth-store';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 export type UploadKind = 'avatar' | 'portfolio_imagem' | 'portfolio_doc' | 'empreiteiro_documento' | 'obra_anexo' | 'obra_capa' | 'comprovante_pagamento' | 'candidatura_anexo' | 'obra_foto' | 'anuncio_criativo' | 'cliente_documento';
 
@@ -30,7 +31,7 @@ interface UploadOptions {
 }
 
 async function postJSON<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetchSeguro(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

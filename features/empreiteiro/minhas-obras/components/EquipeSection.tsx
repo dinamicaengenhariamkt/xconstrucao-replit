@@ -348,11 +348,11 @@ export function EquipeSection({ obra, readOnly = false }: EquipeSectionProps) {
   return (
     <>
       <div
-        className="bg-white dark:bg-card p-8 rounded-2xl border border-gray-100 dark:border-border shadow-sm"
+        className="bg-white dark:bg-card p-8 in-data-[app=xgestao]:max-sm:p-5 rounded-2xl border border-gray-100 dark:border-border shadow-sm"
         data-tour="equipe-obra"
       >
         {/* Header */}
-        <div className="flex justify-between items-start mb-6 gap-4">
+        <div className="flex justify-between items-start mb-6 gap-4 in-data-[app=xgestao]:max-sm:flex-wrap">
           <div>
             <h3 className="text-lg font-bold text-gray-900 dark:text-foreground">Equipe e Colaboradores</h3>
             <p className="text-sm text-gray-500 dark:text-muted-foreground">Membros envolvidos no projeto</p>

@@ -128,7 +128,7 @@ export default function CadastroPage() {
           xgestao: perfil === "xgestao",
           marketingOptIn: perfil === "xgestao" && values.marketingOptIn === true,
           acceptTerms: true,
-          antiBot: antiBot.getPayload(),
+          antiBot: perfil === "xgestao" ? await antiBot.prepararPayload() : antiBot.getPayload(),
         });
         toast({
           title: "Conta criada com sucesso!",
@@ -183,7 +183,7 @@ export default function CadastroPage() {
       <GlassNav showAccessButton={false} />
       <SiteHeroPagina compacto migalhas={[{ nome: 'Criar conta' }]} />
 
-      <main className="relative z-10 -mt-2 flex flex-1 justify-center px-4 pb-16 sm:px-6 sm:pb-24">
+      <main data-app={perfil === "xgestao" ? "xgestao-entrada" : undefined} className="relative z-10 -mt-2 flex flex-1 justify-center px-4 pb-16 sm:px-6 sm:pb-24">
         <div className="w-full max-w-md">
         <Reveal y={12}>
           <div

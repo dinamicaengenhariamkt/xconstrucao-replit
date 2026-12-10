@@ -78,10 +78,9 @@ test.describe("Integração — G11 · Uploads & Assinaturas", () => {
       const res = await request.post("/api/uploads/presign", {
         data: { kind: "obra_anexo", mime: "application/pdf", size: 2048, filename: "planta-e2e.pdf" },
       });
-      expect(
-        [200, 503].includes(res.status()),
-        `presign válido deve dar 200 ou 503, recebeu ${res.status()}`,
-      ).toBeTruthy();
+      // Com o storage configurado (dev e CI), 503 é defeito e não pode passar.
+      const esperado = process.env.R2_BUCKET ? [200] : [200, 503];
+      expect(esperado, `presign válido, recebeu ${res.status()}`).toContain(res.status());
       expect(res.status(), "presign jamais deve vazar 500").not.toBe(500);
       if (res.status() === 200) {
         const body = (await res.json()) as { uploadUrl?: string; key?: string };
@@ -113,7 +112,7 @@ test.describe("Integração — G11 · Uploads & Assinaturas", () => {
       await loginAs(request, SEED_ADMIN_EMAIL); // login-as qualquer, criar via test-only
       const fileId = await criarArquivo(request, SEED_EMPREITEIRO_EMAIL, "obra_anexo");
       await logout(request);
-      test.skip(!fileId, "endpoint /api/test/file-setup indisponível — pular IDOR");
+      expect(fileId, "file-setup tem de existir no ambiente de teste: sem ele o IDOR passaria sem ser testado").toBeTruthy();
 
       // ...e o contratante (joão) tenta apagá-lo → 403.
       await loginAs(request, SEED_CONTRATANTE_EMAIL);
@@ -127,7 +126,7 @@ test.describe("Integração — G11 · Uploads & Assinaturas", () => {
       await loginAs(request, SEED_ADMIN_EMAIL);
       const fileId = await criarArquivo(request, SEED_CONTRATANTE_EMAIL, "obra_anexo");
       await logout(request);
-      test.skip(!fileId, "endpoint /api/test/file-setup indisponível — pular");
+      expect(fileId, "file-setup tem de existir no ambiente de teste: sem ele o IDOR passaria sem ser testado").toBeTruthy();
 
       await loginAs(request, SEED_CONTRATANTE_EMAIL);
       const res = await request.delete(`/api/uploads/${fileId}`);
@@ -160,7 +159,7 @@ test.describe("Integração — G11 · Uploads & Assinaturas", () => {
       await loginAs(request, SEED_ADMIN_EMAIL);
       const fileId = await criarArquivo(request, SEED_EMPREITEIRO_EMAIL, "empreiteiro_documento");
       await logout(request);
-      test.skip(!fileId, "endpoint /api/test/file-setup indisponível — pular");
+      expect(fileId, "file-setup tem de existir no ambiente de teste: sem ele o IDOR passaria sem ser testado").toBeTruthy();
 
       await loginAs(request, SEED_CONTRATANTE_EMAIL);
       const res = await request.get(`/api/uploads/sign?id=${fileId}`);

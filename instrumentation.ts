@@ -147,6 +147,13 @@ async function initializeNodeRuntime() {
     const { bootstrapXgestaoFornecedoresSchema } = await import("./server/bootstrap-xgestao-fornecedores");
     await runBootstrap("xgestao-fornecedores", bootstrapXgestaoFornecedoresSchema);
 
+    // 10/12/2026 — chaves de envio (criação repetida por queda de rede não duplica).
+    const { bootstrapXgestaoEnviosSchema } = await import("./server/bootstrap-xgestao-envios");
+    await runBootstrap("xgestao-envios", bootstrapXgestaoEnviosSchema);
+
+    const { bootstrapSessoesAnterioresSchema } = await import("./server/bootstrap-sessoes-anteriores");
+    await runBootstrap("sessoes-anteriores", bootstrapSessoesAnterioresSchema);
+
     // XG10 — aditivos de contrato. Depende de `obras` e `users`, ambos já criados acima.
     const { bootstrapObraAditivosSchema } = await import("./server/bootstrap-obra-aditivos");
     await runBootstrap("obra-aditivos", bootstrapObraAditivosSchema);

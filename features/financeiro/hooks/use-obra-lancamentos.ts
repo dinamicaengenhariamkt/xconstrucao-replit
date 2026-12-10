@@ -2,8 +2,12 @@
 import { invalidarCarteiraXgestao } from '@features/xgestao/lib/invalidar-carteira';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiRequest } from '@shared/lib/queryClient';
+import { apiRequest as requisitar } from '@shared/lib/queryClient';
 import type { LancamentoCategoria, LancamentoTipo } from '@features/financeiro/lancamentos';
+import { atualizarAoVoltar, erroLegivel } from '@features/xgestao/sincronia/envio';
+
+const apiRequest: typeof requisitar = (...args) =>
+  requisitar(...args).catch((erro: unknown) => { throw erroLegivel(erro); });
 
 /**
  * XG10 — lançamentos financeiros da obra (entrada e saída).
@@ -111,6 +115,7 @@ export function useObraLancamentos(obraId: string, enabled = true) {
     },
     enabled: enabled && Boolean(obraId),
     staleTime: 30_000,
+    refetchOnWindowFocus: atualizarAoVoltar,
   });
 }
 

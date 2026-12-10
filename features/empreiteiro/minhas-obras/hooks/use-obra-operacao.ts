@@ -8,9 +8,10 @@ import {
   normalizarChecklistResposta,
   type ChecklistPatchResponse,
 } from '../lib/checklist-projecao';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 async function jsonFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetchSeguro(url, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
   });
@@ -170,10 +171,12 @@ export function useToggleChecklistItem(obraId: string) {
   const detalheKey = ['empreiteiro', 'minhas-obras', obraId];
 
   return useMutation({
-    mutationFn: ({ checklistId, itemId }: { checklistId: string; itemId: string }) =>
+    mutationFn: ({ checklistId, itemId, concluida }: { checklistId: string; itemId: string; concluida: boolean }) =>
       jsonFetch<ChecklistPatchResponse>(`/api/obras/${obraId}/checklists/${checklistId}`, {
         method: 'PATCH',
-        body: JSON.stringify({ toggleItemId: itemId }),
+        // Estado desejado, não "inverta": dois colegas marcando o mesmo item, ou um
+        // reenvio por rede ruim, não desmarcam mais.
+        body: JSON.stringify({ marcarItem: { id: itemId, concluida } }),
       }),
 
     onMutate: async ({ checklistId, itemId }) => {

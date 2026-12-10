@@ -9,6 +9,7 @@ import {
   rotateRefreshToken
 } from "@features/auth/api/auth-service";
 import { createAuthCookies, setNoCacheHeaders } from "@features/auth/api/auth-utils";
+import { lembrarTokenAnterior, renovarComTokenAnterior } from "@features/auth/api/sessao-anterior";
 import { db } from "@shared/db/db";
 import { sessions } from "@shared/db/schema";
 
@@ -108,7 +109,12 @@ export async function POST(request: NextRequest) {
       .where(eq(sessions.sessionToken, oldHash))
       .returning({ id: sessions.id });
 
-    if (updated.length === 0) {
+    if (updated.length > 0) {
+      await lembrarTokenAnterior(updated[0].id, oldHash);
+    } else if (!(await renovarComTokenAnterior({
+      // A resposta da renovação anterior se perdeu na rede: ver sessao-anterior.ts.
+      hash: oldHash, novoHash: newHash, userId: user.id, expires: new Date(Date.now() + refreshMaxAgeMs),
+    }))) {
       const r = NextResponse.json(
         { error: "Sessão revogada. Faça login novamente." },
         { status: 401 }

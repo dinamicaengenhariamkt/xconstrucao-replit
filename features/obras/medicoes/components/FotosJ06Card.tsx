@@ -11,6 +11,22 @@ import { useToast } from '@shared/hooks/use-toast';
 import { Switch } from '@shared/components/ui/switch';
 import { useObraFotos, useCreateFoto, useDeleteFoto, useFotoVisibilidade } from '../hooks/use-obra-j06';
 import type { FotoJ06Data, J06DataSource } from './types';
+import { emXgestao } from '@features/xgestao/sincronia/envio';
+
+/** Arquivo corrompido ou com a extensão trocada virava um quadro quebrado na galeria. */
+async function abreComoImagem(arquivo: File): Promise<boolean> {
+  const url = URL.createObjectURL(arquivo);
+  try {
+    const imagem = new Image();
+    imagem.src = url;
+    await imagem.decode();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
 interface Props extends J06DataSource<FotoJ06Data> {
   obraId: string;
@@ -55,7 +71,11 @@ export function FotosJ06Card({ obraId, canWrite, currentUserId, currentUserRole,
     try {
       await createMut.mutateAsync({ fileId });
       toast({ title: 'Foto adicionada' });
-    } catch (e) { toast({ title: 'Erro', description: e instanceof Error ? e.message : '', variant: 'destructive' }); }
+    } catch (e) {
+      // Engolir o erro aqui fazia o uploader avisar "Arquivo enviado" por cima
+      // da falha: no xgestão ele recebe o erro e mostra o que aconteceu.
+      if (emXgestao()) throw e;
+      toast({ title: 'Erro', description: e instanceof Error ? e.message : '', variant: 'destructive' }); }
   };
 
   const handleDelete = async (id: string) => {
@@ -79,6 +99,15 @@ export function FotosJ06Card({ obraId, canWrite, currentUserId, currentUserRole,
               obraId={obraId}
               label="Enviar foto"
               testId="upload-foto-obra"
+              prepararArquivo={async (arquivo) => {
+                if (!emXgestao() || await abreComoImagem(arquivo)) return arquivo;
+                toast({
+                  title: 'Foto não enviada',
+                  description: 'Este arquivo não abriu como imagem. Escolha outra foto ou tire de novo.',
+                  variant: 'destructive',
+                });
+                return null;
+              }}
               onUploaded={(r) => handleUpload(r.id)}
             />
           )}

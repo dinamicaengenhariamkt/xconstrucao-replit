@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuthStore } from '@features/auth/store/auth-store';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 /**
  * Faz uma requisição autenticada e tenta recuperar uma sessão cujo access
@@ -14,6 +15,10 @@ export class SessionExpiredError extends Error {
   }
 }
 
+/** No xgestão, criação leva chave de envio e queda de rede vira frase clara. Fora dele é o `fetch` puro. */
+const enviar = (input: RequestInfo | URL, init: RequestInit) =>
+  typeof input === 'string' ? fetchSeguro(input, init) : fetch(input, init);
+
 export async function fetchWithSessionRefresh(
   input: RequestInfo | URL,
   init: RequestInit = {},
@@ -23,13 +28,13 @@ export async function fetchWithSessionRefresh(
     credentials: 'include',
   };
 
-  const response = await fetch(input, requestInit);
+  const response = await enviar(input, requestInit);
   if (response.status !== 401) return response;
 
   const refreshed = await useAuthStore.getState().refreshToken();
   if (!refreshed) throw new SessionExpiredError();
 
-  const retried = await fetch(input, requestInit);
+  const retried = await enviar(input, requestInit);
   if (retried.status === 401) throw new SessionExpiredError();
   return retried;
 }

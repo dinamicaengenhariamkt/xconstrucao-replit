@@ -11,6 +11,7 @@ import { ocultarContratoMembro } from "@features/obras/api/equipe-contrato-visib
 import { contratoFields, refineContrato } from "@features/obras/api/equipe-contrato-schema";
 import { validarContratoMembro } from "@features/obras/api/validar-contrato-membro";
 import { empresaPrestadorFields, resolverEmpresaPrestador } from "@features/xgestao/fornecedores/server/vinculo-equipe";
+import { comEnvioUnico } from "@features/xgestao/sincronia/server/envio-unico";
 
 const createSchema = z
   .object({
@@ -58,6 +59,10 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
 }
 
 export async function POST(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  return comEnvioUnico(request, () => criar(request, ctx));
+}
+
+async function criar(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const guard = await requireVerifiedUser(request);
   if (guard.error) return guard.error;
   const { id } = await ctx.params;

@@ -6,6 +6,8 @@ import { xgestaoFornecedores, type XgestaoFornecedor } from '@shared/db/schema';
 import { resolverEmpresaDoUsuario, type PapelEmpresa } from '@features/xgestao/equipe/server/access';
 import { erroEscritaEmpresa } from '@features/xgestao/server/plano-empresa';
 import type { FornecedorApi, FornecedorInput } from '../schema';
+import { ConflitoEdicaoError } from '@features/xgestao/sincronia/conflito';
+import { atualizarSemConflito } from '@features/xgestao/sincronia/server/atualizar';
 
 /**
  * Cadastro de fornecedores da empresa xgestão (ajustes 09/12/2026).
@@ -141,6 +143,7 @@ export async function atualizarFornecedor(
   empreiteiraId: string,
   id: string,
   patch: Partial<FornecedorInput>,
+  base: Record<string, unknown> | null = null,
 ): Promise<XgestaoFornecedor> {
   await exigirEscrita(empreiteiraId);
   const existente = await buscarFornecedorDaEmpresa(empreiteiraId, id);
@@ -150,12 +153,11 @@ export async function atualizarFornecedor(
     if (valor !== undefined) (dados as Record<string, unknown>)[campo] = valor;
   }
   try {
-    const [row] = await db
-      .update(xgestaoFornecedores)
-      .set(dados)
-      .where(and(eq(xgestaoFornecedores.id, id), eq(xgestaoFornecedores.empreiteiraId, empreiteiraId)))
-      .returning();
-    return row;
+    // A empresa já foi conferida acima, e `empreiteira_id` nunca muda.
+    const gravacao = await atualizarSemConflito({ tabela: xgestaoFornecedores, id, set: dados, base, enviado: patch });
+    if ('conflito' in gravacao) throw new ConflitoEdicaoError(gravacao.conflito);
+    if (!gravacao.linha) throw new FornecedorServiceError('Fornecedor não encontrado.', 404);
+    return gravacao.linha;
   } catch (erro) {
     if (ehDocumentoDuplicado(erro)) throw new FornecedorServiceError(MENSAGEM_DUPLICADO, 409);
     throw erro;

@@ -7,7 +7,7 @@ import { novoAssinanteHomologacao } from './helpers-xgestao-homologacao';
 const origem = process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : '';
 
 test('XG42 admin: login normal, telas xgestão, nomes novos e detalhe da obra', async ({ page, request }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   await novoAssinanteHomologacao(request, 'admin-obra');
   const criar = await request.post('/api/xgestao/obras', {
     data: { nome: 'E2E obra admin XG42', endereco: 'Rua da Auditoria, 42' },
@@ -38,7 +38,8 @@ test('XG42 admin: login normal, telas xgestão, nomes novos e detalhe da obra', 
       expect(new URL(page.url()).pathname).toBe(path);
       await expect(page.locator('body')).not.toContainText('Application error');
       if (path.endsWith('/financeiro')) {
-        await expect(page.locator('body')).toContainText('Basic Plus');
+        // Primeira abertura compila a tela e a API no servidor de teste.
+        await expect(page.locator('body')).toContainText('Basic Plus', { timeout: 60_000 });
         await expect(page.locator('body')).toContainText('Premium');
       }
       if (path.endsWith(id)) await expect(page.locator('body')).toContainText('E2E obra admin XG42');

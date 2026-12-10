@@ -56,6 +56,7 @@ import {
   type ChecklistModalType as ModalType,
   type ChecklistModalState as ModalState,
 } from './checklists/checklists-helpers';
+import { useEdicaoSegura } from '@features/xgestao/sincronia/use-edicao-segura';
 
 // ─── ChecklistCard ────────────────────────────────────────────────────────────
 
@@ -65,7 +66,7 @@ interface ChecklistCardProps {
   obraFinalizada: boolean;
   /** Itens com PATCH em voo — feedback visual do toggle otimista. */
   itensEmVoo: ReadonlySet<string>;
-  onToggleItem: (checklistId: string, itemId: string) => void;
+  onToggleItem: (checklistId: string, itemId: string, concluida: boolean) => void;
   onFinalizar: (c: MinhaObraChecklist) => void;
   onAssinar: (c: MinhaObraChecklist) => void;
   onVerRegistro: (c: MinhaObraChecklist) => void;
@@ -139,7 +140,7 @@ function ChecklistCard({
   };
 
   return (
-    <div className={cn('p-5 rounded-xl border group relative', config.bgWrapper, config.borderColor)}>
+    <div className={cn('p-5 in-data-[app=xgestao]:max-sm:p-4 rounded-xl border group relative', config.bgWrapper, config.borderColor)}>
       {/* Aviso inline: itens pendentes ao tentar assinar */}
       {avisoAssinar && (
         <div className="absolute top-3 left-3 right-3 z-10 bg-amber-100 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700 rounded-lg px-3 py-2 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400 font-medium shadow-sm">
@@ -150,7 +151,7 @@ function ChecklistCard({
 
       {/* Header do card */}
       <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 in-data-[app=xgestao]:max-sm:min-w-0">
           <div className={cn('p-2 rounded-lg flex-shrink-0', config.iconBg)}>
             {(() => { const TipoIcon = TIPO_ICON[checklist.tipo]; return <TipoIcon className="" />; })()}
           </div>
@@ -279,7 +280,7 @@ function ChecklistCard({
               type="checkbox"
               checked={item.concluida}
               disabled={isReadOnly}
-              onChange={() => !isReadOnly && onToggleItem(checklist.id, item.id)}
+              onChange={() => !isReadOnly && onToggleItem(checklist.id, item.id, !item.concluida)}
               className={cn('w-4 h-4 rounded flex-shrink-0', config.checkboxAccent)}
               data-testid={`checklist-check-${item.id}`}
             />
@@ -298,7 +299,7 @@ function ChecklistCard({
       </div>
 
       {/* Footer */}
-      <div className={cn('flex items-center justify-between pt-4 border-t', config.footerBorder)}>
+      <div className={cn('flex items-center justify-between pt-4 border-t in-data-[app=xgestao]:max-sm:flex-wrap in-data-[app=xgestao]:max-sm:gap-2', config.footerBorder)}>
         {isCompleto && checklist.assinadoPor ? (
           <span className="text-xs text-success font-medium flex items-center gap-1">
             <IconDraw className="text-sm" />
@@ -370,6 +371,9 @@ export function ChecklistsSection({ obra, readOnly = false }: ChecklistsSectionP
 
   const createMut = useCreateChecklist(obra.id);
   const updateMut = useUpdateChecklist(obra.id);
+  const edicao = useEdicaoSegura<Record<string, unknown>>();
+  /** Checklist que a comparação de edição está acompanhando (muda a cada abertura). */
+  const edicaoDe = useRef<MinhaObraChecklist | null>(null);
   const deleteMut = useDeleteChecklist(obra.id);
   const toggleMut = useToggleChecklistItem(obra.id);
 
@@ -377,26 +381,28 @@ export function ChecklistsSection({ obra, readOnly = false }: ChecklistsSectionP
 
   const openModal = (type: ModalType, checklist?: MinhaObraChecklist) =>
     setModalState({ type, checklist: checklist ?? null });
-  const closeModal = () => setModalState({ type: null, checklist: null });
+  const closeModal = () => {
+    edicaoDe.current = null;
+    setModalState({ type: null, checklist: null });
+  };
 
   // ── Toggle de item ─────────────────────────────────────────────────────────
   /*
-   * O tique aparece na hora (mutação otimista em `useToggleChecklistItem`), mas
-   * o servidor faz FLIP: `alternarMarcacao` inverte o estado atual em vez de
-   * aceitar o valor desejado, então dois PATCHes do mesmo item se cancelam e o
-   * tique volta sozinho. Por isso serializamos POR ITEM — enquanto um toggle
+   * O tique aparece na hora (mutação otimista em `useToggleChecklistItem`) e o
+   * servidor recebe o estado desejado. Serializamos POR ITEM para marcar e
+   * desmarcar em sequência chegarem na ordem em que foram tocados — enquanto um toggle
    * daquele item está em voo, o clique seguinte nele é ignorado. Os demais
    * itens seguem livres, e nada fica `disabled`.
    */
   const emVooRef = useRef<Set<string>>(new Set());
   const [itensEmVoo, setItensEmVoo] = useState<ReadonlySet<string>>(new Set());
 
-  const handleToggleItem = useCallback((checklistId: string, itemId: string) => {
+  const handleToggleItem = useCallback((checklistId: string, itemId: string, concluida: boolean) => {
     if (emVooRef.current.has(itemId)) return;
     emVooRef.current.add(itemId);
     setItensEmVoo(new Set(emVooRef.current));
     toggleMut.mutate(
-      { checklistId, itemId },
+      { checklistId, itemId, concluida },
       {
         onSettled: () => {
           emVooRef.current.delete(itemId);
@@ -481,20 +487,31 @@ export function ChecklistsSection({ obra, readOnly = false }: ChecklistsSectionP
 
   const handleSalvarChecklist = (checklist: MinhaObraChecklist) => {
     const existing = checklists.find((c) => c.id === checklist.id);
+    // Obra própria: devolve a promessa, e o formulário só fecha se salvou.
+    const enviarEdicao = obra.isObraPropria ? updateMut.mutateAsync : updateMut.mutate;
+    const enviarNovo = obra.isObraPropria ? createMut.mutateAsync : createMut.mutate;
     if (existing) {
-      updateMut.mutate({
-        id: checklist.id,
-        patch: {
-          nome: checklist.nome,
-          descricao: checklist.descricao,
-          tipo: checklist.tipo,
-          recorrencia: checklist.recorrencia ?? 'nenhuma',
-          recorrenciaDiaSemana: checklist.recorrenciaDiaSemana ?? null,
-          itens: checklist.itens.map((i) => ({ titulo: i.titulo, concluida: i.concluida })),
-        },
+      const corpo = (c: MinhaObraChecklist) => ({
+        nome: c.nome,
+        descricao: c.descricao,
+        tipo: c.tipo,
+        recorrencia: c.recorrencia ?? 'nenhuma',
+        recorrenciaDiaSemana: c.recorrenciaDiaSemana ?? null,
+        itens: c.itens.map((i) => ({ titulo: i.titulo, concluida: i.concluida })),
+      });
+      if (!obra.isObraPropria) return enviarEdicao({ id: checklist.id, patch: corpo(checklist) });
+      if (edicaoDe.current !== modalState.checklist) {
+        edicaoDe.current = modalState.checklist;
+        edicao.abrir(corpo(modalState.checklist ?? existing));
+      }
+      const patch = edicao.montar(corpo(checklist));
+      if (!patch) return undefined;
+      return updateMut.mutateAsync({ id: checklist.id, patch }).catch((erro: unknown) => {
+        edicao.falhou(erro);
+        throw erro;
       });
     } else {
-      createMut.mutate({
+      return enviarNovo({
         nome: checklist.nome,
         descricao: checklist.descricao,
         tipo: checklist.tipo,
@@ -539,11 +556,11 @@ export function ChecklistsSection({ obra, readOnly = false }: ChecklistsSectionP
   return (
     <>
       <div
-        className="bg-white dark:bg-card p-8 rounded-2xl border border-gray-100 dark:border-border shadow-sm"
+        className="bg-white dark:bg-card p-8 in-data-[app=xgestao]:max-sm:p-4 rounded-2xl border border-gray-100 dark:border-border shadow-sm"
         data-tour="aba-checklists"
       >
         {/* Header */}
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex justify-between items-center mb-6 in-data-[app=xgestao]:max-sm:flex-wrap in-data-[app=xgestao]:max-sm:gap-3">
           <div>
             <h3 className="text-lg font-bold text-gray-900 dark:text-foreground">Checklists</h3>
             <p className="text-sm text-gray-500 dark:text-muted-foreground">Segurança, conformidade e controle de qualidade</p>

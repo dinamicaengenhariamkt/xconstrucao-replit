@@ -43,13 +43,8 @@ const PATCH_POR_ABA: Record<Aba, Record<string, unknown> | null> = {
   ocorrencias: { titulo: 'Alterado por IDOR' },
 };
 
-/**
- * Bug conhecido (ver `test.fixme` no fim): DELETE de item de outra obra responde
- * 200 `{ ok: true }` em vez de 404. O banco não muda (o DELETE filtra por obra),
- * mas a resposta mente e a auditoria grava uma exclusão que não houve. Nestas
- * abas o teste principal confere só o banco intacto; o fixme cobra o 404.
- */
-const DELETE_SEM_404 = new Set<Aba>(['etapas', 'checklists', 'equipe']);
+/** Já responderam 200 sem apagar nada; hoje 404. O último teste guarda a correção. */
+const ABAS_CORRIGIDAS: Aba[] = ['etapas', 'checklists', 'equipe'];
 
 async function novaObra(request: APIRequestContext, nome: string): Promise<string> {
   const r = await request.post('/api/xgestao/obras', { data: { nome, endereco: 'Rua do IDOR, 4' } });
@@ -110,7 +105,7 @@ async function tentarIdor(request: APIRequestContext, minhaObra: string, itensB:
       expect(r.status(), `${rotulo} PATCH ${aba}: ${await r.text()}`).toBe(404);
     }
     const d = await request.delete(url);
-    if (!DELETE_SEM_404.has(aba)) expect(d.status(), `${rotulo} DELETE ${aba}: ${await d.text()}`).toBe(404);
+    expect(d.status(), `${rotulo} DELETE ${aba}: ${await d.text()}`).toBe(404);
     if (aba === 'ocorrencias') {
       for (const acao of ['resolver', 'reabrir']) {
         const r = await request.post(`${url}/${acao}`, { data: {} });
@@ -181,7 +176,7 @@ test.describe('TST-04 — IDOR entre obras nos subitens', () => {
       criadas.push(obraA);
       const obraB = await novaObra(request, 'E2E IDOR etapa B');
       criadas.push(obraB);
-      for (const aba of DELETE_SEM_404) {
+      for (const aba of ABAS_CORRIGIDAS) {
         const base = `/api/obras/${obraB}`;
         const corpo: Record<string, Record<string, unknown>> = {
           etapas: { nome: 'Etapa B', dataInicio: '2026-11-03T12:00:00.000Z', prazo: '2026-12-03T12:00:00.000Z' },

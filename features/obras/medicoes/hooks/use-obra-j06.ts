@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { atualizarAoVoltar, fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 /* ====================== TYPES ====================== */
 export type EtapaStatus = 'pendente' | 'em_andamento' | 'bloqueado' | 'concluido';
@@ -96,7 +97,7 @@ async function getJSON<T>(url: string): Promise<T> {
 }
 
 async function sendJSON<T>(method: 'POST' | 'PATCH' | 'DELETE', url: string, body?: unknown): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetchSeguro(url, {
     method,
     headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -121,6 +122,7 @@ export function useObraEtapas(obraId: string, enabled = true) {
     queryFn: () => getJSON<{ rows: ObraEtapaApi[] }>(`/api/obras/${obraId}/etapas`).then((d) => d.rows),
     enabled: enabled && Boolean(obraId),
     staleTime: 30_000,
+    refetchOnWindowFocus: atualizarAoVoltar,
   });
 }
 
@@ -172,6 +174,7 @@ export function useObraDiario(obraId: string, enabled = true) {
     queryFn: () => getJSON<{ rows: ObraDiarioApi[] }>(`/api/obras/${obraId}/diario`).then((d) => d.rows),
     enabled: enabled && Boolean(obraId),
     staleTime: 30_000,
+    refetchOnWindowFocus: atualizarAoVoltar,
   });
 }
 
@@ -208,6 +211,7 @@ export function useObraOcorrencias(obraId: string, enabled = true) {
     queryFn: () => getJSON<{ rows: ObraOcorrenciaApi[] }>(`/api/obras/${obraId}/ocorrencias`).then((d) => d.rows),
     enabled: enabled && Boolean(obraId),
     staleTime: 30_000,
+    refetchOnWindowFocus: atualizarAoVoltar,
   });
 }
 
@@ -280,6 +284,7 @@ export function useObraFotos(obraId: string, enabled = true) {
     queryFn: () => getJSON<{ rows: ObraFotoApi[] }>(`/api/obras/${obraId}/fotos`).then((d) => d.rows),
     enabled: enabled && Boolean(obraId),
     staleTime: 30_000,
+    refetchOnWindowFocus: atualizarAoVoltar,
   });
 }
 

@@ -10,6 +10,7 @@ import {
   empreiteiroPodeOperar,
   mensagemPerfilIncompleto,
 } from "@shared/lib/perfil-operacional";
+import { comEnvioUnico } from "@features/xgestao/sincronia/server/envio-unico";
 
 /**
  * POST /api/xgestao/obras
@@ -18,6 +19,10 @@ import {
  * no marketplace: ownership e visibilidade são definidos pelo servidor.
  */
 export async function POST(request: NextRequest) {
+  return comEnvioUnico(request, () => criar(request));
+}
+
+async function criar(request: NextRequest) {
   const guard = await requireVerifiedUser(request);
   if (guard.error) return guard.error;
 

@@ -13,6 +13,8 @@ import { contratoFields } from "@features/obras/api/equipe-contrato-schema";
 import { validarContratoMembro } from "@features/obras/api/validar-contrato-membro";
 import { empresaPrestadorFields, resolverEmpresaPrestador } from "@features/xgestao/fornecedores/server/vinculo-equipe";
 import { descartarArquivos, ehObraXgestao } from "@features/xgestao/server/arquivos-obra";
+import { corpoConflito, separarBase } from "@features/xgestao/sincronia/conflito";
+import { atualizarSemConflito } from "@features/xgestao/sincronia/server/atualizar";
 
 // Sem `superRefine` aqui de propósito: num PATCH parcial ele só enxergaria o
 // que veio no corpo. Se o membro já tem arquivo e chega um patch com só o link,
@@ -59,7 +61,8 @@ export async function PATCH(
     setNoCacheHeaders(r);
     return r;
   }
-  const parsed = patchSchema.safeParse(await request.json().catch(() => ({})));
+  const { dados: corpo, base } = separarBase(await request.json().catch(() => ({})));
+  const parsed = patchSchema.safeParse(corpo);
   if (!parsed.success) {
     const r = NextResponse.json(
       { message: "Dados inválidos", errors: parsed.error.flatten() },
@@ -141,11 +144,15 @@ export async function PATCH(
   if (data.valorContrato !== undefined) {
     updateData.valorContrato = data.valorContrato == null ? null : String(data.valorContrato);
   }
-  const [updated] = await db
-    .update(obraEquipe)
-    .set(updateData)
-    .where(eq(obraEquipe.id, membroId))
-    .returning();
+  const gravacao = await atualizarSemConflito({ tabela: obraEquipe, id: membroId, set: updateData, base, enviado: data });
+  if ("conflito" in gravacao || !gravacao.linha) {
+    const r = "conflito" in gravacao
+      ? NextResponse.json(corpoConflito(gravacao.conflito), { status: 409 })
+      : NextResponse.json({ message: "Membro não encontrado" }, { status: 404 });
+    setNoCacheHeaders(r);
+    return r;
+  }
+  const updated = gravacao.linha;
   // EMP-12 — contrato trocado ou removido numa obra do xgestão: o arquivo
   // antigo sai do banco e do R2 (antes ficava órfão, ocupando a quota).
   if (

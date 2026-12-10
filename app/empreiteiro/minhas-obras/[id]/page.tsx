@@ -516,7 +516,7 @@ function LinkPublicoBloco({
       {onGerenciar && <button
         type="button"
         onClick={onGerenciar}
-        className="mt-3 cursor-pointer text-xs font-semibold text-primary underline underline-offset-2 hover:opacity-80"
+        className="mt-3 cursor-pointer text-xs font-semibold text-primary underline underline-offset-2 hover:opacity-80 in-data-[app=xgestao]:pointer-coarse:py-2.5"
         data-testid="detalhes-link-gerenciar"
       >
         {shares.length > 0 ? 'Gerenciar links públicos' : 'Gerar link público'}
@@ -578,7 +578,7 @@ function DetalhesObraCard({
           {onEditar && <button
             type="button"
             onClick={onEditar}
-            className="cursor-pointer text-xs font-semibold text-primary underline underline-offset-2 hover:opacity-80"
+            className="cursor-pointer text-xs font-semibold text-primary underline underline-offset-2 hover:opacity-80 in-data-[app=xgestao]:pointer-coarse:py-2.5"
             data-testid="detalhes-editar-informacoes"
           >
             Editar informações
@@ -636,7 +636,7 @@ function DetalhesObraCard({
         <button
           type="button"
           onClick={onExcluir}
-          className="cursor-pointer text-xs font-semibold text-red-600 underline underline-offset-2 transition-opacity hover:opacity-80 dark:text-red-400"
+          className="cursor-pointer text-xs font-semibold text-red-600 underline underline-offset-2 transition-opacity hover:opacity-80 in-data-[app=xgestao]:pointer-coarse:py-2.5 dark:text-red-400"
           data-testid="detalhes-excluir-obra"
         >
           Excluir obra

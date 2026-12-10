@@ -10,6 +10,7 @@ import { Textarea } from '@shared/components/ui/textarea';
 import { cnpjValido, formatarDocumento, normalizarDocumento, somenteDigitos } from '../documento';
 import { consultarCnpj, useSalvarFornecedor, type FornecedorPayload } from '../hooks';
 import type { FornecedorApi } from '../schema';
+import { useEdicaoSegura } from '@features/xgestao/sincronia/use-edicao-segura';
 
 type Form = Required<{ [K in keyof FornecedorPayload]: string }>;
 
@@ -55,13 +56,15 @@ export function FornecedorFormDialog({
   const [aviso, setAviso] = useState('');
   const [buscando, setBuscando] = useState(false);
   const salvar = useSalvarFornecedor();
+  const edicao = useEdicaoSegura<FornecedorPayload>();
 
   useEffect(() => {
     if (!open) return;
     setForm(fornecedor ? doFornecedor(fornecedor) : VAZIO);
+    if (fornecedor) edicao.abrir(fornecedor);
     setErro('');
     setAviso('');
-  }, [open, fornecedor]);
+  }, [open, fornecedor, edicao]);
 
   const campo = (k: keyof Form) => ({
     value: form[k],
@@ -120,10 +123,11 @@ export function FornecedorFormDialog({
       observacao: form.observacao.trim() || null,
     };
     try {
-      const salvo = await salvar.mutateAsync({ id: fornecedor?.id, dados });
-      onSalvo?.(salvo);
+      const enviar = fornecedor ? edicao.montar(dados) : dados;
+      if (enviar) onSalvo?.(await salvar.mutateAsync({ id: fornecedor?.id, dados: enviar }));
       onOpenChange(false);
     } catch (falha) {
+      edicao.falhou(falha);
       setErro(falha instanceof Error ? falha.message : 'Não foi possível salvar o fornecedor.');
     }
   }

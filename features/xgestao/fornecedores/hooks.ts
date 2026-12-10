@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FornecedorApi } from './schema';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 /** Cadastro de fornecedores da empresa (ajustes 09/12/2026). */
 export const CHAVE_FORNECEDORES = ['xgestao', 'fornecedores'] as const;
@@ -34,7 +35,7 @@ export type FornecedorPayload = {
 };
 
 async function requisicao<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetchSeguro(url, {
     credentials: 'include',
     ...init,
     headers: init?.body ? { 'Content-Type': 'application/json', ...init.headers } : init?.headers,
@@ -63,7 +64,7 @@ export function useFornecedores(enabled = true) {
 export function useSalvarFornecedor() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, dados }: { id?: string; dados: FornecedorPayload }) =>
+    mutationFn: ({ id, dados }: { id?: string; dados: Partial<FornecedorPayload> }) =>
       requisicao<{ row: FornecedorApi }>(
         id ? `/api/xgestao/fornecedores/${encodeURIComponent(id)}` : '/api/xgestao/fornecedores',
         { method: id ? 'PATCH' : 'POST', body: JSON.stringify(dados) },

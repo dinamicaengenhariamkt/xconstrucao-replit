@@ -41,6 +41,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // PWA — o navegador confere a cada visita se o service worker mudou.
+        source: "/sw-xgestao.js",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+      },
+      {
         source: "/acesso-plataforma",
         headers: [
           {

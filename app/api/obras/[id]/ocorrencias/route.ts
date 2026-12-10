@@ -10,6 +10,7 @@ import { registrarAtividade } from "@features/atividades/api/registrar";
 import { ehObraXgestao, erroVinculoArquivoXgestao, urlDeArquivo } from "@features/xgestao/server/arquivos-obra";
 import { ocorrenciaDescricao, ocorrenciaGravidade, ocorrenciaTitulo, podeGerenciarOcorrencia } from "@features/obras/api/ocorrencia-schemas";
 import { papelGestaoOcorrencias } from "@features/obras/api/ocorrencia-acesso";
+import { comEnvioUnico } from "@features/xgestao/sincronia/server/envio-unico";
 
 const createSchema = z.object({
   titulo: ocorrenciaTitulo,
@@ -100,6 +101,10 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
 }
 
 export async function POST(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  return comEnvioUnico(request, () => criar(request, ctx));
+}
+
+async function criar(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const guard = await requireVerifiedUser(request);
   if (guard.error) return guard.error;
   const { id } = await ctx.params;

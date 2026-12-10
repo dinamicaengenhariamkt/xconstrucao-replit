@@ -138,7 +138,7 @@ function ValoresDoContrato({
       label: 'Aditivos',
       valor: financeiro.aditivos,
       accent: 'border-purple-500',
-      nota: financeiro.aditivos > 0 ? `+${percentualAditivo}% do original` : null,
+      nota: financeiro.aditivos > 0 && financeiro.valorContratado > 0 ? `+${percentualAditivo}% do original` : null,
     },
     { label: 'Valor total', valor: financeiro.valorTotal, accent: 'border-primary' },
     {
@@ -152,7 +152,7 @@ function ValoresDoContrato({
   return (
     <Card data-testid="valores-do-contrato">
       <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-3 in-data-[app=xgestao]:max-sm:flex-wrap">
           <div>
             <CardTitle className="text-base">Valores do contrato</CardTitle>
             <CardDescription>

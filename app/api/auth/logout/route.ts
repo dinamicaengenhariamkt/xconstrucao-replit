@@ -4,6 +4,7 @@ import { createHash } from "crypto";
 import { eq } from "drizzle-orm";
 import { clearAuthCookies, setNoCacheHeaders } from "@features/auth/api/auth-utils";
 import { getAccessTokenFromCookieHeader, verifyAccessToken } from "@features/auth/api/auth-service";
+import { encerrarSessaoPorTokenAnterior } from "@features/auth/api/sessao-anterior";
 import { db } from "@shared/db/db";
 import { sessions } from "@shared/db/schema";
 import { buildLogoutRedirect, type LogoutPersona } from "@features/auth/utils/logout-redirect";
@@ -39,6 +40,7 @@ export async function POST(request: NextRequest) {
       if (refreshToken) {
         const sessionToken = createHash("sha256").update(refreshToken).digest("hex");
         await db.delete(sessions).where(eq(sessions.sessionToken, sessionToken));
+        await encerrarSessaoPorTokenAnterior(sessionToken);
       }
     } catch (err) {
       void logError("warn", "Falha ao remover sessão no logout", { stack: (err as Error)?.stack, route: "/api/auth/logout" });

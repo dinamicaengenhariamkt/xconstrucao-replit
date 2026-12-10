@@ -44,6 +44,8 @@ import {
   type OcorrenciaGravidade,
 } from '../hooks/use-obra-j06';
 import type { J06DataSource, OcorrenciaJ06Data } from './types';
+import { useEdicaoSegura } from '@features/xgestao/sincronia/use-edicao-segura';
+import { emXgestao } from '@features/xgestao/sincronia/envio';
 
 interface Props extends J06DataSource<OcorrenciaJ06Data> {
   obraId: string;
@@ -70,6 +72,14 @@ function erroToast(toast: ReturnType<typeof useToast>['toast'], e: unknown) {
   toast({ title: 'Erro', description: e instanceof Error ? e.message : '', variant: 'destructive' });
 }
 
+type OcorrenciaEditavel = {
+  titulo: string;
+  descricao: string;
+  gravidade: OcorrenciaGravidade;
+  fotoFileId?: string | null;
+  observacaoResolucao?: string | null;
+};
+
 export function OcorrenciasJ06Card({ obraId, canWrite, edicaoCompleta = false, data, isLoading: isLoadingProp }: Props) {
   const injected = data !== undefined;
   const query = useObraOcorrencias(obraId, !injected);
@@ -78,6 +88,7 @@ export function OcorrenciasJ06Card({ obraId, canWrite, edicaoCompleta = false, d
   const createMut = useCreateOcorrencia(obraId);
   const resolverMut = useResolverOcorrencia(obraId);
   const updateMut = useUpdateOcorrencia(obraId);
+  const edicao = useEdicaoSegura<OcorrenciaEditavel>();
   const deleteMut = useDeleteOcorrencia(obraId);
   const reabrirMut = useReabrirOcorrencia(obraId);
   const { toast } = useToast();
@@ -128,24 +139,28 @@ export function OcorrenciasJ06Card({ obraId, canWrite, edicaoCompleta = false, d
     setEditando(o);
     setEdTitulo(o.titulo); setEdDesc(o.descricao); setEdGrav(o.gravidade);
     setEdFoto({ tipo: 'manter' }); setEdObs(o.observacaoResolucao ?? '');
+    edicao.abrir({ titulo: o.titulo, descricao: o.descricao, gravidade: o.gravidade, observacaoResolucao: o.observacaoResolucao ?? null });
   };
 
   const salvarEdicao = async () => {
     if (!editando) return;
     if (edTitulo.trim().length < 3 || edDesc.trim().length < 3) return;
     try {
-      await updateMut.mutateAsync({
-        id: editando.id,
+      // A foto vai fora da comparação: a tela não conhece o id da foto atual.
+      const foto = edFoto.tipo === 'remover' ? { fotoFileId: null } : edFoto.tipo === 'nova' ? { fotoFileId: edFoto.id } : {};
+      const corpo: OcorrenciaEditavel = {
         titulo: edTitulo.trim(),
         descricao: edDesc.trim(),
         gravidade: edGrav,
-        ...(edFoto.tipo === 'remover' ? { fotoFileId: null } : edFoto.tipo === 'nova' ? { fotoFileId: edFoto.id } : {}),
         ...(editando.status === 'resolvida' ? { observacaoResolucao: edObs.trim() || null } : {}),
-      });
+      };
+      const alteracoes = { ...(emXgestao() ? edicao.montar(corpo) : corpo), ...foto };
+      if (Object.keys(alteracoes).length > 0) await updateMut.mutateAsync({ id: editando.id, ...alteracoes });
       setEditando(null);
       toast({ title: 'Ocorrência atualizada' });
     } catch (e) {
       // Mantém o formulário aberto: a falha não pode apagar a correção digitada.
+      edicao.falhou(e);
       erroToast(toast, e);
     }
   };
@@ -166,7 +181,7 @@ export function OcorrenciasJ06Card({ obraId, canWrite, edicaoCompleta = false, d
   return (
     <Card className="rounded-xl border shadow-sm" data-testid="card-ocorrencias-j06">
       <CardContent className="p-6 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between in-data-[app=xgestao]:max-sm:flex-wrap in-data-[app=xgestao]:max-sm:gap-3">
           {/* XG15 — "ocorrência" é jargão; o KPI do topo da tela já diz
               "Problemas Abertos" para o mesmo dado. O subtítulo aproxima as duas
               palavras sem renomear a aba, que é contrato com o link público. */}
@@ -253,8 +268,8 @@ export function OcorrenciasJ06Card({ obraId, canWrite, edicaoCompleta = false, d
               const gerenciar = canWrite && edicaoCompleta && o.podeGerenciar === true;
               return (
               <li key={o.id} className="border rounded-lg p-3 space-y-1" data-testid={`ocorrencia-${o.id}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+                <div className="flex items-start justify-between gap-2 in-data-[app=xgestao]:max-sm:flex-wrap in-data-[app=xgestao]:max-sm:justify-end">
+                  <div className="min-w-0 in-data-[app=xgestao]:max-sm:w-full">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-semibold">{o.titulo}</p>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${GRAVIDADE_BADGE[o.gravidade]}`}>{GRAVIDADE_LABEL[o.gravidade]}</span>

@@ -248,7 +248,11 @@ export function useCancelarAssinatura(persona?: PlanoPersona) {
           ...(persona === 'xgestao' && motivo ? { motivo: motivo.motivo ?? null, motivoTexto: motivo.motivoTexto ?? null } : {}),
         }),
       });
-      if (!res.ok) throw new Error('Erro ao cancelar assinatura');
+      if (!res.ok) {
+        // xgestão: a tela mostra o motivo que o servidor explicou (ex.: troca em andamento).
+        const corpo = persona === 'xgestao' ? ((await res.json().catch(() => null)) as { message?: string } | null) : null;
+        throw new Error(corpo?.message ?? 'Erro ao cancelar assinatura', { cause: corpo?.message ? 'servidor' : undefined });
+      }
       return res.json();
     },
     onSuccess: () => {

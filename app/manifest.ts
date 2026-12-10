@@ -6,9 +6,9 @@ import { XGESTAO_HOME } from '@features/xgestao/routes';
  * não está logado passa pelo login antes). O escopo é o site todo para login,
  * cadastro, termos e recuperar senha continuarem dentro do app.
  *
- * Sem service worker de propósito: o Chrome já instala sem ele, e cache de
- * página é o que poderia deixar alguém preso numa versão antiga depois de um
- * publish.
+ * O service worker (`public/sw-xgestao.js`, 10/12) só mostra a tela "Sem
+ * internet". Continua sem cache de página de propósito: é o que poderia deixar
+ * alguém preso numa versão antiga depois de um publish.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

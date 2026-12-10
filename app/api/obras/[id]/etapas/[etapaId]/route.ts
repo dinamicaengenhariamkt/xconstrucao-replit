@@ -12,6 +12,7 @@ import {
   propostaEtapaFields,
   validarServicoTerceirizado,
 } from "@features/xgestao/fornecedores/server/proposta-etapa";
+import { camposEmConflito, corpoConflito, separarBase } from "@features/xgestao/sincronia/conflito";
 
 const patchSchema = z.object({
   nome: z.string().trim().min(2).max(160).optional(),
@@ -48,7 +49,7 @@ export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: s
     setNoCacheHeaders(r);
     return r;
   }
-  const body = await request.json().catch(() => ({}));
+  const { dados: body, base } = separarBase(await request.json().catch(() => ({})));
   const parsed = patchSchema.safeParse(body);
   if (!parsed.success) {
     const r = NextResponse.json({ message: "Dados inválidos", errors: parsed.error.flatten() }, { status: 400 });
@@ -130,8 +131,13 @@ export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: s
   ) {
     updateData.status = data.progresso > 0 ? "em_andamento" : "pendente";
   }
-  const [updated] = await db.transaction(async (tx) => {
+  const gravacao = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM obras WHERE id = ${id} FOR UPDATE`);
+    if (base) {
+      const [atual] = await tx.select().from(obraEtapas).where(and(eq(obraEtapas.id, etapaId), eq(obraEtapas.obraId, id)));
+      const campos = atual ? camposEmConflito(atual, base, data) : [];
+      if (campos.length > 0) return { campos };
+    }
     const rows = await tx.update(obraEtapas).set(updateData)
       .where(and(eq(obraEtapas.id, etapaId), eq(obraEtapas.obraId, id))).returning();
     if (data.nome !== undefined) {
@@ -139,8 +145,20 @@ export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: s
         .set({ etapa: data.nome, updatedAt: new Date() })
         .where(and(eq(obraTarefas.etapaId, etapaId), eq(obraTarefas.obraId, id)));
     }
-    return rows;
+    return { linha: rows[0] };
   });
+  if ("campos" in gravacao) {
+    const r = NextResponse.json(corpoConflito(gravacao.campos!), { status: 409 });
+    setNoCacheHeaders(r);
+    return r;
+  }
+  const updated = gravacao.linha;
+  if (!updated) {
+    // Excluída por outra pessoa entre a leitura e a gravação.
+    const r = NextResponse.json({ message: "Etapa não encontrada" }, { status: 404 });
+    setNoCacheHeaders(r);
+    return r;
+  }
   // Proposta trocada ou removida: o arquivo antigo sai do banco e do R2, como
   // o contrato da equipe (EMP-12).
   if (servico.arquivoSubstituido) {

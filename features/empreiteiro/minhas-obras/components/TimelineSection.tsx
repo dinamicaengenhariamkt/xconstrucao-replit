@@ -34,7 +34,7 @@ export function TimelineSection({ obraId, fallbackEvents = [], ocultarFiltroTare
 
   return (
     <div
-      className="bg-white dark:bg-card p-8 rounded-2xl border border-gray-100 dark:border-border shadow-sm"
+      className="bg-white dark:bg-card p-8 in-data-[app=xgestao]:max-sm:p-4 rounded-2xl border border-gray-100 dark:border-border shadow-sm"
       data-tour="aba-timeline"
     >
       <TimelineDisplay

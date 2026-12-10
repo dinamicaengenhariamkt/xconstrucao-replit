@@ -101,7 +101,7 @@ for (const tamanho of [{ width: 1440, height: 900 }, { width: 390, height: 844 }
         const uso = page.getByTestId('xgestao-equipe-vagas');
         await expect(uso).toBeVisible();
         await expect(uso).toContainText('2 vagas ocupadas');
-        await expect(uso).toContainText('1 convites pendentes');
+        await expect(uso).toContainText('1 convite pendente');
         await expect(uso).toContainText('Prestadores sem acesso ao sistema não ocupam vagas');
         expect((await request.delete(`/api/xgestao/membros/${row.id}`)).status()).toBe(200);
         await page.reload();

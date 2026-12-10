@@ -8,6 +8,7 @@ import { recordAudit } from "@features/auth/api/audit";
 import { findObraAccess, canAccessObraArea, canWriteObraArea } from "@features/obras/api/access";
 import { registrarAtividade } from "@features/atividades/api/registrar";
 import { ehObraXgestao, erroVinculoArquivoXgestao, urlDeArquivo } from "@features/xgestao/server/arquivos-obra";
+import { comEnvioUnico } from "@features/xgestao/sincronia/server/envio-unico";
 
 const createSchema = z.object({
   texto: z.string().trim().min(2).max(2000),
@@ -75,6 +76,10 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
 }
 
 export async function POST(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  return comEnvioUnico(request, () => criar(request, ctx));
+}
+
+async function criar(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const guard = await requireVerifiedUser(request);
   if (guard.error) return guard.error;
   const { id } = await ctx.params;

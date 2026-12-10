@@ -49,6 +49,7 @@ import {
   marcarArquivosExcluidos,
   type ArquivoParaDescartar,
 } from "@features/xgestao/server/arquivos-obra";
+import { camposEmConflito, ConflitoEdicaoError, corpoConflito, separarBase } from "@features/xgestao/sincronia/conflito";
 
 export async function GET(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const guard = await requireVerifiedUser(request);
@@ -369,7 +370,8 @@ export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: s
     return r;
   }
 
-  const body = await request.json().catch(() => ({}));
+  const { dados, base } = separarBase(await request.json().catch(() => ({})));
+  const body = dados as Record<string, any> | null;
   const {
     clienteId: _c,
     empreiteiraId: _e,
@@ -599,7 +601,9 @@ export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: s
         await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${access.obra.empreiteiraId!}))`);
         const plano = await planoDaEmpresa(access.obra.empreiteiraId!, tx);
         if (plano.somenteLeitura) throw Object.assign(new Error("Conta somente para leitura."), { code: "XGESTAO_SOMENTE_LEITURA" });
-        const [atual] = await tx.select({ status: obras.status }).from(obras).where(eq(obras.id, id));
+        const [atual] = await tx.select().from(obras).where(eq(obras.id, id)).for("update");
+        const campos = camposEmConflito(atual, base, safeBody);
+        if (campos.length > 0) throw new ConflitoEdicaoError(campos);
         if (atual.status === "concluida" && updateData.status && updateData.status !== "concluida") {
           const [{ total }] = await tx.select({ total: count() }).from(obras).where(and(
             eq(obras.empreiteiraId, access.obra.empreiteiraId!), isNull(obras.clienteId), ne(obras.status, "concluida"),
@@ -615,6 +619,11 @@ export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: s
       [updated] = await db.update(obras).set(updateData).where(eq(obras.id, id)).returning();
     }
   } catch (error) {
+    if (error instanceof ConflitoEdicaoError) {
+      const r = NextResponse.json(corpoConflito(error.campos), { status: 409 });
+      setNoCacheHeaders(r);
+      return r;
+    }
     const erroPlano = error as { code?: string; message?: string };
     if (erroPlano.code === "XGESTAO_COTA" || erroPlano.code === "XGESTAO_SOMENTE_LEITURA") {
       const r = NextResponse.json({ code: erroPlano.code, message: erroPlano.message }, {

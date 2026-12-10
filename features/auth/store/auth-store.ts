@@ -9,6 +9,10 @@ import { queryClient } from '@shared/lib/queryClient';
 import { buildLogoutRedirect, type LogoutPersona } from '@features/auth/utils/logout-redirect';
 import { RegistrationRateLimitError } from '@features/auth/utils/register-error';
 import { comTravaEntreAbas } from '@features/auth/utils/trava-entre-abas';
+import { emXgestao } from '@features/xgestao/sincronia/envio';
+
+/** A última renovação parou na rede, não numa recusa do servidor. */
+let falhaDeRede = false;
 
 // Tipos
 interface User {
@@ -149,7 +153,9 @@ export const useAuthStore = create<AuthState>()(
               return;
             }
 
-            if (!success) {
+            // Sem sinal não é sem sessão: no xgestão, queda de rede ao abrir a
+            // tela não apaga o usuário. O servidor segue decidindo o acesso.
+            if (!success && !(falhaDeRede && emXgestao())) {
               setUser(null);
             }
           } catch (error) {
@@ -193,12 +199,14 @@ export const useAuthStore = create<AuthState>()(
                   }),
                 );
 
+                falhaDeRede = false;
                 if (!res.ok) return false;
 
                 const data = await res.json();
                 setUser(data.user);
                 return true;
               } catch (error) {
+                falhaDeRede = true;
                 console.error('Erro ao renovar token:', error);
                 return false;
               } finally {

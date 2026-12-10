@@ -9,6 +9,7 @@ import {
   listarFornecedores,
   paraApi,
 } from "@features/xgestao/fornecedores/server/fornecedor-service";
+import { comEnvioUnico } from "@features/xgestao/sincronia/server/envio-unico";
 
 function json(payload: unknown, status = 200) {
   const response = NextResponse.json(payload, { status });
@@ -42,8 +43,12 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  return comEnvioUnico(request, () => criar(request));
+}
+
+async function criar(request: NextRequest): Promise<NextResponse> {
   const c = await contexto(request);
-  if ("response" in c) return c.response;
+  if ("response" in c) return c.response as NextResponse;
   if (!c.ctx.podeGerenciar) {
     return json({ message: "Só o dono ou um gestor da empresa cadastra fornecedores." }, 403);
   }

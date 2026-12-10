@@ -135,13 +135,13 @@ export async function GET(request: NextRequest) {
   return response;
 }
 
-/** POST /api/test/login-as  { email }  → JSON (used by API-only tests) */
+/** POST /api/test/login-as  { email, manterEmailPendente? }  → JSON (used by API-only tests) */
 export async function POST(request: NextRequest) {
   if (!isEnabled()) {
     return NextResponse.json({ error: "disabled" }, { status: 404 });
   }
 
-  const body = (await request.json().catch(() => ({}))) as { email?: string };
+  const body = (await request.json().catch(() => ({}))) as { email?: string; manterEmailPendente?: boolean };
   const email = body.email?.toLowerCase().trim();
   if (!email) {
     return NextResponse.json({ error: "email é obrigatório" }, { status: 400 });
@@ -152,7 +152,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "user não encontrado" }, { status: 404 });
   }
 
-  await ensureTestUserGates(user);
+  // `manterEmailPendente` existe para testar a própria trava de e-mail não verificado.
+  if (!body.manterEmailPendente) await ensureTestUserGates(user);
   const { accessToken, refreshToken } = await issueSession(user);
 
   const response = NextResponse.json({

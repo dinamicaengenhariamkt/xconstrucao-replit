@@ -2,6 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { dinheiroDecimal } from '../lib/dinheiro';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 /**
  * XG12 — o que a edição da obra sabe fazer, fora de qualquer tela.
@@ -42,7 +43,7 @@ export async function patchObra(
   obraId: string,
   payload: Record<string, unknown>,
 ): Promise<ObraEditavel> {
-  const response = await fetch(`/api/obras/${obraId}`, {
+  const response = await fetchSeguro(`/api/obras/${obraId}`, {
     method: 'PATCH',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },

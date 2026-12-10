@@ -38,6 +38,7 @@ import { cnpjValido, formatarDocumento, normalizarDocumento, somenteDigitos } fr
 import { CHAVE_FORNECEDORES, consultarCnpj, useFornecedores } from '@features/xgestao/fornecedores/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import type { MembroEquipe } from '../types';
+import { useEdicaoSegura } from '@features/xgestao/sincronia/use-edicao-segura';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -149,6 +150,7 @@ export function AdicionarMembroModal({
   onSalvar,
 }: AdicionarMembroModalProps) {
   const isEdit = !!membro;
+  const edicao = useEdicaoSegura<Partial<MembroEquipe>>();
 
   // Ajustes 09/12 — cadastro de fornecedores da empresa.
   const queryClient = useQueryClient();
@@ -191,6 +193,7 @@ export function AdicionarMembroModal({
   useEffect(() => {
     if (open) {
       if (membro) {
+        edicao.abrir(membro);
         form.reset({
           nome: membro.nome,
           papel: membro.papel,
@@ -324,21 +327,27 @@ export function AdicionarMembroModal({
         }
       : {};
     try {
-      await onSalvar({
+      // No PATCH, ausente é "não mexer": limpar telefone, e-mail ou registro
+      // precisa mandar nulo, senão o valor antigo voltava.
+      const vazio = moedaXgestao && membro ? null : undefined;
+      const corpo = {
       ...empresaPayload,
       nome: data.nome.trim(),
       iniciais: gerarIniciais(data.nome),
       papel: data.papel.trim(),
       tipo: data.tipo,
       cor: data.cor,
-      telefone: data.telefone?.trim() || undefined,
-      email: data.email?.trim() || undefined,
-      registro: data.registro?.trim() || undefined,
+      telefone: data.telefone?.trim() || vazio,
+      email: data.email?.trim() || vazio,
+      registro: data.registro?.trim() || vazio,
       membros: data.tipo === 'equipe' ? (data.membros?.trim() || undefined) : undefined,
       ...contratoPayload,
-      });
+      };
+      const alteracoes = moedaXgestao && membro ? edicao.montar(corpo as Partial<MembroEquipe>) : corpo;
+      if (alteracoes) await onSalvar(alteracoes as Parameters<typeof onSalvar>[0]);
     } catch (erro) {
       if (!moedaXgestao) throw erro;
+      edicao.falhou(erro);
       form.setError('root', { message: erro instanceof Error ? erro.message : 'Não foi possível salvar. Revise os dados e tente novamente.' });
       return;
     }

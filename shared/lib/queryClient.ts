@@ -1,4 +1,5 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { fetchSeguro } from "@features/xgestao/sincronia/envio";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
@@ -44,8 +45,9 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
+  // No xgestão, a criação leva chave de envio; no resto do site é o fetch puro.
   const res = await retryOn401(() =>
-    fetch(url, {
+    fetchSeguro(url, {
       method,
       headers: data ? { "Content-Type": "application/json" } : {},
       body: data ? JSON.stringify(data) : undefined,

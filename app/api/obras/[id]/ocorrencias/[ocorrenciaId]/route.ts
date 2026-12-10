@@ -8,6 +8,8 @@ import { findObraAccess } from "@features/obras/api/access";
 import { ocorrenciaUpdateSchema, podeGerenciarOcorrencia } from "@features/obras/api/ocorrencia-schemas";
 import { papelGestaoOcorrencias } from "@features/obras/api/ocorrencia-acesso";
 import { descartarArquivos, erroVinculoArquivoXgestao } from "@features/xgestao/server/arquivos-obra";
+import { corpoConflito, separarBase } from "@features/xgestao/sincronia/conflito";
+import { atualizarSemConflito } from "@features/xgestao/sincronia/server/atualizar";
 
 type Ctx = { params: Promise<{ id: string; ocorrenciaId: string }> };
 
@@ -43,7 +45,8 @@ async function carregar(request: NextRequest, ctx: Ctx) {
 export async function PATCH(request: NextRequest, ctx: Ctx) {
   const c = await carregar(request, ctx);
   if ("erro" in c) return c.erro;
-  const parsed = ocorrenciaUpdateSchema.safeParse(await request.json().catch(() => ({})));
+  const { dados: corpo, base } = separarBase(await request.json().catch(() => ({})));
+  const parsed = ocorrenciaUpdateSchema.safeParse(corpo);
   if (!parsed.success) return resposta({ message: "Dados inválidos", errors: parsed.error.flatten() }, 400);
   const data = parsed.data;
   if (data.observacaoResolucao !== undefined && c.ocorrencia.status !== "resolvida") {
@@ -65,9 +68,12 @@ export async function PATCH(request: NextRequest, ctx: Ctx) {
   if (data.gravidade !== undefined) set.gravidade = data.gravidade;
   if (data.fotoFileId !== undefined) set.fotoFileId = data.fotoFileId;
   if (data.observacaoResolucao !== undefined) set.observacaoResolucao = data.observacaoResolucao;
-  const [updated] = await db.update(obraOcorrencias).set(set)
-    .where(and(eq(obraOcorrencias.id, c.ocorrencia.id), eq(obraOcorrencias.obraId, c.obraId)))
-    .returning();
+  const gravacao = await atualizarSemConflito({
+    tabela: obraOcorrencias, id: c.ocorrencia.id, set, base, enviado: data,
+  });
+  if ("conflito" in gravacao) return resposta(corpoConflito(gravacao.conflito), 409);
+  const updated = gravacao.linha;
+  if (!updated) return resposta({ message: "Ocorrência não encontrada" }, 404);
   // O estado anterior fica na auditoria: ocorrência é registro da obra.
   await recordAudit({
     actorId: c.user.id,

@@ -144,6 +144,8 @@ test.describe("xgestão — tarefas e etapas no navegador", () => {
     await convite.getByRole("button", { name: "Enviar convite" }).click();
     expect((await enviado).status()).toBe(201);
     await expect(convite).toHaveCount(0);
+    // 09/12 — depois do convite a tela oferece mandar o link pelo WhatsApp.
+    await page.getByRole("dialog", { name: "Convite enviado" }).getByRole("button", { name: "Concluir" }).click();
 
     const emails = await fetchCapturedEmails(page.request, membroEmail);
     const setupUrl = emails.find((email) => email.meta?.kind === "password-setup")?.meta?.setupUrl;
@@ -411,6 +413,8 @@ test.describe("xgestão — tarefas e etapas no navegador", () => {
     await convite.getByRole("button", { name: "Enviar convite" }).click();
     expect((await enviado).status()).toBe(201);
     await expect(convite).toHaveCount(0);
+    // 09/12 — depois do convite a tela oferece mandar o link pelo WhatsApp.
+    await page.getByRole("dialog", { name: "Convite enviado" }).getByRole("button", { name: "Concluir" }).click();
 
     const emails = await fetchCapturedEmails(page.request, membroEmail);
     const setupUrl = emails.find((email) => email.meta?.kind === "password-setup")?.meta?.setupUrl;
