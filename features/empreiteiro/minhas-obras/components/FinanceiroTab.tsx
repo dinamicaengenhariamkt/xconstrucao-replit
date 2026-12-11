@@ -1,5 +1,6 @@
 'use client';
 
+import { abrirArquivoAssinado } from '@features/xgestao/app-instalado/abrir-arquivo';
 import { useMemo, useState } from 'react';
 import { useIsFetching } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -446,12 +447,14 @@ export function FinanceiroTab({
    */
   const abrirComprovante = async (fileId: string) => {
     try {
-      const response = await fetch(`/api/uploads/sign?id=${encodeURIComponent(fileId)}`, {
-        credentials: 'include',
+      await abrirArquivoAssinado(async () => {
+        const response = await fetch(`/api/uploads/sign?id=${encodeURIComponent(fileId)}`, {
+          credentials: 'include',
+        });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok || !body?.url) throw new Error(body?.message ?? 'Falhou');
+        return body.url as string;
       });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok || !body?.url) throw new Error(body?.message ?? 'Falhou');
-      window.open(body.url as string, '_blank', 'noopener,noreferrer');
     } catch {
       toast({
         title: 'Não foi possível abrir o comprovante',

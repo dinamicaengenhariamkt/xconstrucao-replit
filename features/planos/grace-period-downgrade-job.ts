@@ -199,6 +199,10 @@ export async function downgradeInadimplentes(
       .where(
         and(
           eq(assinaturas.status, "inadimplente"),
+          // 10/12/2026 — no xgestão a carência é da regra de vigência
+          // (`acesso-plano.ts`). Aqui, assinatura "ACTIVE" no Asaas com fatura
+          // vencida voltava a `ativa` sem ninguém pagar.
+          ne(assinaturas.persona, "xgestao"),
           lt(
             assinaturas.renovaEm,
             sql`NOW() - (${days} || ' days')::interval - (${buffer} || ' hours')::interval`,

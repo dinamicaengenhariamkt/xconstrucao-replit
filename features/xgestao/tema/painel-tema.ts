@@ -19,6 +19,8 @@ export const CHAVE_PAINEL_TEMA = 'xgestao-painel-tema';
 export const AVISO_PAINEL_TEMA = 'xgestao-painel-tema:mudou';
 export const PREFERENCIA_PADRAO: PreferenciaTema = 'automatico';
 export const CLASSE_PAINEL = 'xg-painel';
+/** Cor da barra de cima do celular, igual ao topo do painel em cada tema. */
+export const COR_DA_BARRA: Record<TemaResolvido, string> = { light: '#ffffff', dark: '#1C1F22' };
 const MIDIA_ESCURO = '(prefers-color-scheme: dark)';
 
 export const OPCOES_TEMA: ReadonlyArray<{ valor: PreferenciaTema; rotulo: string }> = [
@@ -78,7 +80,14 @@ export function aplicarTemaNoDocumento(tema: TemaResolvido): () => void {
   body.classList.add(CLASSE_PAINEL);
   body.classList.toggle('dark', tema === 'dark');
   documentElement.style.colorScheme = colorSchemeDoTema(tema);
+  // A do site segue o celular, não o tema escolhido no painel. Vale a primeira do <head>.
+  const barra = document.createElement('meta');
+  barra.name = 'theme-color';
+  barra.content = COR_DA_BARRA[tema];
+  barra.dataset.painel = '';
+  document.head.prepend(barra);
   return () => {
+    barra.remove();
     body.classList.remove(CLASSE_PAINEL, 'dark');
     documentElement.style.colorScheme = '';
   };

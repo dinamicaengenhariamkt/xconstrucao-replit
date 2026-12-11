@@ -99,6 +99,8 @@ export default defineConfig({
         "**/xgestao-obra-dia-a-dia.browser.spec.ts",
         "**/xgestao-sinal-ruim.browser.spec.ts",
         "**/xgestao-login-tempo.browser.spec.ts",
+        "**/xgestao-em-atraso.browser.spec.ts",
+        "**/xgestao-app-instalado.browser.spec.ts",
         "**/xgestao-link-publico-mobile.browser.spec.ts",
         "**/xgestao-marketing.browser.spec.ts",
         "**/pwa-instalar.browser.spec.ts",

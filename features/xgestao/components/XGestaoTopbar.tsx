@@ -21,6 +21,7 @@ export function XGestaoTopbar({ isOwner }: { isOwner: boolean }) {
 
   return (
     <PainelTopbar
+      comBarraInferior
       subtitulo="Gestão das suas próprias obras"
       usuario={user}
       nomePadrao="Empreiteiro"

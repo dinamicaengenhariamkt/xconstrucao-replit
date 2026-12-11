@@ -3,6 +3,10 @@ import { logError } from "@/server/lib/logger";
 import { getUser, updateUserPassword } from "@features/auth/api/auth-storage";
 import { verifyPasswordResetToken, hashPassword } from "@features/auth/api/auth-service";
 import { evaluatePasswordPolicy } from "@features/auth/schemas/password";
+import { userHasRole } from "@features/auth/api/auth-utils";
+import { db } from "@shared/db/db";
+import { sessions } from "@shared/db/schema";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 const schema = z.object({
@@ -49,9 +53,23 @@ export async function POST(request: NextRequest) {
     const hashedPassword = await hashPassword(newPassword);
     await updateUserPassword(payload.userId, hashedPassword);
 
+    // 10/12/2026 — só contas do xgestão: senha nova desconecta todos os
+    // aparelhos (tokens anteriores saem junto, em cascata). O marketplace segue
+    // como estava. A senha já foi trocada: uma falha aqui não vira erro na tela.
+    let aparelhosDesconectados = false;
+    try {
+      if (await userHasRole(payload.userId, "xgestao")) {
+        await db.delete(sessions).where(eq(sessions.userId, payload.userId));
+        aparelhosDesconectados = true;
+      }
+    } catch (error) {
+      void logError("error", "Senha redefinida, mas as sessões não foram encerradas", { stack: (error as Error)?.stack, route: "/api/auth/reset-password" });
+    }
+
     return NextResponse.json({
       success: true,
       message: "Senha redefinida com sucesso!",
+      ...(aparelhosDesconectados ? { aparelhosDesconectados } : {}),
     });
   } catch (error) {
     void logError("error", "Erro ao redefinir senha", { stack: (error as Error)?.stack, route: "/api/auth/reset-password" });

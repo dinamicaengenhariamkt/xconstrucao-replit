@@ -59,3 +59,33 @@ export function SeletorTemaMenu() {
     </>
   );
 }
+
+/** As três opções lado a lado, para o menu "Mais" do celular. */
+export function SeletorTemaBotoes() {
+  const painel = usePreferenciaTema();
+  return (
+    <div role="radiogroup" aria-label="Tema" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+      {OPCOES_TEMA.map(({ valor, rotulo }) => {
+        const Icone = ICONES[valor];
+        const ativo = painel.preferencia === valor;
+        return (
+          <button
+            key={valor}
+            type="button"
+            role="radio"
+            aria-checked={ativo}
+            onClick={() => painel.escolher(valor)}
+            data-testid={`xgestao-mais-tema-${valor}`}
+            className={cn(
+              'flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary',
+              ativo ? 'bg-background font-semibold text-foreground shadow-sm' : 'text-muted-foreground',
+            )}
+          >
+            <Icone className="size-4" aria-hidden />
+            {rotulo}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

@@ -137,7 +137,7 @@ export function TimelineDisplay({ events, title = 'Timeline', subtitle, ocultarF
       {/* Timeline list */}
       {filtered.length === 0 ? (
         <div className="text-center py-14">
-          <IconTimeline className="text-4xl text-gray-200 dark:text-gray-700" />
+          <IconTimeline className="text-4xl text-gray-200 dark:text-gray-700 in-data-[app=xgestao]:mx-auto" />
           <p className="text-sm font-semibold text-gray-500 mt-3 dark:text-muted-foreground">Nenhuma atualização encontrada</p>
           <p className="text-xs text-gray-400 mt-1 dark:text-muted-foreground">Sem eventos para o filtro selecionado.</p>
         </div>

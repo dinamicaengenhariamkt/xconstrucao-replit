@@ -10,7 +10,7 @@ import { criarNotificacao } from "@features/notificacoes/service";
 import { XGESTAO_PLANO_SUCESSO } from "@features/xgestao/routes";
 import { expirarTestesVencidos, TESTE_PROVIDER } from "@features/xgestao/teste/server/teste-service";
 import { situacaoPlanoXgestao } from "@features/xgestao/server/plano-empresa";
-import { acessoAteAoCancelar, primeiraCobrancaAoAssinar, somarMeses } from "@features/xgestao/lib/acesso-plano";
+import { acessoAteAoCancelar, assinaturaEmAtraso, fimDaCarencia, primeiraCobrancaAoAssinar, somarMeses } from "@features/xgestao/lib/acesso-plano";
 import { hojeSaoPaulo } from "@features/xgestao/admin/lib/data-sp";
 import { anualDisponivelXgestao, cicloDaAssinatura, mesesDoCiclo, valorDoCiclo } from "@features/xgestao/lib/ciclo-plano";
 import { xgestaoAnualAtivo } from "@features/xgestao/server/anual";
@@ -590,11 +590,19 @@ async function cancelarAssinaturaXgestao(
       .select({ a: assinaturas, planoNome: planos.nome })
       .from(assinaturas)
       .innerJoin(planos, eq(planos.id, assinaturas.planoId))
-      .where(and(eq(assinaturas.userId, userId), eq(assinaturas.persona, "xgestao"), eq(assinaturas.status, "ativa")))
+      // 10/12/2026 — quem está com pagamento em atraso também cancela. A linha
+      // é a mesma que a vigência lê (`situacaoPlanoXgestao`), na mesma ordem.
+      .where(and(eq(assinaturas.userId, userId), eq(assinaturas.persona, "xgestao")))
+      .orderBy(
+        sql`CASE ${assinaturas.status} WHEN 'ativa' THEN 0 WHEN 'inadimplente' THEN 1 ELSE 2 END`,
+        desc(assinaturas.createdAt),
+      )
       .limit(1)
       .for("update", { of: assinaturas });
     if (!linha) return { ok: false };
     const atual = linha.a;
+    const emAtraso = assinaturaEmAtraso({ ...atual, provider: atual.gatewayProvider });
+    if (atual.status !== "ativa" && !emAtraso) return { ok: false };
     // XG43 — teste grátis não se cancela (vence sozinho), e cancelar de novo não
     // gera outro evento nem outra chamada ao gateway.
     if (atual.gatewayProvider === TESTE_PROVIDER) return { ok: false };
@@ -608,7 +616,10 @@ async function cancelarAssinaturaXgestao(
     // XG43 — o acesso segue até o fim do período já pago. Regra de 10/11/2026:
     // com o mês bônus e sem 1º pagamento, só até o fim do teste + 24h (ou 24h
     // após cancelar, se o teste já acabou). Ver `acessoAteAoCancelar`.
-    const acessoAte = acessoAteAoCancelar(atual);
+    // Em atraso, o período sem pagar não é direito adquirido: encerra na hora
+    // e a conta fica somente leitura. O DELETE no Asaas descarta a fatura aberta.
+    const acessoCalculado = acessoAteAoCancelar(atual);
+    const acessoAte = emAtraso && acessoCalculado && acessoCalculado.getTime() <= Date.now() ? null : acessoCalculado;
     const agendar = acessoAte !== null;
     const colunasMotivo = motivo
       ? { motivoCancelamento: motivo.motivo, motivoCancelamentoTexto: motivo.texto }
@@ -624,7 +635,7 @@ async function cancelarAssinaturaXgestao(
       // `renovaEm` passa a ser o fim do acesso: a regra de vigência e o
       // encerramento preguiçoso (`encerrarCancelamentosVencidos`) leem dele.
       .set(agendar
-        ? { canceladaEm: new Date(), renovaEm: acessoAte, ...colunasMotivo }
+        ? { status: "ativa", canceladaEm: new Date(), renovaEm: acessoAte, ...colunasMotivo }
         : { status: "cancelada", canceladaEm: new Date(), ...colunasMotivo })
       .where(eq(assinaturas.id, atual.id));
     await tx.insert(assinaturaEventos).values({
@@ -640,6 +651,7 @@ async function cancelarAssinaturaXgestao(
               : {}),
           }
           : {}),
+        ...(emAtraso ? { emAtraso: true } : {}),
         // CRM-03 — cópia no histórico; a fonte das contagens é a coluna.
         ...(motivo && (motivo.motivo || motivo.texto)
           ? { motivoCancelamento: motivo.motivo, motivoCancelamentoTexto: motivo.texto }
@@ -800,6 +812,19 @@ export async function aplicarEventoWebhook(evt: {
           );
           if (!encerrada && !xgestaoSemInadimplencia) {
             await tx.update(assinaturas).set({ status: "inadimplente" }).where(eq(assinaturas.id, a.id));
+            // 10/12/2026 — xgestão: o assinante sabe na hora, e até quando edita.
+            if (a.persona === "xgestao" && a.status === "ativa") {
+              const ate = a.renovaEm ? fimDaCarencia(a.renovaEm).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : null;
+              void criarNotificacao({
+                userId: a.userId,
+                tipo: "alerta",
+                titulo: "Pagamento não confirmado",
+                descricao: `Regularize${ate ? ` até ${ate}` : ""} para continuar criando e editando. Depois disso, a conta fica somente para leitura, com tudo guardado.`,
+                href: "/xgestao/configuracoes?tab=plano",
+              }).catch(() => {
+                // fire-and-forget: não bloqueia processamento do webhook
+              });
+            }
             // Prepara notificação de inadimplência.
             const [plano] = await tx.select({ nome: planos.nome }).from(planos).where(eq(planos.id, a.planoId)).limit(1);
             const [userRow] = await tx.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, a.userId)).limit(1);

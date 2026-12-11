@@ -10,6 +10,14 @@ const origemUI = process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_D
 const gaveta = (page: Page) => page.locator('[data-sidebar="sidebar"][data-mobile="true"]');
 
 async function pularTourEAvisos(page: Page) {
+  // O selo do Next em desenvolvimento fica por cima da barra; não existe no site publicado.
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const estilo = document.createElement('style');
+      estilo.textContent = 'nextjs-portal { display: none !important; }';
+      document.head.append(estilo);
+    });
+  });
   await page.addInitScript(() => {
     const original = Storage.prototype.getItem;
     Storage.prototype.getItem = function (chave: string) {
@@ -28,7 +36,7 @@ async function fecharDocumentosLegais(page: Page) {
 test.describe('menu lateral no celular', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test('xgestão: tocar num item fecha a gaveta e abre a tela, inclusive no item da tela atual', async ({ page }) => {
+  test('xgestão: barra de baixo troca de tela num toque e o Mais leva ao resto', async ({ page }) => {
     const { email } = await novoAssinanteHomologacao(page.request, 'menu-celular');
     await pularTourEAvisos(page);
     await page.goto(`${origemUI}/login?perfil=xgestao&next=${encodeURIComponent('/xgestao/dashboard')}`);
@@ -39,17 +47,71 @@ test.describe('menu lateral no celular', () => {
     await page.waitForURL('**/xgestao/**');
     await fecharDocumentosLegais(page);
 
-    await page.locator('[data-sidebar="trigger"]').click();
-    await expect(gaveta(page)).toBeVisible();
-    await gaveta(page).getByRole('link', { name: 'Minhas Obras' }).click();
-    await expect(page).toHaveURL(/\/xgestao\/obras/);
-    await expect(gaveta(page)).toBeHidden();
+    // 10/12/2026: no xgestão a gaveta deu lugar à barra de baixo.
+    const barra = page.getByRole('navigation', { name: 'Navegação principal' });
+    await expect(page.locator('[data-sidebar="trigger"]')).toBeHidden();
+    await expect(barra.getByRole('link')).toHaveText(['Início', 'Obras', 'Equipe', 'Fornecedores']);
+    for (const [nome, caminho] of [['Obras', 'obras'], ['Equipe', 'equipe'], ['Fornecedores', 'fornecedores'], ['Início', 'dashboard']]) {
+      await barra.getByRole('link', { name: nome }).click();
+      await expect(page).toHaveURL(new RegExp(`/xgestao/${caminho}$`));
+      await expect(barra.locator('[aria-current="page"]')).toHaveText([nome]);
+      await expect(barra).toBeInViewport({ ratio: 1 });
+    }
 
-    // Tocar no item da tela em que já está também fecha (antes ficava aberta).
-    await page.locator('[data-sidebar="trigger"]').click();
-    await expect(gaveta(page)).toBeVisible();
-    await gaveta(page).getByRole('link', { name: 'Minhas Obras' }).click();
-    await expect(gaveta(page)).toBeHidden();
+    // Tocar na tela em que já está volta ao topo.
+    const rolagem = () => page.evaluate(() => document.querySelector('[data-app="xgestao"] main')!.scrollTop);
+    await page.evaluate(() => {
+      const main = document.querySelector('[data-app="xgestao"] main')!;
+      main.firstElementChild!.setAttribute('style', 'min-height: 3000px');
+      main.scrollTo(0, 900);
+    });
+    expect(await rolagem()).toBeGreaterThan(0);
+    await barra.getByRole('link', { name: 'Início' }).click();
+    await expect.poll(rolagem).toBe(0);
+
+    // "Mais": cada item fecha o menu e abre a tela certa.
+    const mais = page.getByTestId('xgestao-menu-mais');
+    for (const [nome, busca] of [['Meu perfil', '?tab=perfil'], ['Plano e uso', '?tab=plano'], ['Configurações', '']]) {
+      await page.getByTestId('xgestao-barra-mais').click();
+      await mais.getByRole('link', { name: nome }).click();
+      await expect(mais).toBeHidden();
+      await expect.poll(() => { const u = new URL(page.url()); return u.pathname + u.search; }).toBe(`/xgestao/configuracoes${busca}`);
+    }
+
+    await page.getByTestId('xgestao-barra-mais').click();
+    await mais.getByRole('radio', { name: 'Escuro' }).click();
+    await expect(page.locator('body')).toHaveClass(/dark/);
+    await mais.getByRole('radio', { name: 'Claro' }).click();
+    await expect(page.locator('body')).not.toHaveClass(/dark/);
+
+    // Teclado aberto: a barra sai para sobrar tela; volta ao terminar.
+    await page.keyboard.press('Escape');
+    await barra.getByRole('link', { name: 'Obras' }).click();
+    await expect(page).toHaveURL(/obras$/);
+    const campo = page.locator('[data-app="xgestao"] main input').first();
+    await campo.focus();
+    await page.setViewportSize({ width: 390, height: 500 });
+    await expect(barra).toBeHidden();
+    await campo.blur();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(barra).toBeVisible();
+
+    // Telas estreitas: os nomes cabem inteiros.
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 700 });
+      expect(await barra.evaluate((n) => [...n.querySelectorAll('a, button')].filter((e) => e.scrollWidth > e.clientWidth + 1).length)).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+    }
+
+    // Computador e tablet deitado seguem com o menu lateral.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(barra).toBeHidden();
+    await expect(page.locator('[data-slot="sidebar"]').getByRole('link', { name: 'Minhas Obras' })).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByTestId('xgestao-barra-mais').click();
+    await page.getByTestId('xgestao-mais-sair').click();
+    await page.waitForURL((u) => !u.pathname.startsWith('/xgestao/'));
   });
 
   test('admin: tocar num item fecha a gaveta', async ({ page }) => {

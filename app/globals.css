@@ -528,3 +528,24 @@ input[type="search"]::-webkit-search-cancel-button {
 @media (pointer: coarse) {
   [data-app="xgestao-entrada"] input:not([type="checkbox"]) { font-size: 16px; }
 }
+
+/* xgestão no celular: os botões do rodapé das janelas ficavam colados um no outro. */
+@media (max-width: 639px) {
+  body:has([data-app="xgestao"]) :is([role="dialog"], [role="alertdialog"]) .flex-col-reverse { gap: 0.5rem; }
+}
+
+/* Barra de baixo do xgestão: sai de cena com o teclado do Android aberto, para
+   sobrar tela ao digitar. No iPhone o teclado já fica por cima dela. */
+@media (max-width: 767px) and (max-height: 620px) and (pointer: coarse) {
+  [data-app="xgestao"]:has(:is(input, textarea):focus) [data-barra-inferior] { display: none; }
+}
+
+/* `viewport-fit: cover` (barra de baixo no iPhone): com o aparelho deitado, nada
+   fica atrás do recorte da câmera. */
+[data-app="xgestao"] { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+[data-app="xgestao"] [data-slot="sidebar-container"] { padding-left: env(safe-area-inset-left); }
+
+/* Só em desenvolvimento: o botão do React Query cobria o "Mais" da barra de baixo. */
+@media (max-width: 767px) {
+  body:has([data-barra-inferior]) .tsqd-open-btn-container { margin-bottom: 4.5rem; }
+}

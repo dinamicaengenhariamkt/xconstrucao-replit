@@ -1,9 +1,11 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import Image from 'next/image';
 import { RiLogoutBoxRLine, RiMenuLine } from 'react-icons/ri';
 import { Avatar, AvatarFallback, AvatarImage } from '@shared/components/ui/avatar';
 import { SidebarTrigger } from '@shared/components/ui/sidebar';
+import { cn } from '@shared/lib/utils';
 import { SeletorTemaMenu } from '@features/xgestao/tema/SeletorTemaMenu';
 import {
   DropdownMenu,
@@ -28,6 +30,8 @@ export interface PainelTopbarProps {
   itens?: ReactNode;
   onSair: () => void;
   testIdSair: string;
+  /** No celular a navegação fica na barra de baixo: sai o botão do menu e entra a logo. */
+  comBarraInferior?: boolean;
 }
 
 /**
@@ -43,16 +47,32 @@ export function PainelTopbar({
   itens,
   onSair,
   testIdSair,
+  comBarraInferior = false,
 }: PainelTopbarProps) {
   const nome = usuario?.name || nomePadrao;
   const iniciais = nome.slice(0, 2).toUpperCase();
   return (
-    <header className="sticky top-0 z-10 flex h-20 shrink-0 items-center justify-between border-b border-gray-100 bg-white/80 px-4 py-2 backdrop-blur-md md:px-12 dark:border-border dark:bg-background/80">
-      <div className="flex min-w-0 items-center gap-4">
-        <SidebarTrigger icon={RiMenuLine} />
-        <div className="hidden sm:block">
+    <header
+      className={cn(
+        'sticky top-0 z-10 flex h-20 shrink-0 items-center justify-between border-b border-gray-100 bg-white/80 px-4 py-2 backdrop-blur-md md:px-12 dark:border-border dark:bg-background/80',
+        comBarraInferior && 'max-md:h-16',
+      )}
+    >
+      <div className={cn('flex min-w-0 items-center gap-4', comBarraInferior && 'max-md:gap-3')}>
+        <SidebarTrigger icon={RiMenuLine} className={comBarraInferior ? 'max-md:hidden' : undefined} />
+        {comBarraInferior && (
+          <Image
+            src="/images/logo-xconstrucao-horizontal-01.png"
+            alt="XConstrução"
+            width={160}
+            height={48}
+            className="h-9 w-auto md:hidden dark:invert"
+            loading="eager"
+          />
+        )}
+        <div className={comBarraInferior ? 'max-md:border-l max-md:border-border max-md:pl-3' : undefined}>
           <p className="text-sm font-bold text-gray-900 dark:text-foreground">xgestão</p>
-          <p className="text-xs text-muted-foreground">{subtitulo}</p>
+          <p className="hidden text-xs text-muted-foreground sm:block">{subtitulo}</p>
         </div>
       </div>
 

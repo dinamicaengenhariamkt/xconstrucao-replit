@@ -1,5 +1,6 @@
 'use client';
 
+import { abrirArquivoAssinado } from '@features/xgestao/app-instalado/abrir-arquivo';
 import { useState, type MouseEvent } from 'react';
 import {
   Dialog,
@@ -70,8 +71,7 @@ function PreviewConteudo({
   const abrirAssinado = async (e: MouseEvent<HTMLAnchorElement>) => {
     if (!onAssinar || doc.isLink) return;
     e.preventDefault();
-    const nova = (await onAssinar(doc)) ?? url;
-    if (nova) window.open(nova, '_blank', 'noopener,noreferrer');
+    await abrirArquivoAssinado(async () => (await onAssinar(doc)) ?? url);
   };
   const podeExibir = Boolean(url) && (ehImagem(doc.mime) || ehPdf(doc.mime));
 

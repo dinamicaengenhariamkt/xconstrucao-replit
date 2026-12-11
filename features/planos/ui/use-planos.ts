@@ -43,6 +43,8 @@ export interface PerfilPlano {
   cancelamentoAgendado?: boolean;
   /** XG43 — xgestão: pagamento recusado, ainda dentro da carência. */
   inadimplente?: boolean;
+  /** 10/12/2026 — xgestão: pagamento em aberto, na carência ou já bloqueada. */
+  emAtraso?: { planoId: string; planoNome: string; ciclo: 'mensal' | 'anual'; ate: string | null; bloqueada: boolean } | null;
   /** xgestão (10/11/2026): até quando o acesso vale se cancelar agora (ISO). */
   acessoSeCancelar?: string | null;
   /** XG48 — assinatura paga vigente: troca de plano sem checkout. */
@@ -257,6 +259,34 @@ export function useCancelarAssinatura(persona?: PlanoPersona) {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['perfil', 'plano'] });
+    },
+  });
+}
+
+export type Regularizacao =
+  | { acao: 'em_dia' }
+  | { acao: 'fatura'; url: string; valor: number; vencimento: string }
+  | { acao: 'processando' }
+  | { acao: 'assinar'; planoId: string; ciclo: 'mensal' | 'anual' };
+
+/** 10/12/2026 — xgestão em atraso: descobre se paga a fatura ou assina de novo. */
+export function useRegularizarPagamento() {
+  const qc = useQueryClient();
+  return useMutation<Regularizacao, TrocaError, void>({
+    mutationFn: async () => {
+      let res: Response;
+      try {
+        res = await fetchWithSessionRefresh('/api/xgestao/assinatura/regularizar', { method: 'POST' });
+      } catch (error) {
+        if (error instanceof SessionExpiredError) throw new TrocaError(error.message, 401, 'SESSION_EXPIRED');
+        throw error;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new TrocaError(data?.message ?? 'Não foi possível abrir o pagamento agora.', res.status, res.status === 401 ? 'SESSION_EXPIRED' : data?.code);
+      return data as Regularizacao;
+    },
+    onSuccess: (data) => {
+      if (data.acao === 'em_dia' || data.acao === 'processando') void qc.invalidateQueries({ queryKey: ['perfil', 'plano'] });
     },
   });
 }

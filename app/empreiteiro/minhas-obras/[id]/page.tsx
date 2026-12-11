@@ -660,8 +660,17 @@ export function ObraConsoleView({
   const user = useAuthStore((state) => state.user);
   const id = params.id as string;
   const { data: obra, isLoading } = useMinhaObraDetalhe(id);
+  // No xgestão a aba fica no endereço: recarregar, ou o Android fechar o app ao
+  // abrir a câmera, volta para onde a pessoa estava. Aba inválida cai na primeira.
+  const noXgestao = basePath.startsWith('/xgestao');
+  const escolherAba = (aba: ObraTab) => {
+    setActiveTab(aba);
+    if (noXgestao) window.history.replaceState(null, '', `${window.location.pathname}?aba=${aba}`);
+  };
   const allowOwnWorkEdit = permiteEditarObra && !obra?.permissoesXgestao?.somenteLeitura;
-  const [activeTab, setActiveTab] = useState<ObraTab>('atualizacoes');
+  const [activeTab, setActiveTab] = useState<ObraTab>(
+    noXgestao ? ((searchParams?.get('aba') as ObraTab | null) ?? 'atualizacoes') : 'atualizacoes',
+  );
   /*
    * XG23 — a aba ativa tem de existir na lista visível.
    *
@@ -1278,7 +1287,7 @@ export function ObraConsoleView({
           {abasVisiveis.map((tab) => (
             <button
               key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => escolherAba(tab.key)}
               className={cn(
                 'flex items-center gap-2 px-4 py-3 sm:px-5 sm:py-4 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer flex-shrink-0',
                 abaAtual === tab.key
@@ -1342,7 +1351,7 @@ export function ObraConsoleView({
               {abaAtual === 'cronograma' && (
                 <CronogramaGanttCard
                   obraId={obra.id}
-                  onIrParaEtapas={() => setActiveTab('etapas')}
+                  onIrParaEtapas={() => escolherAba('etapas')}
                   readOnly={obra.isObraPropria && !allowOwnWorkEdit}
                 />
               )}
@@ -1358,9 +1367,9 @@ export function ObraConsoleView({
                 <HealthDetailPanel
                   health={computeHealthFromObra(obra)}
                   actionsByFactor={{
-                    atraso: { label: 'Ver cronograma', onClick: () => setActiveTab('cronograma') },
-                    financeiro: { label: 'Ver financeiro', onClick: () => setActiveTab('financeiro') },
-                    tarefas: { label: 'Ver tarefas', onClick: () => setActiveTab('tarefas') },
+                    atraso: { label: 'Ver cronograma', onClick: () => escolherAba('cronograma') },
+                    financeiro: { label: 'Ver financeiro', onClick: () => escolherAba('financeiro') },
+                    tarefas: { label: 'Ver tarefas', onClick: () => escolherAba('tarefas') },
                   }}
                 />
               )}

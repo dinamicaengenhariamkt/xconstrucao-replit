@@ -186,9 +186,13 @@ test.describe('PWA — dentro do app instalado', () => {
     await entrar(page, email, '/xgestao/dashboard');
     await expect(page.getByTestId('xgestao-aviso-instalar-app')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Toggle Sidebar' }).first().click();
-    await expect(page.getByTestId('xgestao-sidebar-instalar-app')).toHaveCount(0);
-    await page.getByRole('link', { name: 'Minhas Obras' }).click();
+    // O selo do Next em desenvolvimento cobre a barra; não existe no site publicado.
+    await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
+    await page.getByTestId('xgestao-barra-mais').click();
+    await expect(page.getByTestId('xgestao-menu-mais')).toBeVisible();
+    await expect(page.getByTestId('xgestao-mais-instalar-app')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Obras' }).click();
     await page.waitForURL('**/xgestao/obras');
     await page.goto('/xgestao/configuracoes?tab=plano');
     await expect(page.getByText('Plano', { exact: false }).first()).toBeVisible();

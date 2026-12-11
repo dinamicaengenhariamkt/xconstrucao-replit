@@ -119,3 +119,25 @@ export function assinaturaXgestaoVigente(
   }
   return false;
 }
+
+/** `pendente_reativacao` e `expirada` são o que a rotina de carência grava depois de `inadimplente`. */
+export const STATUS_EM_ATRASO = ['inadimplente', 'pendente_reativacao', 'expirada'] as const;
+
+/**
+ * Assinatura paga com pagamento não confirmado e ainda não cancelada, dentro
+ * ou fora da carência. Ninguém é obrigado a continuar: daqui dá para pagar ou
+ * cancelar (10/12/2026).
+ */
+export function assinaturaEmAtraso(
+  assinatura: Pick<AssinaturaXgestaoLida, 'status' | 'provider' | 'canceladaEm'> | null | undefined,
+): boolean {
+  return Boolean(
+    assinatura && assinatura.provider !== 'trial' && !assinatura.canceladaEm
+    && (STATUS_EM_ATRASO as readonly string[]).includes(assinatura.status),
+  );
+}
+
+/** Último momento com edição liberada para quem está em atraso. */
+export function fimDaCarencia(renovaEm: Date): Date {
+  return new Date(renovaEm.getTime() + CARENCIA_INADIMPLENCIA_MS);
+}

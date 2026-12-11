@@ -327,3 +327,18 @@ export async function waitForVerificationEmail(
 export async function clearCapturedEmails(request: APIRequestContext): Promise<void> {
   await request.delete("/api/test/emails");
 }
+
+/** Pede "esqueci a senha" e devolve o link (caminho + token) que chegou no e-mail. */
+export async function linkDeSenhaNova(request: APIRequestContext, email: string): Promise<string> {
+  const r = await request.post("/api/auth/forgot-password", {
+    data: { email, website: "", mountedAt: Date.now() - 5_000 },
+  });
+  expect(r.status(), await r.text()).toBe(200);
+  let link: string | undefined;
+  await expect.poll(async () => {
+    const html = (await fetchCapturedEmails(request, email)).map((e) => e.html).join("\n");
+    link = /\/reset-senha\?token=[A-Za-z0-9_.\-%]+/.exec(html)?.[0];
+    return Boolean(link);
+  }, { timeout: 15_000 }).toBe(true);
+  return link!;
+}

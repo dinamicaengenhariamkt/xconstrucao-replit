@@ -1,3 +1,4 @@
+import { emAtrasoDoTitular } from "@features/xgestao/server/regularizar-pagamento";
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@shared/db/db";
@@ -336,6 +337,8 @@ export async function GET(request: NextRequest) {
         situacaoXgestao.tier && situacaoXgestao.assinatura?.provider !== "trial"
         && (situacaoXgestao.assinatura?.status === "ativa" || situacaoXgestao.assinatura?.status === "inadimplente"),
       ),
+      // 10/12/2026 — em atraso, na carência ou já bloqueada: a tela oferece pagar ou cancelar.
+      emAtraso: await emAtrasoDoTitular(situacaoXgestao),
       trocaAgendada,
       cobranca,
       // XG50 — anual preparado e desligado: só aparece com a chave ligada.

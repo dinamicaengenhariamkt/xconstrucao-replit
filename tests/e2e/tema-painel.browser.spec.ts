@@ -211,8 +211,8 @@ test.describe('PRD 55 — escuro em todas as telas', () => {
       await varrer(page, 'menu-conta', largura, resultados);
       await page.keyboard.press('Escape');
       if (largura < 500) {
-        await page.locator('[data-sidebar="trigger"]').click();
-        await varrer(page, 'menu-lateral', largura, resultados);
+        await page.getByTestId('xgestao-barra-mais').click();
+        await varrer(page, 'menu-mais', largura, resultados);
         await page.keyboard.press('Escape');
       }
       await page.goto(`${origemUI}/xgestao/obras`);

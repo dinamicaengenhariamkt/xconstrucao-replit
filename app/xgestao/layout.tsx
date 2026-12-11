@@ -12,7 +12,10 @@ import { ScriptTemaPainel } from '@features/xgestao/tema/ScriptTemaPainel';
 // PRD 55 — o painel declara o próprio esquema de cores: sem isso o "escuro forçado"
 // do navegador do celular invertia o painel (logo some). O script do tema troca
 // para `dark` quando o painel está no nosso escuro.
-export const viewport: Viewport = { colorScheme: 'only light' };
+// `resizes-content`: no Android a tela encolhe com o teclado aberto, e o botão de
+// salvar das janelas fica acima dele.
+// `cover`: no iPhone instalado, a barra de baixo respeita a linha de gesto do aparelho.
+export const viewport: Viewport = { colorScheme: 'only light', interactiveWidget: 'resizes-content', viewportFit: 'cover' };
 
 export default async function XGestaoRouteLayout({ children }: { children: ReactNode }) {
   const entitlement = await getCurrentXGestaoEntitlement();

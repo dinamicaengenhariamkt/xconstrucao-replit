@@ -14,7 +14,7 @@ export function MinhasObrasGrid({ obras, basePath, xgestao = false }: MinhasObra
   if (obras.length === 0) {
     return (
       <div className="text-center py-20" data-testid="empty-state-minhas-obras">
-        <IconConstruction className="text-5xl text-gray-300 mb-4 block" />
+        <IconConstruction className="text-5xl text-gray-300 mb-4 block in-data-[app=xgestao]:mx-auto" />
         <h3 className="text-lg font-bold text-gray-500 dark:text-muted-foreground">Nenhuma obra encontrada</h3>
         <p className="text-sm text-gray-400 dark:text-muted-foreground mt-1">Tente alterar os filtros de busca.</p>
       </div>

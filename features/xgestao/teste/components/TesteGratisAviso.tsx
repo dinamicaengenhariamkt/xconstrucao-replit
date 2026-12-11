@@ -50,7 +50,6 @@ function dispensarOferta() {
 }
 
 const DIA_MS = 86_400_000;
-const CARENCIA_INADIMPLENCIA_MS = 7 * DIA_MS;
 /** Faixa do +1 mês: aparece no último mês do teste (estratégia comercial). */
 const JANELA_BONUS_DIAS = 30;
 
@@ -155,17 +154,18 @@ export function TesteGratisAviso() {
         {linkAssinar('Assinar novamente')}
       </>
     );
-  } else if (perfil.inadimplente && perfil.renovaEm) {
-    const limite = new Date(new Date(perfil.renovaEm).getTime() + CARENCIA_INADIMPLENCIA_MS).toISOString();
+  } else if (perfil.emAtraso) {
     barra = (
       <>
         <span className="flex min-w-0 items-center gap-2" data-testid="xgestao-barra-inadimplente">
           <RiTimeLine className="shrink-0" />
           <span className="min-w-0">
-            Não conseguimos confirmar o pagamento. Regularize até {dataCurta(limite)} para continuar editando.
+            {perfil.emAtraso.bloqueada
+              ? 'Pagamento não confirmado: a conta está somente para leitura. Seus dados estão guardados.'
+              : <>Pagamento não confirmado. Regularize{perfil.emAtraso.ate ? ` até ${dataCurta(perfil.emAtraso.ate)}` : ''}; depois, criar e editar ficam desativados.</>}
           </span>
         </span>
-        {linkAssinar('Ver plano')}
+        {linkAssinar('Regularizar')}
       </>
     );
   } else if (noFree) {

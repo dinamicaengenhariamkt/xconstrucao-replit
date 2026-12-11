@@ -9,6 +9,7 @@ import { notificarInadimplentesExpirando } from '@features/planos/aviso-expiraca
 import { expirarTestesVencidos, TESTE_PROVIDER } from '@features/xgestao/teste/server/teste-service';
 import { aplicarTrocasVencidas, reprocessarAjustesPendentes } from '@features/xgestao/server/troca-marcas';
 import { listarAssinantesDetalhados } from '@features/xgestao/admin/server/assinantes';
+import { MOTIVO_ATRASO } from '@features/xgestao/admin/lib/situacao-assinante';
 import { tierLabel } from '@features/xgestao/admin/plano-label';
 import { bloqueioDoTeste } from '@features/xgestao/lib/acesso-plano';
 import { emailEnabledFromPrefs } from '@features/notificacoes/preferences';
@@ -164,6 +165,7 @@ export async function executarRotinaDiariaXgestao(opcoes: {
       entradaEm: new Date(d.entradaEm),
       obrasGerenciadas: d.obrasGerenciadas,
       saidaEm,
+      bloqueadaPorAtraso: d.situacao.codigo === 'somente_leitura' && d.situacao.motivo === MOTIVO_ATRASO,
     });
   }
   const linhaPorId = new Map(linhas.map((l) => [l.userId, l]));
@@ -255,7 +257,7 @@ async function enviarUm(
   }
   const data = email.tipo === 'volta_7d' || email.tipo === 'volta_30d'
     ? dataBrSp(linha.saidaEm)
-    : email.tipo === 'cancelamento_confirmado' || email.tipo.startsWith('teste_') || email.tipo === 'cobranca_atraso'
+    : email.tipo === 'cancelamento_confirmado' || email.tipo.startsWith('teste_') || email.tipo === 'cobranca_atraso' || email.tipo === 'cobranca_ultimo_aviso'
       ? dataBrSp(linha.situacao.ate)
       : null;
   const texto = conteudoEmail(email.tipo, { nome: primeiroNome(linha.nome), data });
@@ -280,4 +282,28 @@ async function enviarUm(
     await desfazer();
     return 'falha';
   }
+}
+
+/**
+ * 10/12/2026 — cancelou com o pagamento em atraso: o acesso acabou na hora, e
+ * a confirmação sai na hora também (a rotina diária não planeja este tipo).
+ */
+export async function confirmarCancelamentoImediato(userId: string, baseUrl: string): Promise<void> {
+  const [pessoa] = await db
+    .select({ email: users.email, nome: users.name, role: users.role, ativo: users.ativo })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!pessoa?.email || !pessoa.ativo) return;
+  const agora = new Date();
+  await enviarUm(
+    { userId, tipo: 'cancelamento_imediato', categoria: 'transacional', referencia: diaSp(agora) },
+    {
+      userId, email: pessoa.email, nome: pessoa.nome, role: pessoa.role, ativo: true, contaInterna: false,
+      marketing: { consentimentoEm: null, revogadoEm: null }, avisosAssinatura: true,
+      situacao: { codigo: 'somente_leitura', ate: null, diasRestantes: null },
+      cancelamentoPedidoEm: agora.toISOString(), entradaEm: agora, obrasGerenciadas: 0, saidaEm: agora,
+    },
+    baseUrl,
+  );
 }

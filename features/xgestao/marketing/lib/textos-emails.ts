@@ -95,11 +95,50 @@ export function conteudoEmail(tipo: TipoEmailXgestao, dados: DadosTexto): Conteu
           ola(dados.nome),
           'Não conseguimos confirmar o pagamento da sua assinatura do xgestão.',
           dados.data
-            ? `Para a conta não passar para somente leitura, regularize até ${dados.data}. Se já pagou, pode ignorar este aviso.`
-            : 'Para a conta não passar para somente leitura, regularize o pagamento. Se já pagou, pode ignorar este aviso.',
+            ? `Regularize até ${dados.data} para continuar usando tudo. Depois dessa data, criar e editar ficam desativados: a conta passa para somente leitura, com suas obras e registros guardados.`
+            : 'Regularize para continuar usando tudo. Sem o pagamento, criar e editar ficam desativados: a conta passa para somente leitura, com suas obras e registros guardados.',
+          'Dá para pagar com outro cartão. Se já pagou, pode ignorar este aviso. Se não quiser continuar, é só cancelar na mesma tela, sem custo.',
+        ],
+        botao: { texto: 'Regularizar pagamento', caminho: CAMINHO_ASSINATURA },
+        rodape: RODAPE_PRAZO,
+      };
+    case 'cobranca_ultimo_aviso':
+      return {
+        assunto: 'Último aviso: pagamento pendente no xgestão',
+        titulo: 'Sua conta está perto de ficar somente leitura',
+        paragrafos: [
+          ola(dados.nome),
+          dados.data
+            ? `O pagamento da sua assinatura continua pendente. Em ${dados.data}, criar e editar serão desativados.`
+            : 'O pagamento da sua assinatura continua pendente. Em poucos dias, criar e editar serão desativados.',
+          'Nada é apagado, e tudo volta assim que o pagamento for confirmado. Se já pagou, pode ignorar este aviso.',
+        ],
+        botao: { texto: 'Regularizar pagamento', caminho: CAMINHO_ASSINATURA },
+        rodape: RODAPE_PRAZO,
+      };
+    case 'cobranca_bloqueio':
+      return {
+        assunto: 'Sua conta do xgestão está somente para leitura',
+        titulo: 'Conta somente para leitura',
+        paragrafos: [
+          ola(dados.nome),
+          'O pagamento da sua assinatura não foi confirmado no prazo, então criar e editar foram desativados. Suas obras e registros continuam guardados e você pode consultar tudo.',
+          'Para voltar a editar, é só assinar de novo: a cobrança conta a partir do dia em que você voltar, sem pagar os dias parados. Se preferir, cancele na mesma tela.',
+        ],
+        botao: { texto: 'Voltar a usar', caminho: CAMINHO_ASSINATURA },
+        rodape: RODAPE_PRAZO,
+      };
+    case 'cancelamento_imediato':
+      return {
+        assunto: 'Cancelamento da assinatura do xgestão confirmado',
+        titulo: 'Cancelamento confirmado',
+        paragrafos: [
+          ola(dados.nome),
+          'Recebemos o cancelamento da sua assinatura. Nenhuma nova cobrança será feita e a que estava em aberto foi descartada.',
+          'A conta está em somente leitura e seus dados continuam guardados. Se mudar de ideia, é só assinar de novo na aba Plano das configurações.',
         ],
         botao: { texto: 'Ver minha assinatura', caminho: CAMINHO_ASSINATURA },
-        rodape: RODAPE_PRAZO,
+        rodape: RODAPE_CONTA,
       };
     case 'cancelamento_confirmado':
       return {

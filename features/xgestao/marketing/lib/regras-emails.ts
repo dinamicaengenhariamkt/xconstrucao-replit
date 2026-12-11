@@ -26,7 +26,10 @@ export const TIPOS_EMAIL = [
   'teste_acaba_1d',
   'teste_acabou',
   'cobranca_atraso',
+  'cobranca_ultimo_aviso',
+  'cobranca_bloqueio',
   'cancelamento_confirmado',
+  'cancelamento_imediato',
   'sem_obra_3d',
   'volta_7d',
   'volta_30d',
@@ -40,6 +43,9 @@ export const CATEGORIA_EMAIL: Record<TipoEmailXgestao, CategoriaEmail> = {
   teste_acaba_1d: 'transacional',
   teste_acabou: 'transacional',
   cobranca_atraso: 'transacional',
+  cobranca_ultimo_aviso: 'transacional',
+  cobranca_bloqueio: 'transacional',
+  cancelamento_imediato: 'transacional',
   cancelamento_confirmado: 'transacional',
   sem_obra_3d: 'marketing',
   volta_7d: 'marketing',
@@ -49,7 +55,13 @@ export const CATEGORIA_EMAIL: Record<TipoEmailXgestao, CategoriaEmail> = {
 /** Avisos de prazo da assinatura: obedecem ao switch `email_prazo`. */
 const AVISOS_DE_PRAZO: ReadonlySet<TipoEmailXgestao> = new Set([
   'teste_acaba_7d', 'teste_acaba_3d', 'teste_acaba_1d', 'teste_acabou', 'cobranca_atraso',
+  'cobranca_ultimo_aviso', 'cobranca_bloqueio',
 ]);
+
+/** Pagamento em atraso: o 2º aviso sai quando faltam até 3 dias para a conta travar. */
+export const DIAS_ULTIMO_AVISO_COBRANCA = 3;
+/** Aviso de conta travada: só nos primeiros dias, para não alcançar saídas antigas. */
+export const JANELA_BLOQUEIO_DIAS = 5;
 
 /** "Cadastrou e não criou obra": a partir de 3 dias, e só para quem entrou há até 30. */
 export const DIAS_SEM_OBRA = 3;
@@ -78,6 +90,8 @@ export interface LinhaRotinaEmail {
   /** Switch "Avisos sobre sua assinatura" (`email_prazo`); ausente = ligado. */
   avisosAssinatura: boolean;
   situacao: { codigo: CodigoSituacaoAssinante; ate: string | null; diasRestantes: number | null };
+  /** Somente leitura por pagamento não confirmado (e não por cancelamento). */
+  bloqueadaPorAtraso?: boolean;
   /** Quando pediu o cancelamento (situação `cancelamento_agendado`). */
   cancelamentoPedidoEm: string | null;
   /** Entrada no xgestão (`user_roles.criado_em`). */
@@ -127,7 +141,14 @@ export function emailsDoDia(linha: LinhaRotinaEmail, agora = new Date()): EmailP
     if (tipo) add(tipo, diaSp(ate));
   }
   if (codigo === 'teste_tolerancia' && ate) add('teste_acabou', diaSp(ate));
-  if (codigo === 'inadimplente' && ate) add('cobranca_atraso', diaSp(ate));
+  if (codigo === 'inadimplente' && ate) {
+    const ultimo = diasRestantes !== null && diasRestantes <= DIAS_ULTIMO_AVISO_COBRANCA;
+    add(ultimo ? 'cobranca_ultimo_aviso' : 'cobranca_atraso', diaSp(ate));
+  }
+  if (codigo === 'somente_leitura' && linha.bloqueadaPorAtraso && linha.saidaEm) {
+    const dias = (agora.getTime() - linha.saidaEm.getTime()) / DIA_MS;
+    if (dias >= 0 && dias <= JANELA_BLOQUEIO_DIAS) add('cobranca_bloqueio', diaSp(linha.saidaEm));
+  }
   if (codigo === 'cancelamento_agendado' && ate) add('cancelamento_confirmado', diaSp(linha.cancelamentoPedidoEm ?? ate));
 
   const diasDesdeEntrada = (agora.getTime() - linha.entradaEm.getTime()) / DIA_MS;

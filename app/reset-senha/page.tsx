@@ -66,12 +66,14 @@ function ResetSenhaContent() {
       if (response.ok) {
         toast({
           title: "Senha redefinida!",
-          description: "Sua senha foi atualizada com sucesso.",
+          description: data.aparelhosDesconectados
+            ? "Por segurança, sua conta foi desconectada de todos os aparelhos. Entre com a senha nova."
+            : "Sua senha foi atualizada com sucesso.",
         });
 
         setTimeout(() => {
-          router.push("/login");
-        }, 2000);
+          router.push(data.aparelhosDesconectados ? "/login?perfil=xgestao" : "/login");
+        }, data.aparelhosDesconectados ? 3000 : 2000);
       } else {
         toast({
           title: "Erro",

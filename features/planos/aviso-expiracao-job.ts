@@ -1,4 +1,4 @@
-import { and, eq, lt, sql } from "drizzle-orm";
+import { and, eq, lt, ne, sql } from "drizzle-orm";
 import { db } from "@shared/db/db";
 import {
   assinaturaEventos,
@@ -114,6 +114,9 @@ export async function notificarInadimplentesExpirando(
       .where(
         and(
           eq(assinaturas.status, "inadimplente"),
+          // 10/12/2026 — o xgestão tem os próprios avisos (regras-emails.ts):
+          // este texto e este link são do marketplace.
+          ne(assinaturas.persona, "xgestao"),
           lt(
             assinaturas.renovaEm,
             sql`NOW() - (${warnThresholdDays} || ' days')::interval`,

@@ -158,6 +158,9 @@ export function aguardandoPrimeiroPagamento(
   return Boolean(assinatura.fimTesteEm) || jaPagou === false;
 }
 
+/** Somente leitura por falta de pagamento; a rotina de e-mails compara por este texto. */
+export const MOTIVO_ATRASO = 'Pagamento não regularizado na carência';
+
 /** Situação comercial do assinante a partir da assinatura canônica (ou nenhuma). */
 export function situacaoAssinante(
   assinatura: AssinaturaParaSituacao | null,
@@ -190,7 +193,7 @@ export function situacaoAssinante(
   if (assinatura.provider === 'trial') motivo = 'Teste grátis encerrado sem assinatura';
   else if (!(Number(assinatura.preco) > 0)) motivo = 'Sem plano pago';
   else if (assinatura.status === 'cancelada' || assinatura.canceladaEm) motivo = 'Assinatura cancelada';
-  else if (assinatura.status === 'inadimplente') motivo = 'Pagamento não regularizado na carência';
+  else if (assinatura.status === 'inadimplente') motivo = MOTIVO_ATRASO;
   return situacao('somente_leitura', agora, null, motivo);
 }
 

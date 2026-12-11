@@ -1,5 +1,6 @@
 'use client';
 
+import { abrirArquivoAssinado } from '@features/xgestao/app-instalado/abrir-arquivo';
 import { useState } from 'react';
 import {
   DropdownMenu,
@@ -254,16 +255,14 @@ export function DocumentosSection({ obra, readOnly = false }: DocumentosSectionP
 
   // E2E-08 — "Baixar" assina no clique; a URL do detalhe pode ter expirado.
   const baixar = async (doc: ObraDocumento) => {
-    const url = await assinarDocumento(doc);
-    if (!url) {
+    const abriu = await abrirArquivoAssinado(() => assinarDocumento(doc));
+    if (!abriu) {
       toast({
         title: 'Não foi possível baixar o documento',
         description: 'Tente novamente em instantes.',
         variant: 'destructive',
       });
-      return;
     }
-    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const handleExcluir = async () => {
@@ -338,7 +337,7 @@ export function DocumentosSection({ obra, readOnly = false }: DocumentosSectionP
       {/* Empty state */}
       {documentos.length === 0 && (
         <div className="text-center py-16">
-          <IconFolderOpen className="text-gray-300 dark:text-gray-600 text-6xl mb-3 block" />
+          <IconFolderOpen className="text-gray-300 dark:text-gray-600 text-6xl mb-3 block in-data-[app=xgestao]:mx-auto" />
           <p className="text-base font-semibold text-gray-500 dark:text-muted-foreground">
             Nenhum documento cadastrado
           </p>

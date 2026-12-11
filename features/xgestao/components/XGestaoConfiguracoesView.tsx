@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -105,6 +105,14 @@ export function XGestaoConfiguracoesView({ isOwner = true }: { isOwner?: boolean
     if (requested && navItems.some((item) => item.id === requested)) setSection(requested);
   }, [requested, navItems]);
 
+  // No celular as abas rolam para o lado: a aberta precisa estar à vista.
+  const abasRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const barra = abasRef.current;
+    const aberta = barra?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (barra && aberta) barra.scrollLeft = aberta.offsetLeft - barra.offsetLeft - (barra.clientWidth - aberta.offsetWidth) / 2;
+  }, [section]);
+
   useEffect(() => {
     if (!perfil) return;
     setForm({
@@ -190,9 +198,9 @@ export function XGestaoConfiguracoesView({ isOwner = true }: { isOwner?: boolean
       </div>
 
       {/* PRD 55 — as abas encostam na borda da tela e esmaecem no fim: dá para ver que rolam para o lado. */}
-      <div className="-mx-6 mb-6 flex gap-2 overflow-x-auto px-6 pb-2 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] md:-mx-10 md:px-10 lg:hidden">
+      <div ref={abasRef} className="-mx-6 mb-6 flex gap-2 overflow-x-auto px-6 pb-2 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] md:-mx-10 md:px-10 lg:hidden">
         {navItems.map((item) => (
-          <Button key={item.id} variant={section === item.id ? 'default' : 'outline'} size="sm" onClick={() => setSection(item.id)} className="shrink-0">
+          <Button key={item.id} variant={section === item.id ? 'default' : 'outline'} size="sm" onClick={() => setSection(item.id)} className="shrink-0" aria-current={section === item.id ? 'page' : undefined}>
             <item.icon className="mr-2 size-4" />{item.label}
           </Button>
         ))}

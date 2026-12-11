@@ -6,7 +6,7 @@ import { cancelarAssinatura } from "@features/planos/assinatura-service";
 import { ehGatewayNaoConfigurado, MENSAGEM_PAGAMENTOS_INDISPONIVEIS } from "@features/planos/gateway";
 import { assertXgestaoUser } from "@features/xgestao/lib/entitlement";
 import { normalizarMotivoCancelamento } from "@features/xgestao/lib/motivo-cancelamento";
-import { executarRotinaDiariaXgestao } from "@features/xgestao/marketing/server/rotina-diaria";
+import { confirmarCancelamentoImediato, executarRotinaDiariaXgestao } from "@features/xgestao/marketing/server/rotina-diaria";
 import { getBaseUrl } from "@features/auth/api/auth-utils";
 import { db } from "@shared/db/db";
 import { xgestaoMembros } from "@shared/db/schema";
@@ -86,7 +86,11 @@ export async function POST(request: NextRequest) {
     return r;
   }
   // XG52: a confirmação de cancelamento sai na hora (a rotina diária não reenvia).
-  if (persona === "xgestao") {
+  if (persona === "xgestao" && !result.acessoAte) {
+    // 10/12/2026 — cancelou em atraso: acabou na hora, o texto é outro.
+    void confirmarCancelamentoImediato(guard.user.id, getBaseUrl(request))
+      .catch((err) => console.error("[cancelar] confirmação por e-mail falhou:", err instanceof Error ? err.message : err));
+  } else if (persona === "xgestao") {
     void executarRotinaDiariaXgestao({ baseUrl: getBaseUrl(request), somenteUsuarios: [guard.user.id], apenasCancelamento: true })
       .catch((err) => console.error("[cancelar] confirmação por e-mail falhou:", err instanceof Error ? err.message : err));
   }

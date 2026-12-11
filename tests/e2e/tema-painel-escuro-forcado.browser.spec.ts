@@ -47,9 +47,8 @@ test('escuro forçado do navegador: Claro fica claro e o Automático usa o nosso
   // #1C1F22 = 28,31,34: o nosso escuro, não a inversão do navegador.
   expect(fundoEscuro.every((v, i) => Math.abs(v - [28, 31, 34][i]) <= 6), `fundo no escuro: ${fundoEscuro}`).toBe(true);
 
-  // A logo fica no menu lateral (gaveta no celular): abre e confere que ela aparece clara.
-  await page.locator('[data-sidebar="trigger"]').click();
-  const logo = page.locator('[data-sidebar="sidebar"][data-mobile="true"] img[alt="XConstrução"]');
+  // No celular a logo fica no topo: confere que ela aparece clara.
+  const logo = page.locator('header img[alt="XConstrução"]');
   await expect(logo).toBeVisible();
   expect(await logo.evaluate((img) => getComputedStyle(img).filter)).toContain('invert');
 });

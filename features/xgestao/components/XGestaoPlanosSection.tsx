@@ -34,6 +34,7 @@ import {
   useCheckout,
   useConfirmarTroca,
   usePreviaTroca,
+  useRegularizarPagamento,
   type PreviaTroca,
   type TrocaError,
   usePerfilPlano,
@@ -192,7 +193,10 @@ export function XGestaoPlanosSection() {
   const bonusSemPagamento = Boolean(
     perfil?.acessoSeCancelar && perfil.renovaEm && perfil.acessoSeCancelar !== perfil.renovaEm,
   );
-  const podeCancelar = Boolean(perfil && !emTeste && !perfil.somenteLeitura && !cancelamentoAgendado && !perfil.inadimplente && perfil.plano !== 'free');
+  // 10/12/2026 — em atraso também cancela, inclusive com a conta já somente leitura.
+  const emAtraso = perfil?.emAtraso ?? null;
+  const podeCancelar = Boolean(perfil && !emTeste && !cancelamentoAgendado && (emAtraso || (!perfil.somenteLeitura && perfil.plano !== 'free')));
+  const regularizar = useRegularizarPagamento();
   // XG48 — com assinatura paga vigente, trocar de plano não passa pelo checkout.
   const modoTroca = Boolean(perfil?.assinaturaPaga && !emTeste && !perfil?.somenteLeitura && !cancelamentoAgendado);
   const trocaAgendada = perfil?.trocaAgendada ?? null;
@@ -277,9 +281,49 @@ export function XGestaoPlanosSection() {
       return;
     }
 
+    iniciarCheckout(plano, cicloDoCheckout(plano));
+  }
+
+  /** Em atraso: paga a fatura vencida ou, sem ela, assina o mesmo plano de novo. */
+  function regularizarPagamento() {
+    if (regularizar.isPending || checkout.isPending) return;
+    regularizar.mutate(undefined, {
+      onSuccess: (data) => {
+        if (data.acao === 'fatura') {
+          window.location.assign(data.url);
+          return;
+        }
+        if (data.acao === 'assinar') {
+          const plano = planos?.find((item) => item.id === data.planoId);
+          if (plano && perfil?.hasCpfCnpj) {
+            iniciarCheckout(plano, data.ciclo);
+            return;
+          }
+          if (plano) {
+            router.push('/xgestao/configuracoes?tab=empresa');
+            return;
+          }
+          toast({ title: 'Escolha um plano', description: 'O plano que você tinha não é mais vendido. Escolha um dos planos abaixo para continuar.' });
+          return;
+        }
+        toast(data.acao === 'processando'
+          ? { title: 'Pagamento recebido', description: 'A confirmação está a caminho. A conta é liberada sozinha em instantes.' }
+          : { title: 'Tudo certo com o pagamento', description: 'Não há nada em aberto na sua assinatura.' });
+      },
+      onError: (error) => {
+        if (error.code === 'SESSION_EXPIRED') {
+          erroTroca(error);
+          return;
+        }
+        toast({ title: 'Não foi possível abrir o pagamento', description: error.message, variant: 'destructive' });
+      },
+    });
+  }
+
+  function iniciarCheckout(plano: PlanoApi, ciclo: 'mensal' | 'anual') {
     setActiveRequest(plano.id);
     checkout.mutate(
-      { planoId: plano.id, ciclo: cicloDoCheckout(plano) },
+      { planoId: plano.id, ciclo },
       {
         // XG16 — só anuncia ativação quando ela de fato ocorreu. Com o gateway
         // Asaas o retorno é `kind: 'redirect'`: o usuário é levado ao checkout
@@ -346,6 +390,32 @@ export function XGestaoPlanosSection() {
 
   return (
     <div className="space-y-6" data-testid="xgestao-planos-section">
+      {emAtraso && (
+        <section
+          className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+          data-testid="xgestao-em-atraso"
+        >
+          <div className="flex min-w-0 gap-3">
+            <RiErrorWarningLine className="mt-0.5 size-5 shrink-0" />
+            <div className="min-w-0 space-y-1">
+              <p className="font-semibold">Pagamento do plano {emAtraso.planoNome} não confirmado</p>
+              <p>
+                {emAtraso.bloqueada
+                  ? 'A conta está somente para leitura e nada foi apagado. Para voltar a criar e editar, assine de novo: a cobrança conta a partir de hoje, sem pagar os dias parados.'
+                  : `Você usa tudo normalmente${emAtraso.ate ? ` até ${dataCurta(emAtraso.ate)}` : ''}. Depois, criar e editar ficam desativados até o pagamento. Dá para pagar com outro cartão, e a conta é liberada sozinha.`}
+              </p>
+            </div>
+          </div>
+          <Button
+            className="w-full shrink-0 sm:w-auto"
+            disabled={regularizar.isPending || checkout.isPending}
+            onClick={regularizarPagamento}
+            data-testid="button-regularizar-pagamento"
+          >
+            {regularizar.isPending || checkout.isPending ? 'Abrindo…' : emAtraso.bloqueada ? 'Voltar a usar' : 'Pagar agora'}
+          </Button>
+        </section>
+      )}
       {/* A faixa já existia nas telas de pagamento do marketplace e faltava
           justamente aqui, onde o empreiteiro xgestão troca de plano. */}
       <AvisoAmbienteTeste detalhe="Seu plano é ativado normalmente para você testar os recursos." />
@@ -370,11 +440,9 @@ export function XGestaoPlanosSection() {
                   Assinando durante o teste você ganha +1 mês grátis: a 1ª cobrança será só em {dataCurta(perfil.teste.primeiraCobrancaComBonus)}.
                 </p>
               )}
-              {cobranca && !cancelamentoAgendado && !emTeste && (
+              {cobranca && !cancelamentoAgendado && !emTeste && !emAtraso && (
                 <p className="mt-1 text-sm font-medium" data-testid="xgestao-plano-cobranca">
-                  {perfil.inadimplente
-                    ? <>Pagamento em atraso. Regularize para não perder a edição.</>
-                    : cobranca.proximaEm
+                  {cobranca.proximaEm
                       ? <>
                         {cobranca.primeiraCobranca ? '1ª cobrança' : 'Próxima cobrança'} em {dataCurta(cobranca.proximaEm)}:{' '}
                         {reais(cobranca.valor + cobranca.diferencaPendente)}
@@ -494,7 +562,9 @@ export function XGestaoPlanosSection() {
       {podeCancelar && (
         <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm" data-testid="xgestao-cancelar-assinatura">
           <p className="text-muted-foreground">
-            {bonusSemPagamento
+            {emAtraso
+              ? 'Não quer continuar? Ao cancelar, a cobrança em aberto é descartada e a conta fica somente para leitura. Nada é apagado.'
+              : bonusSemPagamento
               ? `Ao cancelar antes do 1º pagamento, o mês grátis do teste deixa de valer: você continua usando o plano até ${dataCurta(acessoSeCancelar!)}.`
               : <>Ao cancelar, as próximas cobranças param e você continua usando o plano até o fim do período já pago
                 {acessoSeCancelar ? ` (${dataCurta(acessoSeCancelar)})` : ''}.</>}
@@ -524,6 +594,13 @@ export function XGestaoPlanosSection() {
           <AlertDialogHeader>
             <AlertDialogTitle>Cancelar a assinatura?</AlertDialogTitle>
             <AlertDialogDescription>
+              {emAtraso ? (
+                <>
+                  A cobrança em aberto é descartada e nenhuma outra será feita.{' '}
+                  {emAtraso.bloqueada ? 'A conta continua' : 'A conta passa agora a ficar'} somente para leitura, e nada é
+                  apagado. Você pode assinar de novo quando quiser.
+                </>
+              ) : (<>
               {bonusSemPagamento
                 ? 'O mês grátis de quem assina no teste só vale com o 1º pagamento, uma vez por conta. Cancelando agora, nenhuma cobrança será feita e o mês grátis deixa de valer.'
                 : 'Nenhuma nova cobrança será feita.'}{' '}
@@ -531,6 +608,7 @@ export function XGestaoPlanosSection() {
               {acessoSeCancelar ? ` até ${dataCurta(acessoSeCancelar)}` : ' até o fim do período pago'}; depois, a conta fica
               somente para leitura e nada é apagado. Você pode assinar de novo quando quiser
               {bonusSemPagamento ? ', sem um novo mês grátis' : ''}.
+              </>)}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {/* CRM-03 — opcional: ajuda a entender por que as pessoas saem. */}
@@ -583,7 +661,7 @@ export function XGestaoPlanosSection() {
                       title: 'Assinatura cancelada',
                       description: data.acessoAte
                         ? `Seu acesso completo continua até ${dataCurta(data.acessoAte)}.`
-                        : 'Sua assinatura foi cancelada.',
+                        : 'Nenhuma nova cobrança será feita. A conta está somente para leitura, com tudo guardado.',
                     });
                   },
                   onError: (erro) => {

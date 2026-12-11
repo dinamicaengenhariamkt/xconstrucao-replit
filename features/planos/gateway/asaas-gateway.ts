@@ -31,6 +31,7 @@ import type {
   CheckoutInput,
   CheckoutResult,
   CobrancaPendente,
+  FaturaEmAtraso,
   GatewayPaymentStatus,
   NormalizedWebhookEvent,
   PaymentGateway,
@@ -266,6 +267,31 @@ export class AsaasGateway implements PaymentGateway {
       .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!));
     const proxima = pendentes[0];
     return proxima ? { id: proxima.id, valor: Number(proxima.value), vencimento: proxima.dueDate!.slice(0, 10) } : null;
+  }
+
+  /**
+   * 10/12/2026 — cartão recusado: o Asaas não tenta de novo; o cliente abre a
+   * fatura (`invoiceUrl`) e paga com um cartão válido. Pagar a própria fatura
+   * mantém o vencimento original: atrasar não ganha dias.
+   */
+  async faturaEmAtraso(gatewaySubscriptionId: string, desde: string): Promise<FaturaEmAtraso | null> {
+    const lista = await asaasRequest<{ data: AsaasPayment[] }>(
+      "GET",
+      `/subscriptions/${encodeURIComponent(gatewaySubscriptionId)}/payments?limit=100`,
+    );
+    const cobrancas = (lista.data ?? []).filter((p) => p.dueDate);
+    const vencida = cobrancas
+      .filter((p) => p.status === "OVERDUE" && p.invoiceUrl?.startsWith("https://"))
+      .sort((a, b) => b.dueDate!.localeCompare(a.dueDate!))[0];
+    if (vencida) {
+      return {
+        situacao: "aberta", id: vencida.id, valor: Number(vencida.value),
+        vencimento: vencida.dueDate!.slice(0, 10), url: vencida.invoiceUrl!,
+      };
+    }
+    const paga = cobrancas.some((p) =>
+      ["CONFIRMED", "RECEIVED", "RECEIVED_IN_CASH", "AWAITING_RISK_ANALYSIS"].includes(p.status) && p.dueDate!.slice(0, 10) >= desde);
+    return paga ? { situacao: "paga" } : null;
   }
 
   /**

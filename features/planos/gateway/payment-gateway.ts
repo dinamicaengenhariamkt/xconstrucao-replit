@@ -130,8 +130,20 @@ export interface CobrancaPendente {
   vencimento: string;
 }
 
+/** 10/12/2026 — xgestão: a fatura que deixou a assinatura em atraso. */
+export type FaturaEmAtraso =
+  | { situacao: "aberta"; id: string; valor: number; vencimento: string; url: string }
+  /** Já paga no gateway; falta o webhook chegar. */
+  | { situacao: "paga" };
+
 export interface PaymentGateway {
   readonly provider: string;
+  /**
+   * 10/12/2026 — fatura vencida da assinatura, com a página onde o cliente paga
+   * (inclusive com outro cartão). `desde` = vencimento em aberto (`YYYY-MM-DD`).
+   * `null` = não há fatura para pagar. Opcional: sem ele, o caminho é assinar de novo.
+   */
+  faturaEmAtraso?(gatewaySubscriptionId: string, desde: string): Promise<FaturaEmAtraso | null>;
   /**
    * XG48 — troca de plano: muda o valor da assinatura e das cobranças ainda
    * pendentes (`updatePendingPayments`). Opcional: adapters sem cobrança

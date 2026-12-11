@@ -20,7 +20,7 @@ export async function novoAssinanteHomologacao(
    * manual de dev. Para cenários que precisam de mais obras, links ou valores
    * públicos, como o antigo teste Premium oferecia.
    */
-  opcoes: { iniciarTeste?: boolean; assinar?: 'basic_plus' | 'premium' } = {},
+  opcoes: { iniciarTeste?: boolean; assinar?: 'basic' | 'basic_plus' | 'premium' } = {},
 ) {
   const email = uniqueEmail(`xg-homolog-${label}`);
   const base = `11${Date.now().toString().slice(-10)}`;
