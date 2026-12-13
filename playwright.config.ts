@@ -113,6 +113,7 @@ export default defineConfig({
         "**/xgestao-padrao-visual.browser.spec.ts",
         "**/auth-duas-abas.browser.spec.ts",
         "**/site-publico.browser.spec.ts",
+        "**/site-home-xgestao.browser.spec.ts",
       ],
       use: { ...devices["Desktop Chrome"] },
     },

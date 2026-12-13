@@ -1,5 +1,7 @@
 "use client";
 
+import type React from "react";
+
 import Link from "next/link";
 import Image from "next/image";
 import { GlassNav } from "@features/landing/components/GlassNav";
@@ -28,6 +30,10 @@ import { XGESTAO_LOGIN_HREF } from "@features/xgestao/routes";
 import { InstalarAppSecao } from "@features/landing/components/InstalarAppSecao";
 import { Reveal } from "@features/landing/components/Reveal";
 import { SiteTemaRaiz } from "@features/landing/components/SiteTemaRaiz";
+import { HeroVitrine, Sublinhado, classesHero } from "@features/landing/components/home/HeroVitrine";
+import { FluxoInovacao } from "@features/landing/components/home/FluxoInovacao";
+import { ObraAoVivo } from "@features/landing/components/home/ObraAoVivo";
+import { PlanosXgestao } from "@features/landing/components/home/PlanosXgestao";
 
 const FOCO =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#333333]/40 focus-visible:ring-offset-2 dark:focus-visible:ring-white/40 dark:focus-visible:ring-offset-[#1C1F22]";
@@ -49,7 +55,7 @@ const FUNCIONALIDADES_XGESTAO = [
 ];
 
 /** Conteúdo do card do xgestão (igual no card comum e no card destaque). */
-function XgestaoConteudo() {
+function XgestaoConteudo({ antesDoBotao }: { antesDoBotao?: React.ReactNode } = {}) {
   return (
     <>
       <span className={TILE}>
@@ -70,6 +76,7 @@ function XgestaoConteudo() {
         <p className="text-slate-700 dark:text-slate-200 text-sm font-bold mb-8">
           Teste grátis por 3 meses
         </p>
+        {antesDoBotao}
         <div className="mt-auto">
           <Link
             href="/cadastro?perfil=xgestao"
@@ -161,16 +168,19 @@ export default function HomePage() {
               style={{ textShadow: "0 4px 12px rgba(0,0,0,0.05)" }}
             >
               Reinventando as relações na{" "}
-              <span className="text-[#333333] dark:text-slate-300">construção civil</span>
+              <span className="relative inline-block text-[#333333] dark:text-slate-300">
+                construção civil
+                <Sublinhado />
+              </span>
             </h1>
             <p
-              className="text-lg sm:text-xl md:text-2xl text-slate-500 dark:text-slate-400 font-medium max-w-[700px] mx-auto leading-relaxed mb-12"
+              className={`text-lg sm:text-xl md:text-2xl text-slate-500 dark:text-slate-400 font-medium max-w-[700px] mx-auto leading-relaxed mb-12 ${classesHero.texto}`}
               data-testid="text-hero-subtitle"
             >
               Conectamos projetos a executores de excelência, com praticidade,
               precisão, previsibilidade e inovação em cada etapa.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className={`flex flex-col sm:flex-row gap-4 justify-center ${classesHero.botoes}`}>
               {isLoading ? (
                 <div
                   className="flex w-full flex-col sm:w-auto sm:flex-row gap-4 justify-center"
@@ -224,16 +234,8 @@ export default function HomePage() {
                 </>
               )}
             </div>
-            {/* Imagem ilustrativa (sem animação: pode ser o LCP no desktop) */}
-            <div className="mt-12 w-full">
-              <Image
-                src="/images/bg-homepage-dark.png"
-                alt="Ilustração XConstrução"
-                width={1000}
-                height={600}
-                className="w-full h-auto rounded-3xl shadow-[0_40px_80px_-40px_rgba(0,0,0,0.35)] ring-1 ring-black/5 dark:ring-white/10"
-              />
-            </div>
+            {/* Imagem do topo: é o LCP. Carrega com prioridade; a animação mexe só na posição. */}
+            <HeroVitrine />
           </div>
         </section>
 
@@ -296,25 +298,29 @@ export default function HomePage() {
                       className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-black/[0.04] blur-3xl dark:bg-white/10"
                     />
                     <div className="relative flex flex-col">
-                      <XgestaoConteudo />
-                    </div>
-
-                    {/* Painel visual: funcionalidades do xgestão */}
-                    <div className="relative flex flex-col rounded-2xl border border-black/[0.05] bg-white p-4 shadow-sm sm:p-6 md:p-8 dark:border-white/10 dark:bg-[#1C1F22]">
-                      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                      <XgestaoConteudo
+                        antesDoBotao={
+                          <ul className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {FUNCIONALIDADES_XGESTAO.map(({ Icon, title }) => (
                           <li
                             key={title}
-                            className="flex min-w-0 items-center gap-3 rounded-xl border border-black/[0.05] bg-[#F4F5F5] px-3 py-3 text-sm font-bold leading-snug text-[#333333] dark:border-white/10 dark:bg-[#2A2D30] dark:text-white"
+                            className="flex min-w-0 items-center gap-3 rounded-xl border border-black/[0.05] bg-white px-3 py-3 text-sm font-bold leading-snug text-[#333333] dark:border-white/10 dark:bg-[#1C1F22] dark:text-white"
                           >
-                            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#333333] ring-1 ring-black/5 dark:bg-[#1C1F22] dark:text-white dark:ring-white/10">
+                            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F5F5] text-[#333333] ring-1 ring-black/5 dark:bg-[#2A2D30] dark:text-white dark:ring-white/10">
                               <Icon className="text-lg" aria-hidden="true" />
                             </span>
                             <span className="min-w-0">{title}</span>
                           </li>
                         ))}
                       </ul>
-                      <div className="mt-6 flex justify-end lg:mt-auto lg:pt-6">
+                        }
+                      />
+                    </div>
+
+                    {/* Painel visual: a obra andando no xgestão + funcionalidades */}
+                    <div className="relative flex flex-col gap-6">
+                      <ObraAoVivo />
+                      <div className="flex justify-end">
                         <Link
                           href="/xgestao-inteligente#funcionalidades"
                           prefetch={false}
@@ -382,7 +388,7 @@ export default function HomePage() {
         </section>
 
         {/* Bento Features - Inovação em cada etapa */}
-        <section className="py-24 md:py-32 px-6 bg-[#fcfcfc] dark:bg-[#17191C]">
+        <section id="inovacao" className="py-24 md:py-32 px-6 bg-[#fcfcfc] dark:bg-[#17191C] scroll-mt-24">
           <div className="max-w-[1200px] mx-auto">
             <Reveal className="flex flex-col md:flex-row justify-between md:items-end mb-16 md:mb-20 gap-8">
               <div className="max-w-[600px]">
@@ -413,8 +419,14 @@ export default function HomePage() {
                 </Reveal>
               ))}
             </div>
+            <Reveal>
+              <FluxoInovacao />
+            </Reveal>
           </div>
         </section>
+
+        {/* Planos do xgestão: preços do mesmo banco do app */}
+        <PlanosXgestao />
 
         {/* Projetos em Destaque — curadoria dinâmica do admin (J25). Some quando vazio. */}
         {!isLoading && config.marketplaceVisivel && <ObrasDestaqueCarousel />}

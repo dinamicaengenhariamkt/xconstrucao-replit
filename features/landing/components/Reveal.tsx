@@ -1,12 +1,14 @@
 'use client';
 
 /**
- * Site público — o bloco aparece com um leve deslize quando entra na tela.
+ * Site público: o bloco aparece com um leve deslize quando entra na tela.
  * Uma vez só, curto (0,6 s), e desligado para quem pede menos movimento no
  * sistema (`prefers-reduced-motion`).
+ *
+ * 13/12/2026: sem biblioteca de animação. O mesmo efeito com o observador nativo
+ * do navegador e uma transição de CSS; tirou cerca de 40 KB de JavaScript da home.
  */
-import type { ReactNode } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 export function Reveal({
   children,
@@ -20,17 +22,32 @@ export function Reveal({
   y?: number;
   className?: string;
 }) {
-  const reduzir = useReducedMotion();
-  if (reduzir) return <div className={className}>{children}</div>;
+  const ref = useRef<HTMLDivElement>(null);
+  const [visivel, setVisivel] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+      setVisivel(true);
+      return;
+    }
+    const observador = new IntersectionObserver(([entrada]) => {
+      if (!entrada.isIntersecting) return;
+      setVisivel(true);
+      observador.disconnect();
+    }, { rootMargin: '0px 0px -60px 0px' });
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, []);
+
+  const estilo: CSSProperties = visivel
+    ? { opacity: 1, transform: 'none', transition: `opacity 0.6s cubic-bezier(0.22,1,0.36,1) ${delay}s, transform 0.6s cubic-bezier(0.22,1,0.36,1) ${delay}s` }
+    : { opacity: 0, transform: `translateY(${y}px)` };
+
   return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '0px 0px -60px 0px' }}
-      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay }}
-    >
+    <div ref={ref} className={className} style={estilo} data-revelado={visivel ? '' : undefined}>
       {children}
-    </motion.div>
+    </div>
   );
 }

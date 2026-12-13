@@ -103,10 +103,21 @@ test.describe('menu lateral no celular', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     }
 
-    // Computador e tablet deitado seguem com o menu lateral.
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(barra).toBeHidden();
-    await expect(page.locator('[data-slot="sidebar"]').getByRole('link', { name: 'Minhas Obras' })).toBeVisible();
+    // iPad em pé: igual ao celular, sem o menu lateral ocupando a tela.
+    const lateral = page.locator('[data-slot="sidebar"]').getByRole('link', { name: 'Minhas Obras' });
+    for (const [width, height] of [[768, 1024], [820, 1180]]) {
+      await page.setViewportSize({ width, height });
+      await expect(barra).toBeVisible();
+      await expect(lateral).toBeHidden();
+      expect(await page.evaluate(() => document.querySelector('[data-app="xgestao"] main')!.getBoundingClientRect().left)).toBe(0);
+    }
+
+    // Tablet deitado, notebook e computador seguem com o menu lateral.
+    for (const [width, height] of [[1024, 768], [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      await expect(barra).toBeHidden();
+      await expect(lateral).toBeVisible();
+    }
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByTestId('xgestao-barra-mais').click();

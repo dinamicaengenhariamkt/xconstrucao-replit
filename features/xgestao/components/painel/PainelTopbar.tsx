@@ -30,7 +30,7 @@ export interface PainelTopbarProps {
   itens?: ReactNode;
   onSair: () => void;
   testIdSair: string;
-  /** No celular a navegação fica na barra de baixo: sai o botão do menu e entra a logo. */
+  /** No celular e no tablet em pé a navegação fica na barra de baixo: sai o botão do menu e entra a logo. */
   comBarraInferior?: boolean;
 }
 
@@ -55,22 +55,22 @@ export function PainelTopbar({
     <header
       className={cn(
         'sticky top-0 z-10 flex h-20 shrink-0 items-center justify-between border-b border-gray-100 bg-white/80 px-4 py-2 backdrop-blur-md md:px-12 dark:border-border dark:bg-background/80',
-        comBarraInferior && 'max-md:h-16',
+        comBarraInferior && 'max-lg:h-16',
       )}
     >
-      <div className={cn('flex min-w-0 items-center gap-4', comBarraInferior && 'max-md:gap-3')}>
-        <SidebarTrigger icon={RiMenuLine} className={comBarraInferior ? 'max-md:hidden' : undefined} />
+      <div className={cn('flex min-w-0 items-center gap-4', comBarraInferior && 'max-lg:gap-3')}>
+        <SidebarTrigger icon={RiMenuLine} className={comBarraInferior ? 'max-lg:hidden' : undefined} />
         {comBarraInferior && (
           <Image
             src="/images/logo-xconstrucao-horizontal-01.png"
             alt="XConstrução"
             width={160}
             height={48}
-            className="h-9 w-auto md:hidden dark:invert"
+            className="h-9 w-auto lg:hidden dark:invert"
             loading="eager"
           />
         )}
-        <div className={comBarraInferior ? 'max-md:border-l max-md:border-border max-md:pl-3' : undefined}>
+        <div className={comBarraInferior ? 'max-lg:border-l max-lg:border-border max-lg:pl-3' : undefined}>
           <p className="text-sm font-bold text-gray-900 dark:text-foreground">xgestão</p>
           <p className="hidden text-xs text-muted-foreground sm:block">{subtitulo}</p>
         </div>

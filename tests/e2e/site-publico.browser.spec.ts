@@ -56,8 +56,17 @@ test.describe('site público — celular', () => {
         }
       });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), url).toBe(true);
-      // Tudo que entra com animação aparece depois de rolar.
-      expect(await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => getComputedStyle(e).opacity === '0').length), url).toBe(0);
+      // Tudo que entra com animação aparece depois de rolar. As animações em ciclo
+      // da home (data-testid animacao-*) e o que está animando agora ficam de fora.
+      expect(
+        await page.evaluate(
+          () =>
+            [...document.querySelectorAll('main *')].filter(
+              (e) => getComputedStyle(e).opacity === '0' && !e.closest('[data-testid^="animacao-"]') && e.getAnimations().length === 0,
+            ).length,
+        ),
+        url,
+      ).toBe(0);
     }
     await page.goto('/');
     await expect(page.getByTestId('link-acessar-xgestao')).toBeVisible();

@@ -12,6 +12,40 @@ import { XGESTAO_LOGIN_HREF } from '@features/xgestao/routes';
 import { SiteTemaBotao } from './SiteTemaBotao';
 import { useSiteTemaOpcional } from '../lib/site-tema';
 
+/** Seções da home no menu (13/12/2026): só xgestão. */
+const SECOES = [
+  { id: "inicio", rotulo: "Início" },
+  { id: "solucoes", rotulo: "Soluções" },
+  { id: "inovacao", rotulo: "Inovação" },
+  { id: "planos", rotulo: "Planos" },
+  { id: "instalar-app", rotulo: "App" },
+] as const;
+
+/** Na home, destaca no menu a seção que está na tela. */
+function useSecaoAtiva(ligado: boolean) {
+  const [ativa, setAtiva] = useState<string>("inicio");
+  useEffect(() => {
+    if (!ligado) return;
+    const visiveis = new Map<string, number>();
+    const observador = new IntersectionObserver((entradas) => {
+      for (const e of entradas) visiveis.set(e.target.id, e.isIntersecting ? e.intersectionRatio : 0);
+      let melhor = "inicio";
+      let maior = 0;
+      for (const { id } of SECOES) {
+        const r = visiveis.get(id) ?? 0;
+        if (r > maior) { maior = r; melhor = id; }
+      }
+      if (maior > 0) setAtiva(melhor);
+    }, { rootMargin: "-35% 0px -55% 0px", threshold: [0, 0.01, 0.25, 0.5, 1] });
+    for (const { id } of SECOES) {
+      const el = document.getElementById(id);
+      if (el) observador.observe(el);
+    }
+    return () => observador.disconnect();
+  }, [ligado]);
+  return ligado ? ativa : null;
+}
+
 const FOCO = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#333333]/40 dark:focus-visible:ring-white/40";
 
 /** Link do menu desktop; quando ativo, fica em negrito. */
@@ -50,7 +84,8 @@ export function GlassNav({ showAccessButton = true }: GlassNavProps) {
     ? "/acesso-plataforma"
     : XGESTAO_LOGIN_HREF;
   const accessLabel = config.marketplaceVisivel ? "Acesso à Plataforma" : "Acessar xgestão";
-  const inicioAtivo = pathname === "/";
+  const naHome = pathname === "/";
+  const secaoAtiva = useSecaoAtiva(naHome);
 
   useEffect(() => {
     setMounted(true);
@@ -86,34 +121,33 @@ export function GlassNav({ showAccessButton = true }: GlassNavProps) {
         </Link>
 
         {mounted && (
-          <SheetTrigger asChild className="md:hidden">
+          <SheetTrigger asChild className="lg:hidden">
             <button className={`p-2 rounded-full hover:opacity-70 transition-opacity ${FOCO}`} aria-label="Menu">
               <RiMenuLine className="h-6 w-6" />
             </button>
           </SheetTrigger>
         )}
         {!mounted && (
-          <button className="md:hidden p-2 hover:opacity-70 transition-opacity" aria-label="Menu">
+          <button className="lg:hidden p-2 hover:opacity-70 transition-opacity" aria-label="Menu">
             <RiMenuLine className="h-6 w-6" />
           </button>
         )}
 
-        <div className="hidden md:flex items-center gap-10">
-          <Link
-            className={linkDesktop(inicioAtivo)}
-            href="/#inicio"
-            aria-current={inicioAtivo ? "page" : undefined}
-            data-testid="link-nav-inicio"
-          >
-            Início
-          </Link>
-          <Link
-            className={linkDesktop(false)}
-            href="/#solucoes"
-            data-testid="link-nav-solucoes"
-          >
-            Soluções
-          </Link>
+        <div className="hidden lg:flex items-center gap-8">
+          {SECOES.map(({ id, rotulo }) => {
+            const ativo = secaoAtiva === id;
+            return (
+              <Link
+                key={id}
+                className={linkDesktop(ativo)}
+                href={`/#${id}`}
+                aria-current={ativo ? (id === "inicio" ? "page" : "location") : undefined}
+                data-testid={`link-nav-${id === "instalar-app" ? "app" : id}`}
+              >
+                {rotulo}
+              </Link>
+            );
+          })}
           {!isLoading && config.marketplaceVisivel && (
             <Link
               className={linkDesktop(false)}
@@ -168,23 +202,21 @@ export function GlassNav({ showAccessButton = true }: GlassNavProps) {
         <SheetTitle className="sr-only">Menu de navegação</SheetTitle>
         <div className={`flex flex-col h-full pt-8 ${sheetEscuro ? "dark" : ""}`}>
           <nav className="flex flex-col gap-2">
-            <Link
-              href="/#inicio"
-              onClick={() => setIsOpen(false)}
-              className={linkMobile(inicioAtivo)}
-              aria-current={inicioAtivo ? "page" : undefined}
-              data-testid="link-nav-inicio-mobile"
-            >
-              Início
-            </Link>
-            <Link
-              href="/#solucoes"
-              onClick={() => setIsOpen(false)}
-              className={linkMobile(false)}
-              data-testid="link-nav-solucoes-mobile"
-            >
-              Soluções
-            </Link>
+            {SECOES.map(({ id, rotulo }) => {
+              const ativo = secaoAtiva === id;
+              return (
+                <Link
+                  key={id}
+                  href={`/#${id}`}
+                  onClick={() => setIsOpen(false)}
+                  className={linkMobile(ativo)}
+                  aria-current={ativo ? (id === "inicio" ? "page" : "location") : undefined}
+                  data-testid={`link-nav-${id === "instalar-app" ? "app" : id}-mobile`}
+                >
+                  {rotulo}
+                </Link>
+              );
+            })}
             {!isLoading && config.marketplaceVisivel && (
               <Link
                 href="/#projetos"

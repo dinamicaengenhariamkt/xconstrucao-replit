@@ -536,7 +536,7 @@ input[type="search"]::-webkit-search-cancel-button {
 
 /* Barra de baixo do xgestão: sai de cena com o teclado do Android aberto, para
    sobrar tela ao digitar. No iPhone o teclado já fica por cima dela. */
-@media (max-width: 767px) and (max-height: 620px) and (pointer: coarse) {
+@media (max-width: 1023px) and (max-height: 620px) and (pointer: coarse) {
   [data-app="xgestao"]:has(:is(input, textarea):focus) [data-barra-inferior] { display: none; }
 }
 
@@ -545,7 +545,13 @@ input[type="search"]::-webkit-search-cancel-button {
 [data-app="xgestao"] { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
 [data-app="xgestao"] [data-slot="sidebar-container"] { padding-left: env(safe-area-inset-left); }
 
+/* Tablet em pé (768 a 1023 px): mesma navegação do celular, pela barra de baixo.
+   O menu lateral volta a partir de 1024 px (tablet deitado, notebook, computador). */
+@media (min-width: 768px) and (max-width: 1023px) {
+  [data-app="xgestao"] > [data-slot="sidebar"] { display: none; }
+}
+
 /* Só em desenvolvimento: o botão do React Query cobria o "Mais" da barra de baixo. */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   body:has([data-barra-inferior]) .tsqd-open-btn-container { margin-bottom: 4.5rem; }
 }

@@ -63,8 +63,8 @@ function Conteudo({ titulo, icone: IconeItem, ativo }: { titulo: string; icone: 
 /**
  * Navegação do xgestão no celular (10/12/2026), no navegador ou no app instalado:
  * barra fixa embaixo com as telas principais e "Mais" para o resto. Substitui a
- * gaveta lateral, que pedia dois toques a cada troca de tela. A partir de 768 px
- * quem aparece é o menu lateral de sempre.
+ * gaveta lateral, que pedia dois toques a cada troca de tela. Vale também para o
+ * iPad em pé (até 1023 px); a partir de 1024 px aparece o menu lateral de sempre.
  */
 export function BarraInferior({ isOwner, podeVerFornecedores }: { isOwner: boolean; podeVerFornecedores: boolean }) {
   const pathname = usePathname();
@@ -80,7 +80,7 @@ export function BarraInferior({ isOwner, podeVerFornecedores }: { isOwner: boole
       <nav
         aria-label="Navegação principal"
         data-barra-inferior
-        className="shrink-0 border-t border-gray-100 bg-white pb-[env(safe-area-inset-bottom)] md:hidden dark:border-border dark:bg-background"
+        className="shrink-0 border-t border-gray-100 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden dark:border-border dark:bg-background"
       >
         <div className="flex h-16">
           {itens.map((item) => {
@@ -119,7 +119,7 @@ export function BarraInferior({ isOwner, podeVerFornecedores }: { isOwner: boole
         <SheetContent
           side="bottom"
           data-testid="xgestao-menu-mais"
-          className="max-h-[85dvh] overflow-y-auto rounded-t-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] data-[state=closed]:duration-200 data-[state=open]:duration-300 md:hidden"
+          className="max-h-[85dvh] overflow-y-auto rounded-t-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] data-[state=closed]:duration-200 data-[state=open]:duration-300 md:mx-auto md:max-w-lg lg:hidden"
         >
           <MenuMais
             isOwner={isOwner}

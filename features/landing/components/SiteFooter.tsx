@@ -8,7 +8,7 @@ import { XGESTAO_LOGIN_HREF } from "@features/xgestao/routes";
 
 const FOCO = "rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#333333]/40 dark:focus-visible:ring-white/40";
 const LINK = `text-sm text-slate-500 transition-colors hover:text-[#333333] dark:text-slate-400 dark:hover:text-white ${FOCO}`;
-const TITULO = "text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400";
+const TITULO = "text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400";
 
 const COLUNAS: { titulo: string; links: { label: string; href: string }[] }[] = [
   {
