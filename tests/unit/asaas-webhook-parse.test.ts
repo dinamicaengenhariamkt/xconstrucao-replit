@@ -2,7 +2,7 @@ import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AsaasGateway, tipoDoEventoAsaas } from '../../features/planos/gateway/asaas-gateway';
 import { ManualGateway } from '../../features/planos/gateway/manual-gateway';
-import { conferirChaveAsaas, exigirChaveAsaasCoerente } from '../../shared/lib/asaas-client';
+import { conferirChaveAsaas, credenciaisAsaas, exigirChaveAsaasCoerente } from '../../shared/lib/asaas-client';
 
 /**
  * TST-01 — autenticação e mapeamento do webhook do Asaas.
@@ -157,4 +157,20 @@ test('PAG-08 chave do Asaas precisa combinar com o ambiente', () => {
   assert.doesNotThrow(() => exigirChaveAsaasCoerente({ ...errado, NODE_ENV: 'development' }));
   assert.throws(() => exigirChaveAsaasCoerente({ ...errado, NODE_ENV: 'production' }), /^Error: \[asaas\] configuração incoerente/);
   assert.doesNotThrow(() => exigirChaveAsaasCoerente({ PAYMENT_GATEWAY: 'asaas', ASAAS_ENVIRONMENT: 'production', ASAAS_API_KEY: prod, NODE_ENV: 'production' }));
+});
+
+test('credenciaisAsaas: produção usa o par _PRODUCAO; sandbox ignora', () => {
+  const env = {
+    ASAAS_API_KEY: '$aact_hmlg_sandbox', ASAAS_WEBHOOK_TOKEN: 'token-sandbox',
+    ASAAS_API_KEY_PRODUCAO: '$aact_prod_real', ASAAS_WEBHOOK_TOKEN_PRODUCAO: 'token-prod',
+  };
+  assert.deepEqual(credenciaisAsaas({ ...env, ASAAS_ENVIRONMENT: 'sandbox' }), { apiKey: '$aact_hmlg_sandbox', webhookToken: 'token-sandbox' });
+  assert.deepEqual(credenciaisAsaas({ ...env, ASAAS_ENVIRONMENT: 'production' }), { apiKey: '$aact_prod_real', webhookToken: 'token-prod' });
+  // Sem o par de produção, cai no par comum (e a conferência barra chave de sandbox).
+  const semPar = { ASAAS_API_KEY: '$aact_hmlg_sandbox', ASAAS_WEBHOOK_TOKEN: 'token-sandbox', ASAAS_ENVIRONMENT: 'production' };
+  assert.deepEqual(credenciaisAsaas(semPar), { apiKey: '$aact_hmlg_sandbox', webhookToken: 'token-sandbox' });
+  assert.equal(conferirChaveAsaas({ ...semPar, PAYMENT_GATEWAY: 'asaas' }).ok, false);
+  // Virada: só ASAAS_ENVIRONMENT muda; com o par salvo, a conferência passa.
+  assert.equal(conferirChaveAsaas({ ...env, PAYMENT_GATEWAY: 'asaas', ASAAS_ENVIRONMENT: 'production' }).ok, true);
+  assert.equal(conferirChaveAsaas({ ...env, PAYMENT_GATEWAY: 'asaas', ASAAS_ENVIRONMENT: 'sandbox' }).ok, true);
 });

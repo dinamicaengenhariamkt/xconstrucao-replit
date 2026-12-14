@@ -5,6 +5,7 @@
  * headers crus deixava esse segredo no banco (e em qualquer dump/backup dele).
  * Nomes em minúsculas: é como `Headers.forEach` os entrega.
  */
+import { credenciaisAsaas } from "@shared/lib/asaas-client";
 const CABECALHOS_SENSIVEIS = new Set(["asaas-access-token", "access_token", "authorization", "cookie"]);
 
 export function semCabecalhosSensiveis(headers: Record<string, string>): Record<string, string> {
@@ -23,6 +24,6 @@ export function semCabecalhosSensiveis(headers: Record<string, string>): Record<
  * a checagem da rota, que continua exigindo o token do provedor.
  */
 export function cabecalhosParaRetry(salvos: Record<string, string>): Record<string, string> {
-  const token = process.env.ASAAS_WEBHOOK_TOKEN;
+  const token = credenciaisAsaas().webhookToken;
   return token ? { ...salvos, "asaas-access-token": token } : salvos;
 }

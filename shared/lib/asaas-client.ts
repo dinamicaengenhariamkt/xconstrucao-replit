@@ -65,6 +65,24 @@ export function isAsaasSandbox(): boolean {
  * Função pura sobre o env: nunca devolve nem loga a chave, só o motivo.
  * Só confere quando `PAYMENT_GATEWAY=asaas`.
  */
+/**
+ * Chave de API e token do webhook do ambiente em uso. Com
+ * `ASAAS_ENVIRONMENT=production`, usa o par `ASAAS_API_KEY_PRODUCAO` e
+ * `ASAAS_WEBHOOK_TOKEN_PRODUCAO` quando existir: as duas contas (sandbox e
+ * produção) ficam salvas lado a lado e a virada é trocar um segredo só.
+ * Sem o par de produção, cai em `ASAAS_API_KEY`/`ASAAS_WEBHOOK_TOKEN` e a
+ * conferência abaixo recusa chave de sandbox em produção.
+ */
+export function credenciaisAsaas(
+  env: Record<string, string | undefined> = process.env,
+): { apiKey: string; webhookToken: string } {
+  const producao = env.ASAAS_ENVIRONMENT === "production";
+  return {
+    apiKey: (producao && env.ASAAS_API_KEY_PRODUCAO) || env.ASAAS_API_KEY || "",
+    webhookToken: (producao && env.ASAAS_WEBHOOK_TOKEN_PRODUCAO) || env.ASAAS_WEBHOOK_TOKEN || "",
+  };
+}
+
 export type ConferenciaChaveAsaas = { ok: true } | { ok: false; motivo: string };
 
 export function conferirChaveAsaas(
@@ -75,14 +93,14 @@ export function conferirChaveAsaas(
   if (ambiente !== "sandbox" && ambiente !== "production") {
     return { ok: false, motivo: `ASAAS_ENVIRONMENT ausente ou inválido ("${ambiente ?? ""}"); use sandbox ou production.` };
   }
-  const chave = env.ASAAS_API_KEY ?? "";
+  const chave = credenciaisAsaas(env).apiKey;
   if (!chave) return { ok: false, motivo: "ASAAS_API_KEY não configurada." };
   const chaveDeSandbox = chave.includes("_hmlg_");
   if (ambiente === "sandbox" && !chaveDeSandbox) {
     return { ok: false, motivo: "ASAAS_ENVIRONMENT=sandbox, mas a ASAAS_API_KEY é de produção." };
   }
   if (ambiente === "production" && chaveDeSandbox) {
-    return { ok: false, motivo: "ASAAS_ENVIRONMENT=production, mas a ASAAS_API_KEY é de sandbox (_hmlg_)." };
+    return { ok: false, motivo: "ASAAS_ENVIRONMENT=production, mas a chave em uso é de sandbox (_hmlg_); confira ASAAS_API_KEY_PRODUCAO." };
   }
   return { ok: true };
 }
@@ -106,7 +124,7 @@ export function getAsaasCheckoutUrl(checkoutId: string): string {
 }
 
 function getApiKey(): string {
-  const key = process.env.ASAAS_API_KEY;
+  const key = credenciaisAsaas().apiKey;
   if (!key) throw new Error("[asaas] ASAAS_API_KEY não configurado");
   return key;
 }

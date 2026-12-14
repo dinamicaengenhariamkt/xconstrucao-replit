@@ -26,6 +26,7 @@ import {
   type AsaasCustomerList,
   type AsaasPayment,
   type AsaasSubscription,
+  credenciaisAsaas,
 } from "@shared/lib/asaas-client";
 import type {
   CheckoutInput,
@@ -344,7 +345,7 @@ export class AsaasGateway implements PaymentGateway {
     // Comparação em tempo constante (timingSafeEqual sobre SHA-256 dos valores,
     // para não vazar comprimento). Este é o controle que impede um POST forjado
     // de confirmar pagamento de obra / aprovar subconta.
-    const expectedToken = process.env.ASAAS_WEBHOOK_TOKEN ?? "";
+    const expectedToken = credenciaisAsaas().webhookToken;
     const allowedIps = (process.env.ASAAS_WEBHOOK_IPS ?? "")
       .split(",")
       .map((s) => s.trim())
