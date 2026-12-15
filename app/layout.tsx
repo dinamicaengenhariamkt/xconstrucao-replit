@@ -5,6 +5,7 @@ import { Providers } from "@shared/components/providers";
 import { StructuredData } from "@features/landing/components/StructuredData";
 import { BackToTop } from "@features/landing/components/BackToTop";
 import { generateOrganizationSchema, BASE_URL } from "@features/landing/seo/seo-utils";
+import { Medicao } from "@features/observabilidade/components/Medicao";
 import { SCRIPT_CAPTURA_INSTALACAO } from "@features/pwa/lib/captura-instalacao";
 
 const manrope = Manrope({
@@ -75,6 +76,7 @@ export default function RootLayout({
         <StructuredData data={generateOrganizationSchema()} />
         <Providers>{children}</Providers>
         <BackToTop />
+        <Medicao />
       </body>
     </html>
   );

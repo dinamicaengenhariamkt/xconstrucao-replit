@@ -18,6 +18,8 @@ const LIBERADOS = new Set([
   'features/auth/store/auth-store.ts', // login, saída e a renovação em si
   'features/auth/utils/authenticated-fetch.ts', // fetchSeguro, com fetch só para Request
   'features/admin/components/ImpersonationBanner.tsx', // consulta silenciosa do "Ver como"
+  'features/observabilidade/lib/navegador.ts', // envia a medição ao SigNoz, não fala com a nossa API
+  'features/observabilidade/server/servidor.ts', // idem, pelo servidor
 ]);
 
 function resolver(de: string, alvo: string): string | null {

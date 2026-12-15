@@ -57,7 +57,7 @@ for (const tela of TELAS) {
         await db.delete(sessions).where(eq(sessions.userId, dono.id));
         await vencerAcesso();
         await page.getByTestId('button-criar-etapa').click();
-        await expect(page.getByText(/Sua sessão terminou/).first()).toBeVisible();
+        await expect(page.getByText(/Sua sessão expirou/).first()).toBeVisible();
         await expect(page.getByText('Não autenticado')).toHaveCount(0);
         await expect(page.getByTestId('xgestao-aviso-sessao')).toBeAttached();
         await expect(page.getByTestId('input-etapa-desc')).toHaveValue('Três demãos');

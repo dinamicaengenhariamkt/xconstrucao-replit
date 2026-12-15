@@ -75,7 +75,7 @@ describe('sessão vencida no xgestão', () => {
     await assert.rejects(() => fetchWithSessionRefresh('/api/x'), SessionExpiredError);
     assert.equal(renovacoes, 1);
     cenario('/xgestao', false, [json(401, {})]);
-    await assert.rejects(() => apiRequest('GET', '/api/x'), /Sua sessão terminou/);
+    await assert.rejects(() => apiRequest('GET', '/api/x'), /Sua sessão expirou/);
     assert.equal(renovacoes, 1);
   });
 

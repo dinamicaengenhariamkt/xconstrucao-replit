@@ -346,6 +346,9 @@ async function initializeNodeRuntime() {
 
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    // Medição no SigNoz: só liga no app publicado e nunca impede o boot.
+    await import("@features/observabilidade/server/servidor").then((m) => m.iniciarMedicaoServidor()).catch(() => {});
+
     // REV-01 — colunas e tabelas que o código já lê com `select()` sem lista.
     // Rápido e com `await`: o servidor só atende depois disto. Nunca derruba o
     // processo; o bootstrap completo e o health check de schema cobrem o resto.

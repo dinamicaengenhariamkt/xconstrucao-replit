@@ -6,6 +6,7 @@
  * Falhas no write ao banco são silenciosas — nunca derrubam o app.
  */
 import pino from "pino";
+import { medirErro, medirRotina } from "@features/observabilidade/server/servidor";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -90,6 +91,7 @@ export async function logError(
 
   // 1. Pino stdout (sempre — mesmo se o banco falhar)
   logger[level]({ route, userId, source, meta }, message);
+  if (level === "error" || level === "fatal") medirErro(message, route, source);
 
   // 2. Persistência no banco (silenciosa em falha)
   const pool = await getPool();
@@ -139,6 +141,7 @@ export async function logJobRun(
   } else {
     logger.info({ job, status }, `[job] ${job} — ${status}`);
   }
+  if (status !== "running") medirRotina(job, status === "error", start, now);
 
   // 2. Persistência no banco
   const pool = await getPool();

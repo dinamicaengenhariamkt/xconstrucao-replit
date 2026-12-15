@@ -77,7 +77,7 @@ export function AvisoConexao() {
           data-testid="xgestao-aviso-sessao"
         >
           <RiLockLine className="shrink-0" aria-hidden />
-          <span className="min-w-0 flex-1">Sua sessão terminou.</span>
+          <span className="min-w-0 flex-1">Sua sessão expirou por segurança. Entre de novo e continue de onde parou.</span>
           <a href={XGESTAO_LOGIN_HREF} target="_blank" rel="noopener" className="font-semibold underline underline-offset-2">
             Entrar de novo
           </a>

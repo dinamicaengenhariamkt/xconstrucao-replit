@@ -30,7 +30,7 @@ export function renovaSessaoSozinho(): boolean {
 /** Avisa a faixa do painel que a sessão acabou (`true`) ou voltou (`false`). */
 export const EVENTO_SESSAO = 'xgestao:sessao-encerrada';
 export const MENSAGEM_SESSAO_ENCERRADA =
-  'Sua sessão terminou. Entre de novo para continuar: o que você preencheu continua aqui.';
+  'Sua sessão expirou por segurança. Entre de novo para continuar: o que você preencheu continua aqui.';
 const MENSAGEM_SESSAO_INCERTA = 'Não foi possível confirmar seu acesso agora. Tente de novo em instantes.';
 
 let sessaoEncerrada = false;
