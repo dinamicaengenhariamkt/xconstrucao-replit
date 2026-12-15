@@ -285,7 +285,7 @@ export interface MembroEquipe {
   iniciais: string;
   cor: string;
   papel: string;
-  tipo: 'contratante' | 'engenheiro' | 'mestre' | 'equipe';
+  tipo: 'contratante' | 'engenheiro' | 'mestre' | 'equipe' | 'material';
   telefone?: string;
   email?: string;
   registro?: string;

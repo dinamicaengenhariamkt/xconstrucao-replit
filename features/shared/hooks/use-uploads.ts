@@ -181,7 +181,7 @@ export function useUpload() {
 }
 
 export async function deleteUpload(id: string): Promise<void> {
-  const res = await fetch(`/api/uploads/${id}`, { method: 'DELETE', credentials: 'include' });
+  const res = await fetchSeguro(`/api/uploads/${id}`, { method: 'DELETE', credentials: 'include' });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(text || `${res.status}`);

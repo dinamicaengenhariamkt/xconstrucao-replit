@@ -39,18 +39,17 @@ export function montarUserData(user: User): SessionUserData {
 }
 
 /**
- * Emite a sessão completa: cria access/refresh tokens, registra a sessão no banco
- * e devolve a NextResponse já com os cookies setados e headers no-store.
- * `ip`/`userAgent` vêm do request original.
+ * Registra a sessão no banco e devolve o timeout configurado (em segundos).
+ *
+ * Todo login PRECISA passar por aqui: `/api/auth/refresh` só renova sessão
+ * registrada. O login com Google não registrava, e a pessoa era derrubada quando
+ * o acesso de 15 min vencia (15/12/2026).
  */
-export async function emitirSessao(
-  userData: SessionUserData,
+export async function registrarSessao(
+  userId: string,
+  refreshToken: string,
   opts: { rememberMe: boolean; ip: string; userAgent: string | null },
-): Promise<NextResponse> {
-  const { rememberMe, ip, userAgent } = opts;
-  const accessToken = createAccessToken(userData);
-  const refreshToken = createRefreshToken(userData.id, rememberMe);
-
+): Promise<number | null> {
   // J30 — timeout de sessão por inatividade (seguranca.timeout, minutos). Quando
   // setado, encurta a janela de refresh/sessão; ausente → mantém 7/30 dias.
   const { getSessionTimeoutMinutes } = await import(
@@ -60,24 +59,38 @@ export async function emitirSessao(
   const timeoutSeconds = timeoutMin ? timeoutMin * 60 : null;
 
   try {
-    const sessionToken = createHash("sha256").update(refreshToken).digest("hex");
     const refreshMaxAgeMs = timeoutSeconds
       ? timeoutSeconds * 1000
-      : (rememberMe ? 30 : 7) * 24 * 60 * 60 * 1000;
+      : (opts.rememberMe ? 30 : 7) * 24 * 60 * 60 * 1000;
     await db.insert(sessions).values({
-      sessionToken,
-      userId: userData.id,
+      sessionToken: createHash("sha256").update(refreshToken).digest("hex"),
+      userId,
       expires: new Date(Date.now() + refreshMaxAgeMs),
-      userAgent,
-      ip,
+      userAgent: opts.userAgent,
+      ip: opts.ip,
       lastUsedAt: new Date(),
     });
-    // J29 — registra o último login (cobre login normal e 2º passo do 2FA, que
-    // chamam emitirSessao). Best-effort: falha aqui não impede a sessão.
-    await updateUserLastLogin(userData.id, new Date());
+    // J29 — registra o último login. Best-effort: falha aqui não impede a sessão.
+    await updateUserLastLogin(userId, new Date());
   } catch (err) {
     console.error("Falha ao registrar sessão:", err);
   }
+  return timeoutSeconds;
+}
+
+/**
+ * Emite a sessão completa: cria access/refresh tokens, registra a sessão no banco
+ * e devolve a NextResponse já com os cookies setados e headers no-store.
+ * `ip`/`userAgent` vêm do request original.
+ */
+export async function emitirSessao(
+  userData: SessionUserData,
+  opts: { rememberMe: boolean; ip: string; userAgent: string | null },
+): Promise<NextResponse> {
+  const { rememberMe } = opts;
+  const accessToken = createAccessToken(userData);
+  const refreshToken = createRefreshToken(userData.id, rememberMe);
+  const timeoutSeconds = await registrarSessao(userData.id, refreshToken, opts);
 
   // J23 — multi-role: anexa os papéis efetivos (primário + aditivos) ao payload do
   // client. Não vai no token (que carrega só o papel primário). Best-effort.

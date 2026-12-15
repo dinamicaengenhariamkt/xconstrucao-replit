@@ -13,6 +13,10 @@ import { emXgestao } from '@features/xgestao/sincronia/envio';
 
 /** A última renovação parou na rede, não numa recusa do servidor. */
 let falhaDeRede = false;
+/** O servidor falhou (5xx) ao renovar: não prova que a sessão acabou. */
+let falhaDoServidor = false;
+/** A última renovação não deu certo, mas também não foi recusada. */
+export const renovacaoInconclusiva = () => falhaDeRede || falhaDoServidor;
 
 // Tipos
 interface User {
@@ -155,7 +159,7 @@ export const useAuthStore = create<AuthState>()(
 
             // Sem sinal não é sem sessão: no xgestão, queda de rede ao abrir a
             // tela não apaga o usuário. O servidor segue decidindo o acesso.
-            if (!success && !(falhaDeRede && emXgestao())) {
+            if (!success && !(renovacaoInconclusiva() && emXgestao())) {
               setUser(null);
             }
           } catch (error) {
@@ -200,6 +204,7 @@ export const useAuthStore = create<AuthState>()(
                 );
 
                 falhaDeRede = false;
+                falhaDoServidor = res.status >= 500;
                 if (!res.ok) return false;
 
                 const data = await res.json();

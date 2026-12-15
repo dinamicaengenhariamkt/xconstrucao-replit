@@ -23,6 +23,7 @@ import { useUpload } from '@features/shared/hooks/use-uploads';
 import { formatPhone, unformatPhone, isPhoneValid } from '@shared/lib/masks';
 import { IDIOMA_OPTIONS, TIMEZONE_OPTIONS } from '@features/perfil/constants';
 import { FieldRow, SectionTitle, SelectField } from './blocos';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 function SessoesAtivasCard() {
   const { toast } = useToast();
@@ -190,7 +191,7 @@ export function SecaoPerfilAdmin() {
     if (!senhaValida) return;
     setSenhaLoading(true);
     try {
-      const res = await fetch('/api/auth/change-password', {
+      const res = await fetchSeguro('/api/auth/change-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

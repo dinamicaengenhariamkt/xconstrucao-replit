@@ -17,7 +17,7 @@ const createSchema = z
   .object({
     nome: z.string().trim().min(1).max(120),
     papel: z.string().trim().max(120).optional().default(""),
-    tipo: z.enum(["contratante", "engenheiro", "mestre", "equipe"]).optional(),
+    tipo: z.enum(["contratante", "engenheiro", "mestre", "equipe", "material"]).optional(),
     cor: z.string().trim().max(40).optional(),
     telefone: z.string().trim().max(40).nullable().optional(),
     email: z.string().trim().max(160).nullable().optional(),
@@ -87,6 +87,12 @@ async function criar(request: NextRequest, ctx: { params: Promise<{ id: string }
     return r;
   }
   const data = parsed.data;
+  // "Material" (loja, fornecedor) só existe na obra do xgestão.
+  if (data.tipo === "material" && access.obra.clienteId !== null) {
+    const r = NextResponse.json({ message: "Dados inválidos" }, { status: 400 });
+    setNoCacheHeaders(r);
+    return r;
+  }
   if (access.obra.clienteId === null && data.valorContrato != null && !dinheiroApiValido(data.valorContrato)) {
     const r = NextResponse.json({ message: "Informe o contrato com no máximo duas casas decimais." }, { status: 400 });
     setNoCacheHeaders(r);

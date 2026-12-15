@@ -23,6 +23,7 @@ import {
   IconClose,
   IconPhotoCamera,
 } from '@shared/components/icons';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 interface RegistrarMedicaoModalProps {
   open: boolean;
@@ -39,7 +40,7 @@ interface FotoUpload {
 }
 
 async function postJSON<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetchSeguro(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

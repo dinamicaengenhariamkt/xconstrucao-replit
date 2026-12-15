@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { IconPerson, IconMail, IconChat } from '@shared/components/icons';
 import { ChatAvatar } from '@features/shared/xchat/components/ChatAvatar';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 interface ContatoContratanteCardProps {
   contratante: {
@@ -26,7 +27,7 @@ export function ContatoContratanteCard({ contratante, obraId, obraTitulo }: Cont
     setLoading(true);
     setErro(null);
     try {
-      const res = await fetch('/api/empreiteiro/chat/garantir-thread', {
+      const res = await fetchSeguro('/api/empreiteiro/chat/garantir-thread', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ obraId }),

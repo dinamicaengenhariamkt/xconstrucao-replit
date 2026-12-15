@@ -12,11 +12,12 @@ import type { MesHistorico } from '../lib/historico-mensal';
 import type { XgestaoAdminObraRow, XgestaoObraStatus, XgestaoObrasPagina } from '../server/obras';
 import type { SituacaoObra } from '../server/situacao';
 import type { ProfitSummaryData } from '@features/shared/profit/types';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 const QUERY_CONFIG = { staleTime: 5 * 60 * 1000, refetchOnWindowFocus: false } as const;
 
 async function getJson<T>(url: string, erro: string): Promise<T> {
-  const response = await fetch(url, { credentials: 'include' });
+  const response = await fetchSeguro(url, { credentials: 'include' });
   if (!response.ok) {
     // O status vai junto para a tela diferenciar "não encontrado" de falha.
     throw Object.assign(new Error(erro), { status: response.status });
@@ -81,7 +82,7 @@ export function useDefinirContaInterna(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (contaInterna: boolean) => {
-      const response = await fetch(`/api/admin/xgestao/assinantes/${encodeURIComponent(userId)}`, {
+      const response = await fetchSeguro(`/api/admin/xgestao/assinantes/${encodeURIComponent(userId)}`, {
         method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -152,7 +153,7 @@ export function useRegistrarContato(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (dados: { canal: CanalContato; nota: string | null }) => {
-      const response = await fetch(`/api/admin/xgestao/assinantes/${encodeURIComponent(userId)}/contatos`, {
+      const response = await fetchSeguro(`/api/admin/xgestao/assinantes/${encodeURIComponent(userId)}/contatos`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },

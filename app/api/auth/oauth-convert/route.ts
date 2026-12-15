@@ -16,6 +16,8 @@ import { storage } from "@/server/storage";
 import { db } from "@shared/db/db";
 import { userRoles } from "@shared/db/schema";
 import { canApplySignupPersonaToRole } from "@features/auth/utils/oauth-persona";
+import { registrarSessao } from "@features/auth/api/session-issuer";
+import { getClientIp } from "@features/auth/api/rate-limit";
 import { isTotpEnabled } from "@features/auth/api/totp-storage";
 
 const VALID_PERSONAS = new Set(["contratante", "empreiteiro", "xgestao"]);
@@ -135,6 +137,12 @@ export async function POST(request: NextRequest) {
     // Gerar tokens JWT
     const accessToken = createAccessToken(userData);
     const refreshToken = createRefreshToken(dbUser.id, true); // OAuth = remember me true (30 dias)
+    // Sem o registro, a renovação recusa este token e o login cai em 15 min.
+    const timeoutSeconds = await registrarSessao(dbUser.id, refreshToken, {
+      rememberMe: true,
+      ip: getClientIp(request),
+      userAgent: request.headers.get("user-agent") ?? null,
+    });
 
     // Criar resposta
     const response = NextResponse.json({
@@ -144,7 +152,7 @@ export async function POST(request: NextRequest) {
 
     // Configurar headers de segurança e cookies
     setNoCacheHeaders(response);
-    createAuthCookies(response, accessToken, refreshToken, true); // OAuth sempre 30 dias
+    createAuthCookies(response, accessToken, refreshToken, true, timeoutSeconds); // OAuth sempre 30 dias
 
     // Limpar cookie de persona — já foi consumido
     response.cookies.set("x_signup_persona", "", { path: "/", maxAge: 0 });

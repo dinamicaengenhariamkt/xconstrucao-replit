@@ -1,5 +1,6 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import type { ObraHealth } from '../types';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 /**
  * Saúde real de UMA obra (J17), via `GET /api/obras/[id]/health`. Substitui
@@ -9,7 +10,7 @@ export function useObraHealth(obraId: string | undefined): UseQueryResult<ObraHe
   return useQuery({
     queryKey: ['obra', 'health', obraId],
     queryFn: async () => {
-      const res = await fetch(`/api/obras/${obraId}/health`);
+      const res = await fetchSeguro(`/api/obras/${obraId}/health`);
       if (!res.ok) throw new Error('Erro ao buscar saúde da obra');
       return res.json();
     },

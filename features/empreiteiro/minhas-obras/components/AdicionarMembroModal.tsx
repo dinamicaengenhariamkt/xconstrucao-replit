@@ -47,6 +47,7 @@ const TIPO_OPTIONS: { value: MembroEquipe['tipo']; label: string }[] = [
   { value: 'engenheiro', label: 'Engenheiro' },
   { value: 'mestre', label: 'Mestre de Obras' },
   { value: 'equipe', label: 'Equipe' },
+  { value: 'material', label: 'Material' },
 ];
 
 const COR_OPTIONS: { value: string; label: string; bg: string }[] = [
@@ -73,7 +74,7 @@ function gerarIniciais(nome: string): string {
 const schema = z.object({
   nome: z.string().min(1, 'Nome obrigatório').max(80, 'Máximo 80 caracteres'),
   papel: z.string().min(1, 'Papel obrigatório').max(80, 'Máximo 80 caracteres'),
-  tipo: z.enum(['contratante', 'engenheiro', 'mestre', 'equipe']),
+  tipo: z.enum(['contratante', 'engenheiro', 'mestre', 'equipe', 'material']),
   cor: z.string().min(1, 'Selecione uma cor'),
   telefone: z.string().max(20, 'Máximo 20 caracteres').optional(),
   email: z.string().email('E-mail inválido').optional().or(z.literal('')),
@@ -467,7 +468,7 @@ export function AdicionarMembroModal({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {TIPO_OPTIONS.map((t) => (
+                          {TIPO_OPTIONS.filter((t) => t.value !== 'material' || cadastroFornecedores).map((t) => (
                             <SelectItem key={t.value} value={t.value}>
                               {t.label}
                             </SelectItem>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from "@tanstack/react-query";
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 export interface PublicConfig {
   nome: string;
@@ -37,7 +38,7 @@ export function usePublicConfig() {
   const query = useQuery<PublicConfig>({
     queryKey: ["plataforma", "public-config"],
     queryFn: async () => {
-      const res = await fetch("/api/plataforma/public-config", { cache: "no-store" });
+      const res = await fetchSeguro("/api/plataforma/public-config", { cache: "no-store" });
       if (!res.ok) throw new Error("Erro ao buscar config pública");
       return res.json();
     },

@@ -15,13 +15,14 @@ import Link from 'next/link';
 import { RiCheckboxCircleFill, RiLoader4Line, RiTimeLine, RiArrowRightLine } from 'react-icons/ri';
 import type { PerfilPlano } from '@features/planos/ui/use-planos';
 import { XGESTAO_HOME } from '@features/xgestao/routes';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_TIMEOUT_MS = 10000;
 const PLANO_HREF = '/xgestao/configuracoes?tab=plano';
 
 async function fetchPerfilPlanoXgestao(): Promise<PerfilPlano> {
-  const res = await fetch('/api/perfil/plano?persona=xgestao', { cache: 'no-store' });
+  const res = await fetchSeguro('/api/perfil/plano?persona=xgestao', { cache: 'no-store' });
   if (!res.ok) throw new Error('Erro ao verificar plano');
   return res.json();
 }

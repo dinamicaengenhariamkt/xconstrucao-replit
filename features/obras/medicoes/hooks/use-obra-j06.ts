@@ -91,7 +91,7 @@ export interface ObraFotoApi {
 
 /* ====================== FETCH HELPERS ====================== */
 async function getJSON<T>(url: string): Promise<T> {
-  const res = await fetch(url, { credentials: 'include' });
+  const res = await fetchSeguro(url, { credentials: 'include' });
   if (!res.ok) throw new Error((await res.text()) || `${res.status}`);
   return res.json();
 }

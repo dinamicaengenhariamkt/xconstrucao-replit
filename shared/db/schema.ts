@@ -1042,6 +1042,8 @@ export const obraEquipeTipoEnum = pgEnum("obra_equipe_tipo", [
   "engenheiro",
   "mestre",
   "equipe",
+  // 15/12/2026 — loja ou fornecedor de material (só xgestão).
+  "material",
 ]);
 export const obraEquipePermissaoEnum = pgEnum("obra_equipe_permissao", ["visualizar", "editar", "admin"]);
 

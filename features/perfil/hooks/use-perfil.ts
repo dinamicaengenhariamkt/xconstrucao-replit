@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 export interface PerfilContratante {
   id: string;
@@ -68,13 +69,13 @@ export interface PerfilAdmin {
 }
 
 async function getJSON<T>(url: string): Promise<T> {
-  const res = await fetch(url, { credentials: 'include' });
+  const res = await fetchSeguro(url, { credentials: 'include' });
   if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
   return res.json();
 }
 
 async function patchJSON<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetchSeguro(url, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

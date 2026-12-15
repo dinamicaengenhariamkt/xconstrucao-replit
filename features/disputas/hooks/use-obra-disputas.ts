@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 /** Espelha `DisputaObraView` do service (serializado em JSON). */
 export interface DisputaObraView {
@@ -50,7 +51,7 @@ export interface AbrirDisputaBody {
 }
 
 async function getJSON<T>(url: string): Promise<T> {
-  const res = await fetch(url, { credentials: 'include' });
+  const res = await fetchSeguro(url, { credentials: 'include' });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new Error(data.message ?? 'Falha na requisição');
@@ -59,7 +60,7 @@ async function getJSON<T>(url: string): Promise<T> {
 }
 
 async function postJSON<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetchSeguro(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',

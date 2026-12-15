@@ -22,7 +22,7 @@ import { atualizarSemConflito } from "@features/xgestao/sincronia/server/atualiz
 const patchSchema = z.object({
   nome: z.string().trim().min(1).max(120).optional(),
   papel: z.string().trim().max(120).optional(),
-  tipo: z.enum(["contratante", "engenheiro", "mestre", "equipe"]).optional(),
+  tipo: z.enum(["contratante", "engenheiro", "mestre", "equipe", "material"]).optional(),
   cor: z.string().trim().max(40).optional(),
   telefone: z.string().trim().max(40).nullable().optional(),
   email: z.string().trim().max(160).nullable().optional(),
@@ -72,6 +72,12 @@ export async function PATCH(
     return r;
   }
   const data = parsed.data;
+  // "Material" (loja, fornecedor) só existe na obra do xgestão.
+  if (data.tipo === "material" && access.obra.clienteId !== null) {
+    const r = NextResponse.json({ message: "Dados inválidos" }, { status: 400 });
+    setNoCacheHeaders(r);
+    return r;
+  }
   // EMP-06 — PIX, valor e contrato do prestador são dado financeiro. Membro sem
   // acesso ao contrato da obra não os grava (o modal já não os envia para ele).
   const podeVerContrato = canAccessObraContrato(access);

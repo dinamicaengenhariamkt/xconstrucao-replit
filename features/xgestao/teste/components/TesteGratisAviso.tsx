@@ -29,6 +29,7 @@ import {
 import { usePerfilPlano, usePlanos } from '@features/planos/ui/use-planos';
 import { XGESTAO_HOME } from '../../routes';
 import { formatarContagem } from '../contagem';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 const PLANOS_HREF = '/xgestao/configuracoes?tab=plano';
 const OFERTA_DISPENSADA_KEY = 'xgestao:teste-oferta-dispensada';
@@ -69,7 +70,7 @@ function useAgora(rapido: boolean): number {
 }
 
 async function postar(url: string) {
-  const res = await fetch(url, { method: 'POST' });
+  const res = await fetchSeguro(url, { method: 'POST' });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body?.message ?? 'Não foi possível concluir agora.');
   return body;

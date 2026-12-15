@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 export interface ConsentimentoMarketingDto {
   ativo: boolean;
@@ -17,7 +18,7 @@ export function useConsentimentoMarketing(opcoes: { enabled?: boolean } = {}) {
     queryKey: KEY,
     enabled: opcoes.enabled ?? true,
     queryFn: async () => {
-      const res = await fetch(URL, { credentials: 'include' });
+      const res = await fetchSeguro(URL, { credentials: 'include' });
       if (!res.ok) throw new Error(`${res.status}`);
       return res.json();
     },
@@ -28,7 +29,7 @@ export function useAlterarConsentimentoMarketing() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (aceitar: boolean) => {
-      const res = await fetch(URL, {
+      const res = await fetchSeguro(URL, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

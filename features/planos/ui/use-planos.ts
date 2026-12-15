@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import type { PlanoTier, PlanoPersona } from '@shared/lib/plans-catalog';
 import { fetchWithSessionRefresh, SessionExpiredError } from '@features/auth/utils/authenticated-fetch';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 /**
  * Hooks client-side da UI de assinatura (J15). Consomem os endpoints reais da
@@ -86,7 +87,7 @@ export function usePlanos(persona?: PlanoPersona): UseQueryResult<PlanoApi[], Er
   return useQuery({
     queryKey: ['planos', 'lista', persona ?? 'padrao'],
     queryFn: async () => {
-      const res = await fetch(persona ? `/api/planos?persona=${persona}` : '/api/planos');
+      const res = await fetchSeguro(persona ? `/api/planos?persona=${persona}` : '/api/planos');
       if (!res.ok) throw new Error('Erro ao buscar planos');
       return res.json();
     },
@@ -102,7 +103,7 @@ export function usePerfilPlano(
   return useQuery({
     queryKey: ['perfil', 'plano', persona ?? 'padrao'],
     queryFn: async () => {
-      const res = await fetch(persona ? `/api/perfil/plano?persona=${persona}` : '/api/perfil/plano');
+      const res = await fetchSeguro(persona ? `/api/perfil/plano?persona=${persona}` : '/api/perfil/plano');
       if (!res.ok) throw new Error('Erro ao buscar plano atual');
       return res.json();
     },
@@ -242,7 +243,7 @@ export function useCancelarAssinatura(persona?: PlanoPersona) {
   // CRM-03 — o xgestão pode mandar o motivo (opcional); o marketplace chama sem nada.
   return useMutation<{ ok: boolean; acessoAte?: string | null }, Error, { motivo?: string | null; motivoTexto?: string | null } | void>({
     mutationFn: async (motivo) => {
-      const res = await fetch('/api/assinaturas/cancelar', {
+      const res = await fetchSeguro('/api/assinaturas/cancelar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

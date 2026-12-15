@@ -22,19 +22,80 @@ export function emXgestao(): boolean {
   return typeof window !== 'undefined' && window.location.pathname.startsWith('/xgestao');
 }
 
+/** Painel do assinante e painel administrativo do xgestão: renovam a sessão sozinhos. */
+export function renovaSessaoSozinho(): boolean {
+  return emXgestao() || (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin/xgestao'));
+}
+
+/** Avisa a faixa do painel que a sessão acabou (`true`) ou voltou (`false`). */
+export const EVENTO_SESSAO = 'xgestao:sessao-encerrada';
+export const MENSAGEM_SESSAO_ENCERRADA =
+  'Sua sessão terminou. Entre de novo para continuar: o que você preencheu continua aqui.';
+const MENSAGEM_SESSAO_INCERTA = 'Não foi possível confirmar seu acesso agora. Tente de novo em instantes.';
+
+let sessaoEncerrada = false;
+function avisarSessao(encerrada: boolean) {
+  if (sessaoEncerrada === encerrada) return;
+  sessaoEncerrada = encerrada;
+  window.dispatchEvent(new CustomEvent<boolean>(EVENTO_SESSAO, { detail: encerrada }));
+}
+
+function comCorpo(resposta: Response, corpo: Record<string, unknown>): Response {
+  return new Response(JSON.stringify(corpo), {
+    status: resposta.status,
+    statusText: resposta.statusText,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+/**
+ * 15/12/2026 — a tela nunca mostra erro cru (`{"error":"Não autenticado"}`,
+ * "Erro 500", página HTML). Toda recusa sai daqui com `message` em português;
+ * os outros campos (`code`, `error`, `campos`) seguem iguais.
+ */
+async function comMensagem(resposta: Response): Promise<Response> {
+  if (resposta.ok || resposta.status < 400) return resposta;
+  const corpo: unknown = await resposta.clone().json().catch(() => null);
+  const dados = corpo && typeof corpo === 'object' && !Array.isArray(corpo) ? (corpo as Record<string, unknown>) : {};
+  if (typeof dados.message === 'string' && dados.message) return resposta;
+  // `error` às vezes é frase para a pessoa, às vezes é código (EMAIL_NOT_VERIFIED).
+  const frase = typeof dados.error === 'string' && /\s/.test(dados.error) ? dados.error : null;
+  return comCorpo(resposta, { ...dados, message: frase ?? 'Não foi possível concluir agora. Tente de novo em instantes.' });
+}
+
+/**
+ * O acesso dura 15 min. Se venceu (computador suspenso, app em segundo plano),
+ * renova e repete UMA vez: o servidor recusou antes de gravar, então repetir é
+ * seguro. Só quando a renovação é recusada a pessoa precisa entrar de novo.
+ *
+ * Import dinâmico: o auth-store importa este módulo.
+ */
+async function renovarERepetir(resposta: Response, repetir: () => Promise<Response>): Promise<Response> {
+  const { useAuthStore, renovacaoInconclusiva } = await import('@features/auth/store/auth-store');
+  // Sem usuário (saindo da conta): o 401 é esperado.
+  if (useAuthStore.getState().user === null) return comCorpo(resposta, { error: 'Não autenticado', message: MENSAGEM_SESSAO_ENCERRADA });
+  if (await useAuthStore.getState().refreshToken()) return repetir();
+  if (renovacaoInconclusiva()) return comCorpo(resposta, { error: 'Não autenticado', message: MENSAGEM_SESSAO_INCERTA });
+  avisarSessao(true);
+  return comCorpo(resposta, { error: 'Não autenticado', message: MENSAGEM_SESSAO_ENCERRADA });
+}
+
 function novaChave(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /**
- * `fetch` com chave de envio nas criações e mensagem em português quando a rede
- * falha. Fora do xgestão é o `fetch` puro.
+ * Caminho único das telas do xgestão até o servidor: renova a sessão vencida,
+ * leva chave de envio nas criações e devolve recusas com mensagem em português.
+ * Fora do xgestão é o `fetch` puro.
+ *
+ * `tests/unit/xgestao-fetch-unico.test.ts` falha se uma tela usar `fetch` direto.
  */
 export async function fetchSeguro(url: string, init: RequestInit = {}): Promise<Response> {
-  if (!emXgestao()) return fetch(url, init);
+  if (!renovaSessaoSozinho()) return fetch(url, init);
   const metodo = (init.method ?? 'GET').toUpperCase();
-  const criar = metodo === 'POST' && (init.body === undefined || init.body === null || typeof init.body === 'string');
+  const criar = emXgestao() && metodo === 'POST' && (init.body === undefined || init.body === null || typeof init.body === 'string');
   const assinatura = criar ? `${url}\n${init.body ?? ''}` : null;
   const headers = new Headers(init.headers);
   if (assinatura) {
@@ -42,17 +103,21 @@ export async function fetchSeguro(url: string, init: RequestInit = {}): Promise<
     pendentes.set(assinatura, chave);
     headers.set(CABECALHO_ENVIO, chave);
   }
-  let resposta: Response;
-  try {
-    resposta = await fetch(url, { ...init, headers });
-  } catch (erro) {
-    // Cancelamento pedido pela tela não é queda de rede.
-    if (erro instanceof DOMException && erro.name === 'AbortError') throw erro;
-    throw new Error(MENSAGEM_SEM_CONEXAO);
-  }
+  const enviar = async () => {
+    try {
+      return await fetch(url, { ...init, headers });
+    } catch (erro) {
+      // Cancelamento pedido pela tela não é queda de rede.
+      if (erro instanceof DOMException && erro.name === 'AbortError') throw erro;
+      throw new Error(MENSAGEM_SEM_CONEXAO);
+    }
+  };
+  let resposta = await enviar();
+  if (resposta.status === 401) resposta = await renovarERepetir(resposta, enviar);
+  if (resposta.ok) avisarSessao(false);
   // 5xx pode ter gravado antes de falhar: mantém a chave para a próxima tentativa.
   if (assinatura && resposta.status < 500 && resposta.status !== 409 && resposta.status !== 401) pendentes.delete(assinatura);
-  return resposta;
+  return comMensagem(resposta);
 }
 
 /** Reconhece o 409 de edição simultânea em qualquer dos helpers de fetch. */

@@ -1,5 +1,6 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import type { ObraHealth, HealthSummaryData } from '../types';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 /**
  * Mapa real `obraId → ObraHealth` da persona (J17). Substitui `getMockHealth`
@@ -19,7 +20,7 @@ export function useObrasHealthMap(
   return useQuery({
     queryKey: [persona, 'obras-health'],
     queryFn: async () => {
-      const res = await fetch(`/api/${persona}/obras-health`);
+      const res = await fetchSeguro(`/api/${persona}/obras-health`);
       if (!res.ok) throw new Error('Erro ao buscar saúde das obras');
       return res.json();
     },

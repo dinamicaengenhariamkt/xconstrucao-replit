@@ -12,6 +12,7 @@ import {
 } from '@shared/components/ui/dialog';
 import { Button } from '@shared/components/ui/button';
 import Link from 'next/link';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 interface Pendencia {
   tipo: 'termos' | 'privacidade';
@@ -42,7 +43,7 @@ export function ReconsentGate() {
       return;
     }
     try {
-      const res = await fetch('/api/legal/pendencias', { credentials: 'include' });
+      const res = await fetchSeguro('/api/legal/pendencias', { credentials: 'include' });
       if (!res.ok) return;
       const data = await res.json();
       const pend: Pendencia[] = data.pendencias ?? [];
@@ -61,7 +62,7 @@ export function ReconsentGate() {
   const aceitar = async () => {
     setEnviando(true);
     try {
-      const res = await fetch('/api/legal/consentir', {
+      const res = await fetchSeguro('/api/legal/consentir', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

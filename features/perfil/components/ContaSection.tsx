@@ -24,6 +24,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@shared/components/ui/alert-dialog';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -52,7 +53,7 @@ export function ContaSection({ emailAtual }: { emailAtual: string | null | undef
   const handleTrocarEmail = async () => {
     setEnviandoEmail(true);
     try {
-      const res = await fetch('/api/auth/trocar-email', {
+      const res = await fetchSeguro('/api/auth/trocar-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ novoEmail: novoEmail.trim(), currentPassword: senhaEmail }),
@@ -78,7 +79,7 @@ export function ContaSection({ emailAtual }: { emailAtual: string | null | undef
   const handleExportar = async () => {
     setExportando(true);
     try {
-      const res = await fetch('/api/auth/exportar-dados');
+      const res = await fetchSeguro('/api/auth/exportar-dados');
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         toast({ title: 'Erro', description: data.message ?? 'Não foi possível exportar.', variant: 'destructive' });
@@ -108,7 +109,7 @@ export function ContaSection({ emailAtual }: { emailAtual: string | null | undef
   const handleDesativar = async () => {
     setDesativando(true);
     try {
-      const res = await fetch('/api/auth/desativar-conta', {
+      const res = await fetchSeguro('/api/auth/desativar-conta', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ currentPassword: senhaDesativar }),

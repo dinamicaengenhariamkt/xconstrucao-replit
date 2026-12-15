@@ -5,6 +5,7 @@ import type { resumoComercial } from '../server/comercial';
 import type { ResumoEngajamento } from '../lib/engajamento';
 import type { ResumoAssinaturas } from '../lib/situacao-assinante';
 import type { CobrancaComProblema } from '../server/cobranca';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 /** XG44 — a rota da home acrescenta o resumo das assinaturas ao painel. */
 export type XgestaoAdminHome = XgestaoAdminDashboard & {
@@ -22,7 +23,7 @@ export function useXgestaoAdminDashboard() {
   return useQuery<XgestaoAdminHome>({
     queryKey: ['admin', 'xgestao', 'dashboard'],
     queryFn: async () => {
-      const response = await fetch('/api/admin/xgestao');
+      const response = await fetchSeguro('/api/admin/xgestao');
       if (!response.ok) throw new Error('Erro ao buscar a visão administrativa do xgestão');
       return response.json();
     },

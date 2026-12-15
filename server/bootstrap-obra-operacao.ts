@@ -32,6 +32,8 @@ export async function bootstrapObraOperacaoSchema(): Promise<void> {
         END IF;
       END$$;
     `));
+    // ADD VALUE não roda dentro do bloco DO; com IF NOT EXISTS é idempotente.
+    await db.execute(sql`ALTER TYPE obra_equipe_tipo ADD VALUE IF NOT EXISTS 'material'`);
 
     await db.execute(sql`
       CREATE TABLE IF NOT EXISTS obra_tarefas (

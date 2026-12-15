@@ -29,6 +29,7 @@ import { useExcluirAnexo } from '../hooks/use-obra-anexos';
 import { useToast } from '@shared/hooks/use-toast';
 import type { ComponentType } from 'react';
 import { IconAutorenew, IconMoreVert, IconDownload, IconDelete, IconUploadFile, IconWarning, IconAdd, IconFolderOpen, IconDescription, IconEngineering, IconAnalytics, IconFactCheck, IconDomain, IconTaskAlt, IconOpenInNew, IconVisibility, IconLink } from '@shared/components/icons';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -69,7 +70,7 @@ const STATUS_BADGE: Record<NonNullable<ObraDocumento['status']>, { label: string
 export async function assinarDocumento(doc: ObraDocumento): Promise<string | null> {
   if (doc.isLink || !doc.fileId) return doc.url ?? null;
   try {
-    const response = await fetch(`/api/uploads/sign?id=${encodeURIComponent(doc.fileId)}`, {
+    const response = await fetchSeguro(`/api/uploads/sign?id=${encodeURIComponent(doc.fileId)}`, {
       credentials: 'include',
     });
     const body = await response.json().catch(() => ({}));

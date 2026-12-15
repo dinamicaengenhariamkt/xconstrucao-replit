@@ -112,6 +112,7 @@ export default defineConfig({
         "**/xgestao-fotos-ux.browser.spec.ts",
         "**/xgestao-padrao-visual.browser.spec.ts",
         "**/auth-duas-abas.browser.spec.ts",
+        "**/xgestao-sessao-vencida.browser.spec.ts",
         "**/site-publico.browser.spec.ts",
         "**/site-home-xgestao.browser.spec.ts",
       ],

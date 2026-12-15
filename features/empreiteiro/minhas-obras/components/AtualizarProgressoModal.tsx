@@ -14,6 +14,7 @@ import { Button } from '@shared/components/ui/button';
 import { useToast } from '@shared/hooks/use-toast';
 import type { MinhaObraTarefa } from '../types';
 import { IconDataUsage, IconCheck } from '@shared/components/icons';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -36,7 +37,7 @@ async function postMedicao(body: {
   tarefaProgresso: number;
   requestId: string;
 }): Promise<{ id: string; approvalRequired: boolean }> {
-  const res = await fetch('/api/empreiteiro/medicoes', {
+  const res = await fetchSeguro('/api/empreiteiro/medicoes', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

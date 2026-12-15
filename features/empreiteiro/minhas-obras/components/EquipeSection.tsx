@@ -52,6 +52,7 @@ const TIPO_THEME: Record<MembroEquipe['tipo'], { bg: string; border: string; pap
   engenheiro:  { bg: 'bg-primary/5 dark:bg-primary/10',   border: 'border-primary/20',                    papelColor: 'text-primary' },
   mestre:      { bg: 'bg-gray-50 dark:bg-muted',    border: 'border-gray-100 dark:border-border', papelColor: 'text-gray-500 dark:text-muted-foreground' },
   equipe:      { bg: 'bg-gray-50 dark:bg-muted',    border: 'border-gray-100 dark:border-border', papelColor: 'text-gray-500 dark:text-muted-foreground' },
+  material:    { bg: 'bg-gray-50 dark:bg-muted',    border: 'border-gray-100 dark:border-border', papelColor: 'text-gray-500 dark:text-muted-foreground' },
 };
 
 const PERMISSAO_BADGE: Record<NonNullable<MembroEquipe['permissao']>, { label: string; className: string }> = {
@@ -118,7 +119,7 @@ function MembroCard({
                 </DropdownMenuItem>
               )}
 
-              {(membro.tipo === 'mestre' || membro.tipo === 'equipe') && (
+              {(membro.tipo === 'mestre' || membro.tipo === 'equipe' || membro.tipo === 'material') && (
                 <DropdownMenuItem onClick={() => onToggleAtivo(membro)}>
                   {membro.ativo ? (
                     <IconPersonOff className="text-sm mr-2" />

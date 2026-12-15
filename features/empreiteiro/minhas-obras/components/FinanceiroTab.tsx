@@ -51,6 +51,7 @@ import { EditarValorContratoModal } from '@features/xgestao/components/EditarVal
 import { AditivosCard } from './AditivosCard';
 import type { ProfitMetrics } from '@features/shared/profit';
 import type { MembroEquipe, ObraFinanceiro } from '../types';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 /**
  * XG10 — aba Financeiro da obra (substitui a antiga "Lucro").
@@ -448,7 +449,7 @@ export function FinanceiroTab({
   const abrirComprovante = async (fileId: string) => {
     try {
       await abrirArquivoAssinado(async () => {
-        const response = await fetch(`/api/uploads/sign?id=${encodeURIComponent(fileId)}`, {
+        const response = await fetchSeguro(`/api/uploads/sign?id=${encodeURIComponent(fileId)}`, {
           credentials: 'include',
         });
         const body = await response.json().catch(() => ({}));

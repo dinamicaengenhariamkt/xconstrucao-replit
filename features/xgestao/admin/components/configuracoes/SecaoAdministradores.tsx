@@ -31,6 +31,7 @@ import {
   type TipoAdministrador,
 } from '@features/xgestao/admin/lib/administradores';
 import { SectionTitle } from './blocos';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 type SenhaModo = 'manual' | 'random' | 'link';
 
@@ -61,7 +62,7 @@ export function SecaoAdministradores() {
   const { data, isLoading, isError } = useQuery<Lista>({
     queryKey: CHAVE,
     queryFn: async () => {
-      const r = await fetch('/api/admin/xgestao/administradores', { credentials: 'include', cache: 'no-store' });
+      const r = await fetchSeguro('/api/admin/xgestao/administradores', { credentials: 'include', cache: 'no-store' });
       if (!r.ok) throw new Error('Falha ao carregar administradores');
       return r.json();
     },

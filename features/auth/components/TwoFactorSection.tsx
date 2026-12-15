@@ -24,6 +24,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@shared/components/ui/alert-dialog';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -69,7 +70,7 @@ export function TwoFactorSection() {
 
   const carregarStatus = async () => {
     try {
-      const res = await fetch('/api/auth/2fa/status');
+      const res = await fetchSeguro('/api/auth/2fa/status');
       if (res.ok) setStatus(await res.json());
     } catch {
       /* silencioso: o card simplesmente não aparece sem status */
@@ -85,7 +86,7 @@ export function TwoFactorSection() {
   const handleIniciarSetup = async () => {
     setProcessando(true);
     try {
-      const res = await fetch('/api/auth/2fa/setup', { method: 'POST' });
+      const res = await fetchSeguro('/api/auth/2fa/setup', { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast({ title: 'Erro', description: data.message ?? 'Não foi possível iniciar.', variant: 'destructive' });
@@ -105,7 +106,7 @@ export function TwoFactorSection() {
   const handleConfirmar = async () => {
     setProcessando(true);
     try {
-      const res = await fetch('/api/auth/2fa/confirmar', {
+      const res = await fetchSeguro('/api/auth/2fa/confirmar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ codigo: codigo.trim() }),
@@ -131,7 +132,7 @@ export function TwoFactorSection() {
   const handleDesativar = async () => {
     setDesativando(true);
     try {
-      const res = await fetch('/api/auth/2fa/desativar', {
+      const res = await fetchSeguro('/api/auth/2fa/desativar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ senha: senhaOff, codigo: codigoOff.trim() }),

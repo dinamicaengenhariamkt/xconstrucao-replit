@@ -3,6 +3,7 @@
 import { useInfiniteQuery, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import type { AtividadeTipo } from '@shared/db/schema';
 import { emXgestao } from '@features/xgestao/sincronia/envio';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 export interface AtividadeFeedItem {
   id: string;
@@ -33,7 +34,7 @@ async function fetchAtividades(params: {
   if (params.obraId) qs.set('obraId', params.obraId);
   if (params.tipos && params.tipos.length > 0) qs.set('tipo', params.tipos.join(','));
   if (params.cursor) qs.set('cursor', params.cursor);
-  const res = await fetch(`/api/atividades?${qs.toString()}`, { credentials: 'include' });
+  const res = await fetchSeguro(`/api/atividades?${qs.toString()}`, { credentials: 'include' });
   if (!res.ok) throw new Error('Falha ao carregar atividades');
   return res.json();
 }

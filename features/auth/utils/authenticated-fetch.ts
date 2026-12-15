@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuthStore } from '@features/auth/store/auth-store';
-import { fetchSeguro } from '@features/xgestao/sincronia/envio';
+import { fetchSeguro, renovaSessaoSozinho } from '@features/xgestao/sincronia/envio';
 
 /**
  * Faz uma requisição autenticada e tenta recuperar uma sessão cujo access
@@ -30,6 +30,8 @@ export async function fetchWithSessionRefresh(
 
   const response = await enviar(input, requestInit);
   if (response.status !== 401) return response;
+  // No xgestão o `fetchSeguro` já renovou e repetiu: insistir só repetiria a recusa.
+  if (typeof input === 'string' && renovaSessaoSozinho()) throw new SessionExpiredError();
 
   const refreshed = await useAuthStore.getState().refreshToken();
   if (!refreshed) throw new SessionExpiredError();

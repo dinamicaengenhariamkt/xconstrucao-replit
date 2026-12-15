@@ -1,5 +1,5 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
-import { fetchSeguro } from "@features/xgestao/sincronia/envio";
+import { fetchSeguro, renovaSessaoSozinho } from "@features/xgestao/sincronia/envio";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
@@ -27,7 +27,8 @@ async function retryOn401(
   doFetch: () => Promise<Response>,
 ): Promise<Response> {
   const res = await doFetch();
-  if (res.status !== 401) return res;
+  // No xgestão o `fetchSeguro` já renovou e repetiu.
+  if (res.status !== 401 || renovaSessaoSozinho()) return res;
 
   const { useAuthStore } = await import("@features/auth/store/auth-store");
   // Sem usuário em sessão o 401 é esperado (rota pública, logout em curso):
@@ -66,7 +67,7 @@ export const getQueryFn: <T>(options: {
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
     const res = await retryOn401(() =>
-      fetch(queryKey.join("/") as string, {
+      fetchSeguro(queryKey.join("/") as string, {
         credentials: "include",
       }),
     );

@@ -8,6 +8,7 @@ import { Skeleton } from '@shared/components/ui/skeleton';
 import { toast } from '@shared/hooks/use-toast';
 import { MarkdownView } from '@features/legal/components/MarkdownView';
 import { RiFileList3Line, RiDownloadLine, RiQuillPenLine, RiCheckLine } from 'react-icons/ri';
+import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 interface ContratoApi {
   obraId: string;
@@ -38,7 +39,7 @@ export function ContratoCard({ obraId }: { obraId: string }) {
   const { data, isLoading } = useQuery<ContratoApi>({
     queryKey: ['obra', 'contrato', obraId],
     queryFn: async () => {
-      const res = await fetch(`/api/obras/${obraId}/contrato`);
+      const res = await fetchSeguro(`/api/obras/${obraId}/contrato`);
       if (!res.ok) throw new Error('Erro ao carregar contrato');
       return res.json();
     },
@@ -47,7 +48,7 @@ export function ContratoCard({ obraId }: { obraId: string }) {
 
   const assinar = useMutation({
     mutationFn: async () => {
-      const res = await fetch(`/api/obras/${obraId}/contrato/assinar`, { method: 'POST' });
+      const res = await fetchSeguro(`/api/obras/${obraId}/contrato/assinar`, { method: 'POST' });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error === 'NAO_E_SUA_VEZ' ? 'Ainda não é a sua vez de assinar.' : 'Não foi possível assinar.');
@@ -68,7 +69,7 @@ export function ContratoCard({ obraId }: { obraId: string }) {
 
   const cancelar = useMutation({
     mutationFn: async () => {
-      const res = await fetch(`/api/obras/${obraId}/contrato/cancelar`, { method: 'POST' });
+      const res = await fetchSeguro(`/api/obras/${obraId}/contrato/cancelar`, { method: 'POST' });
       if (!res.ok) throw new Error('Não foi possível cancelar.');
       return res.json();
     },

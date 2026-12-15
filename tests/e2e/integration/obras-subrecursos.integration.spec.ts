@@ -725,6 +725,10 @@ test.describe("J36 — obras/[id]/equipe", () => {
     expect(res.status(), "GET equipe sem sessão deve ser 401").toBe(401);
 
     await loginAs(request, SEED_CONTRATANTE_EMAIL);
+    // "Material" só existe na obra do xgestão (15/12/2026).
+    const material = await request.post(`/api/obras/${obra.obraId}/equipe`, { data: { nome: "Loja", tipo: "material" } });
+    expect(material.status()).toBe(400);
+
     const invalido = await request.post(`/api/obras/${obra.obraId}/equipe`, { data: { nome: "" } });
     expect(invalido.status(), "nome vazio deve retornar 400").toBe(400);
     await logout(request);
