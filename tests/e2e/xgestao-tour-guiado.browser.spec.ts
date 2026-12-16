@@ -12,7 +12,10 @@ import { novoAssinanteHomologacao } from './helpers-xgestao-homologacao';
  * alvo do passo 3 não aparecia e o tour pulava o passo sozinho. Agora o passo
  * usa a versão alternativa (botão "Criar primeira etapa").
  *
- * O teste percorre os 16 passos e confere, em cada clique, que o contador
+ * 16/12/2026: na primeira visita abrem só os 6 passos essenciais; o roteiro
+ * completo, de 16, fica no último passo e no botão Ajuda.
+ *
+ * O teste percorre os dois roteiros e confere, em cada clique, que o contador
  * avançou exatamente um, que o balão tem título e que o passo NÃO mudou
  * sozinho depois do prazo de espera do alvo (1,5 s).
  */
@@ -37,6 +40,16 @@ const TITULOS_ESPERADOS = [
   'A cara da obra',
   'Detalhes da obra',
   'Endereço e mapa',
+  'Compartilhar com o cliente',
+];
+
+/** O roteiro curto, que abre sozinho na primeira visita. */
+const TITULOS_ESSENCIAIS = [
+  'Tudo da obra em um lugar',
+  null, // depende de a obra ter etapas
+  'Diário de obra',
+  'Financeiro',
+  'Equipe e colaboradores',
   'Compartilhar com o cliente',
 ];
 
@@ -72,20 +85,20 @@ async function abrirTour(page: Page) {
   expect((await passoAtual(page)).atual).toBe(1);
 }
 
-async function percorrer(page: Page, tituloPasso3: string) {
+async function percorrer(page: Page, tituloDaEtapa: string, titulos: (string | null)[], aoFim?: () => Promise<void>) {
   const { total } = await passoAtual(page);
-  expect(total).toBe(TITULOS_ESPERADOS.length);
+  expect(total).toBe(titulos.length);
   for (let passo = 1; passo <= total; passo++) {
     const tour = page.getByTestId('guided-tour');
     // Espera além do prazo do alvo: se o passo fosse pular sozinho, pularia aqui.
     await page.waitForTimeout(ESPERA_ALVO_MS + 600);
     const { atual } = await passoAtual(page);
     expect(atual, `o tour mudou de passo sem clique (esperado ${passo})`).toBe(passo);
-    const esperado = passo === 3 ? tituloPasso3 : TITULOS_ESPERADOS[passo - 1];
-    await expect(tour, `título do passo ${passo}`).toContainText(esperado!);
+    await expect(tour, `título do passo ${passo}`).toContainText(titulos[passo - 1] ?? tituloDaEtapa);
     // O balão inteiro precisa caber na tela, para "Próximo" ser clicável no celular.
     const proximo = page.getByTestId('guided-tour-next');
     await expect(proximo).toBeInViewport();
+    if (passo === total && aoFim) return aoFim();
     await proximo.click();
     if (passo < total) {
       await expect.poll(async () => (await passoAtual(page)).atual).toBe(passo + 1);
@@ -101,7 +114,7 @@ for (const viewport of [
   test.describe(`tour guiado da obra (${viewport.label})`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
-    test('obra sem etapas: passa pelos 16 passos sem pular o 3', async ({ page, request }) => {
+    test('obra sem etapas: 6 passos na primeira visita e os 16 no roteiro completo', async ({ page, request }) => {
       const { email } = await novoAssinanteHomologacao(request, `tour-vazia-${viewport.label}`);
       const criada = await request.post('/api/xgestao/obras', {
         data: { nome: `E2E tour sem etapas ${viewport.label}`, endereco: 'Rua do Tour, 16' },
@@ -111,7 +124,14 @@ for (const viewport of [
       try {
         await entrar(page, email, id);
         await abrirTour(page);
-        await percorrer(page, 'Comece pela primeira etapa');
+        await percorrer(page, 'Comece pela primeira etapa', TITULOS_ESSENCIAIS, async () => {
+          const completo = page.getByTestId('guided-tour-completo');
+          await expect(completo).toBeInViewport();
+          await completo.click();
+        });
+        await expect.poll(async () => (await passoAtual(page)).total).toBe(TITULOS_ESPERADOS.length);
+        expect((await passoAtual(page)).atual).toBe(1);
+        await percorrer(page, 'Comece pela primeira etapa', TITULOS_ESPERADOS);
         // Concluir marca como visto: recarregar não reabre sozinho.
         await page.reload();
         await expect(page.getByTestId('detalhes-obra-card')).toBeVisible();
@@ -122,7 +142,7 @@ for (const viewport of [
       }
     });
 
-    test('obra com etapa: o passo 3 aponta para a barrinha de avanço', async ({ page, request }) => {
+    test('obra com etapa: o roteiro curto aponta para a barrinha de avanço', async ({ page, request }) => {
       const { email } = await novoAssinanteHomologacao(request, `tour-etapa-${viewport.label}`);
       const criada = await request.post('/api/xgestao/obras', {
         data: { nome: `E2E tour com etapa ${viewport.label}`, endereco: 'Rua do Tour, 16' },
@@ -134,7 +154,11 @@ for (const viewport of [
         expect(etapa.status(), await etapa.text()).toBeLessThan(300);
         await entrar(page, email, id);
         await abrirTour(page);
-        await percorrer(page, 'O avanço é você quem marca');
+        await percorrer(page, 'O avanço é você quem marca', TITULOS_ESSENCIAIS);
+        await page.reload();
+        await expect(page.getByTestId('detalhes-obra-card')).toBeVisible();
+        await page.waitForTimeout(1000);
+        await expect(page.getByTestId('guided-tour')).toBeHidden();
       } finally {
         await db.delete(obras).where(eq(obras.id, id));
       }
@@ -165,7 +189,7 @@ for (const viewport of [
         await expect(page.getByTestId('guided-tour')).toBeHidden();
         // O botão Ajuda reabre do começo.
         await page.getByTestId('botao-ajuda').click();
-        await expect.poll(async () => (await passoAtual(page)).atual).toBe(1);
+        await expect.poll(passoAtual.bind(null, page)).toEqual({ atual: 1, total: TITULOS_ESPERADOS.length });
       } finally {
         await db.delete(obras).where(eq(obras.id, id));
       }

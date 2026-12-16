@@ -951,6 +951,11 @@ test.describe("xgestão — tarefas e etapas no navegador", () => {
 
     const tour = page.getByTestId("guided-tour");
     await expect(tour).toBeVisible();
+    // A primeira visita abre o roteiro curto; o completo fica em "Ajuda".
+    await page.getByRole("button", { name: "Pular", exact: true }).click();
+    await expect(tour).toHaveCount(0);
+    await page.getByTestId("botao-ajuda").click();
+    await expect(tour).toBeVisible();
 
     const contador = tour.getByText(/^Passo \d+ de \d+$/);
     const total = Number((await contador.textContent())!.match(/de (\d+)/)![1]);

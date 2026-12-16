@@ -10,6 +10,7 @@ import {
   uniqueUsername,
   waitForVerificationEmail,
 } from "./helpers";
+import { abrirHttps, PORTA } from "./helpers-https";
 
 /**
  * Jornada 01 — Identidade & Onboarding.
@@ -259,108 +260,114 @@ test.describe("Jornada 01 — Cadastro & Onboarding", () => {
     expect(unauth.status()).toBe(401);
   });
 
-  test("OAuth Google: persona empreiteiro da landing é respeitada", async ({
-    page,
-    context,
-  }) => {
-    test.skip(!test.info().project.use.baseURL?.startsWith("https://"), "Cookie Secure requer HTTPS");
-    const request = page.request; // compartilha cookie jar (x_signup_persona)
+  // Os cookies do cadastro com Google são Secure: só existem em HTTPS.
+  test.describe("cadastro com Google (HTTPS local)", () => {
+    const portaHttps = Number(PORTA) + 434;
+    let servidor: Awaited<ReturnType<typeof abrirHttps>>;
+    test.use({ baseURL: `https://localhost:${portaHttps}`, ignoreHTTPSErrors: true });
+    test.beforeAll(async () => { servidor = await abrirHttps(portaHttps); });
+    test.afterAll(() => { servidor.closeAllConnections(); servidor.close(); });
 
-    await page.goto("/cadastro?perfil=empreiteiro");
-    await page.route("**/api/auth/signin/google**", (route) => {
-      route.fulfill({ status: 200, body: "intercepted" });
-    });
-    await page.getByTestId("button-google-register").click();
+    test("OAuth Google: persona empreiteiro da landing é respeitada", async ({
+      page,
+      context,
+    }) => {
+      const request = page.request; // compartilha cookie jar (x_signup_persona)
 
-    await expect
-      .poll(async () =>
-        (await context.cookies()).find((c) => c.name === "x_signup_persona")?.value
-      )
-      .toBe("empreiteiro");
-
-    const email = uniqueEmail("oauth-empreiteiro");
-    const simRes = await request.post("/api/test/oauth-simulate", {
-      data: { email, name: "OAuth Empreiteiro" },
-    });
-    expect(simRes.ok()).toBeTruthy();
-    expect((await simRes.json()).user.role).toBe("contratante"); // default
-
-    const convertRes = await request.post("/api/auth/oauth-convert");
-    expect(convertRes.ok()).toBeTruthy();
-    const convertBody = await convertRes.json();
-    expect(convertBody.user.role).toBe("empreiteiro");
-    expect(convertBody.user.email).toBe(email);
-
-    const me = await (await request.get("/api/auth/me")).json();
-    expect(me.role).toBe("empreiteiro");
-    expect(me.email).toBe(email);
-
-    await request.delete(`/api/test/oauth-simulate?email=${encodeURIComponent(email)}`);
-  });
-
-  test("OAuth Google: persona contratante da landing é respeitada", async ({
-    page,
-    context,
-  }) => {
-    test.skip(!test.info().project.use.baseURL?.startsWith("https://"), "Cookie Secure requer HTTPS");
-    const request = page.request;
-
-    await page.goto("/cadastro?perfil=contratante");
-    await page.route("**/api/auth/signin/google**", (route) => {
-      route.fulfill({ status: 200, body: "intercepted" });
-    });
-    await page.getByTestId("button-google-register").click();
-
-    await expect
-      .poll(async () =>
-        (await context.cookies()).find((c) => c.name === "x_signup_persona")?.value
-      )
-      .toBe("contratante");
-
-    const email = uniqueEmail("oauth-contratante");
-    const simRes = await request.post("/api/test/oauth-simulate", {
-      data: { email, name: "OAuth Contratante" },
-    });
-    expect(simRes.ok()).toBeTruthy();
-
-    const convertRes = await request.post("/api/auth/oauth-convert");
-    expect(convertRes.ok()).toBeTruthy();
-    const convertBody = await convertRes.json();
-    expect(convertBody.user.role).toBe("contratante");
-    expect(convertBody.user.email).toBe(email);
-
-    await request.delete(`/api/test/oauth-simulate?email=${encodeURIComponent(email)}`);
-  });
-
-  test("OAuth Google: cadastro xgestão dá acesso só no primeiro login", async ({
-    page,
-    context,
-  }) => {
-    test.skip(!test.info().project.use.baseURL?.startsWith("https://"), "Cookie Secure requer HTTPS");
-    const request = page.request;
-    await page.goto("/cadastro?perfil=xgestao");
-    await page.route("**/api/auth/signin/google**", (route) =>
-      route.fulfill({ status: 200, body: "intercepted" }),
-    );
-    await page.getByTestId("button-google-register").click();
-    await expect.poll(async () =>
-      (await context.cookies()).find((c) => c.name === "x_signup_persona")?.value
-    ).toBe("xgestao");
-
-    const email = uniqueEmail("oauth-xgestao");
-    try {
-      const simulated = await request.post("/api/test/oauth-simulate", {
-        data: { email, name: "OAuth xgestão" },
+      await page.goto("/cadastro?perfil=empreiteiro");
+      await page.route("**/api/auth/signin/google**", (route) => {
+        route.fulfill({ status: 200, body: "intercepted" });
       });
-      expect(simulated.ok()).toBeTruthy();
-      const converted = await request.post("/api/auth/oauth-convert");
-      expect(converted.ok()).toBeTruthy();
-      expect((await converted.json()).user.role).toBe("empreiteiro");
+      await page.getByTestId("button-google-register").click();
+
+      await expect
+        .poll(async () =>
+          (await context.cookies()).find((c) => c.name === "x_signup_persona")?.value
+        )
+        .toBe("empreiteiro");
+
+      const email = uniqueEmail("oauth-empreiteiro");
+      const simRes = await request.post("/api/test/oauth-simulate", {
+        data: { email, name: "OAuth Empreiteiro" },
+      });
+      expect(simRes.ok()).toBeTruthy();
+      expect((await simRes.json()).user.role).toBe("contratante"); // default
+
+      const convertRes = await request.post("/api/auth/oauth-convert");
+      expect(convertRes.ok()).toBeTruthy();
+      const convertBody = await convertRes.json();
+      expect(convertBody.user.role).toBe("empreiteiro");
+      expect(convertBody.user.email).toBe(email);
+
       const me = await (await request.get("/api/auth/me")).json();
-      expect(me.roles).toContain("xgestao");
-    } finally {
+      expect(me.role).toBe("empreiteiro");
+      expect(me.email).toBe(email);
+
       await request.delete(`/api/test/oauth-simulate?email=${encodeURIComponent(email)}`);
-    }
+    });
+
+    test("OAuth Google: persona contratante da landing é respeitada", async ({
+      page,
+      context,
+    }) => {
+      const request = page.request;
+
+      await page.goto("/cadastro?perfil=contratante");
+      await page.route("**/api/auth/signin/google**", (route) => {
+        route.fulfill({ status: 200, body: "intercepted" });
+      });
+      await page.getByTestId("button-google-register").click();
+
+      await expect
+        .poll(async () =>
+          (await context.cookies()).find((c) => c.name === "x_signup_persona")?.value
+        )
+        .toBe("contratante");
+
+      const email = uniqueEmail("oauth-contratante");
+      const simRes = await request.post("/api/test/oauth-simulate", {
+        data: { email, name: "OAuth Contratante" },
+      });
+      expect(simRes.ok()).toBeTruthy();
+
+      const convertRes = await request.post("/api/auth/oauth-convert");
+      expect(convertRes.ok()).toBeTruthy();
+      const convertBody = await convertRes.json();
+      expect(convertBody.user.role).toBe("contratante");
+      expect(convertBody.user.email).toBe(email);
+
+      await request.delete(`/api/test/oauth-simulate?email=${encodeURIComponent(email)}`);
+    });
+
+    test("OAuth Google: cadastro xgestão dá acesso só no primeiro login", async ({
+      page,
+      context,
+    }) => {
+      const request = page.request;
+      await page.goto("/cadastro?perfil=xgestao");
+      await page.route("**/api/auth/signin/google**", (route) =>
+        route.fulfill({ status: 200, body: "intercepted" }),
+      );
+      await page.getByTestId("button-google-register").click();
+      await expect.poll(async () =>
+        (await context.cookies()).find((c) => c.name === "x_signup_persona")?.value
+      ).toBe("xgestao");
+
+      const email = uniqueEmail("oauth-xgestao");
+      try {
+        const simulated = await request.post("/api/test/oauth-simulate", {
+          data: { email, name: "OAuth xgestão" },
+        });
+        expect(simulated.ok()).toBeTruthy();
+        const converted = await request.post("/api/auth/oauth-convert");
+        expect(converted.ok()).toBeTruthy();
+        expect((await converted.json()).user.role).toBe("empreiteiro");
+        const me = await (await request.get("/api/auth/me")).json();
+        expect(me.roles).toContain("xgestao");
+      } finally {
+        await request.delete(`/api/test/oauth-simulate?email=${encodeURIComponent(email)}`);
+      }
+    });
   });
 
   for (const { perfil, role, roles, titulo } of [

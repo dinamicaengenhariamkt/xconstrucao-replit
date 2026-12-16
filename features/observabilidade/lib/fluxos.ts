@@ -34,6 +34,7 @@ export const FLUXOS = {
 
   // Roteiro guiado da obra: começa, avança e termina pelo próprio componente.
   tour_da_obra: {},
+  tour_da_obra_completo: {},
 
   // Obra
   obra_criar: { janela: /^Nova obra$/, chamadas: [`POST ${XO}`] },

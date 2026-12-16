@@ -246,6 +246,10 @@ Lembram suas escolhas (como idioma ou região) para fornecer uma experiência pe
 
 Usados para exibir anúncios relevantes e medir a eficácia de campanhas publicitárias. Requerem seu consentimento.
 
+### Medição de uso do site e do xgestão:
+
+Usamos a ferramenta PostHog, com servidores nos Estados Unidos, para entender como o site e o xgestão são usados e melhorar a experiência. Registramos páginas visitadas, ações iniciadas, concluídas ou abandonadas, erros, tipo de aparelho e navegador e, para quem tem conta, um código interno. Não enviamos nome, e-mail, valores nem o conteúdo preenchido, não gravamos a tela e não usamos cookies para essa finalidade.
+
 ### Gerenciamento de Cookies:
 
 Você pode controlar e/ou excluir cookies conforme desejar. A maioria dos navegadores permite que você:

@@ -7,6 +7,10 @@
  *
  * 13/12/2026: sem biblioteca de animação. O mesmo efeito com o observador nativo
  * do navegador e uma transição de CSS; tirou cerca de 40 KB de JavaScript da home.
+ *
+ * 16/12/2026: o bloco sai do servidor já visível. Antes ele nascia transparente e,
+ * em conexão lenta, o texto só aparecia depois dos scripts. Agora só se esconde,
+ * com a página pronta, o que ainda está abaixo da tela.
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
@@ -23,30 +27,32 @@ export function Reveal({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visivel, setVisivel] = useState(false);
+  const [fase, setFase] = useState<'parado' | 'escondido' | 'entrando'>('parado');
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
-      setVisivel(true);
-      return;
-    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    // O que a pessoa já está vendo não pisca nem some.
+    if (el.getBoundingClientRect().top < window.innerHeight) return;
+    setFase('escondido');
     const observador = new IntersectionObserver(([entrada]) => {
       if (!entrada.isIntersecting) return;
-      setVisivel(true);
+      setFase('entrando');
       observador.disconnect();
     }, { rootMargin: '0px 0px -60px 0px' });
     observador.observe(el);
     return () => observador.disconnect();
   }, []);
 
-  const estilo: CSSProperties = visivel
-    ? { opacity: 1, transform: 'none', transition: `opacity 0.6s cubic-bezier(0.22,1,0.36,1) ${delay}s, transform 0.6s cubic-bezier(0.22,1,0.36,1) ${delay}s` }
-    : { opacity: 0, transform: `translateY(${y}px)` };
+  const estilos: Record<typeof fase, CSSProperties | undefined> = {
+    parado: undefined,
+    escondido: { opacity: 0, transform: `translateY(${y}px)` },
+    entrando: { opacity: 1, transform: 'none', transition: `opacity 0.6s cubic-bezier(0.22,1,0.36,1) ${delay}s, transform 0.6s cubic-bezier(0.22,1,0.36,1) ${delay}s` },
+  };
 
   return (
-    <div ref={ref} className={className} style={estilo} data-revelado={visivel ? '' : undefined}>
+    <div ref={ref} className={className} style={estilos[fase]} data-revelado={fase === 'escondido' ? undefined : ''}>
       {children}
     </div>
   );

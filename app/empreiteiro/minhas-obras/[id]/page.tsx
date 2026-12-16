@@ -160,6 +160,11 @@ function tabsVisiveis(isObraPropria: boolean, obra?: MinhaObraDetalhe) {
   return tabsBase.filter((tab) => !areasIndisponiveis.has(tab.key));
 }
 
+type PassoDaObra = TourStep & {
+  /** Entra no roteiro curto, o que abre sozinho na primeira visita. */
+  essencial?: boolean;
+};
+
 /**
  * Roteiro do console, na ordem do ciclo real de trabalho.
  *
@@ -181,13 +186,14 @@ function tabsVisiveis(isObraPropria: boolean, obra?: MinhaObraDetalhe) {
  * renderiza sob `obra.localizacao`), o passo é marcado `opcional` e o `GuidedTour` o pula. Os demais ficam,
  * centralizados, ou usam a `alternativa` (obra sem etapas).
  */
-function tourConsole(irParaAba: (aba: ObraTab) => void): TourStep[] {
+function tourConsole(irParaAba: (aba: ObraTab) => void): PassoDaObra[] {
   return [
     {
       target: '[data-tour="abas-obra"]',
+      essencial: true,
       title: 'Tudo da obra em um lugar',
       description:
-        'Cada aba guarda um tipo de registro. Vamos passar por todas. Leva um minuto, e depois você sabe onde encontrar cada coisa.',
+        'Cada aba guarda um tipo de registro da obra: etapas, fotos, diário, documentos, dinheiro. Veja onde encontrar cada coisa.',
       onEnter: () => irParaAba('etapas'),
     },
     {
@@ -199,6 +205,7 @@ function tourConsole(irParaAba: (aba: ObraTab) => void): TourStep[] {
     },
     {
       target: '[data-tour="etapa-progresso"]',
+      essencial: true,
       title: 'O avanço é você quem marca',
       description:
         'Arraste a barrinha da etapa ou digite a porcentagem ao lado. Vale na hora, aparece no cronograma e é o que o seu cliente vê no link.',
@@ -227,6 +234,7 @@ function tourConsole(irParaAba: (aba: ObraTab) => void): TourStep[] {
     },
     {
       target: '[data-testid="card-diario-j06"]',
+      essencial: true,
       title: 'Diário de obra',
       description:
         'O que aconteceu no dia: clima, equipe em campo, o que avançou. Escreve e publica: fica registrado com data e autor.',
@@ -264,6 +272,7 @@ function tourConsole(irParaAba: (aba: ObraTab) => void): TourStep[] {
       // Painel da aba, não o card "Valores do contrato": aquele só existe com
       // contrato lançado, e obra sem contrato é o caso comum aqui.
       target: '[data-tour="painel-aba"]',
+      essencial: true,
       title: 'Financeiro',
       description:
         'Entradas, saídas e o saldo a receber. Lance o que entrou e o que saiu para acompanhar o lucro da obra de verdade.',
@@ -271,6 +280,7 @@ function tourConsole(irParaAba: (aba: ObraTab) => void): TourStep[] {
     },
     {
       target: '[data-tour="equipe-obra"]',
+      essencial: true,
       title: 'Equipe e colaboradores',
       description:
         'Quem trabalha nesta obra. Cadastre o membro com o PIX e o valor combinado, e gere o contrato do prestador direto daqui.',
@@ -298,6 +308,7 @@ function tourConsole(irParaAba: (aba: ObraTab) => void): TourStep[] {
       // XG18 — aponta para o bloco dentro do card de detalhes: o botão que
       // ficava sobre a capa saiu, e é ali que o link agora vive por inteiro.
       target: '[data-tour="compartilhar-link"]',
+      essencial: true,
       title: 'Compartilhar com o cliente',
       description:
         'Gere o link para o cliente acompanhar sem criar conta, copie aqui mesmo e escolha, em "Gerenciar", o que ele vê. Valores, equipe e endereço exato nunca são compartilhados. Dá para revogar quando quiser.',
@@ -738,7 +749,18 @@ export function ObraConsoleView({
   // `useMemo` mantém a identidade dos passos estável: o `useLayoutEffect` do
   // tour depende de `step`, e um array recriado a cada render remediria o
   // alvo em loop.
-  const passosDoTour = React.useMemo(() => tourConsole(setActiveTab), []);
+  // 16/12/2026 — abre sozinho só com os passos essenciais. Os 16 continuam no
+  // botão "Ajuda" e no fim do roteiro curto. A chave não mudou: quem já viu não revê.
+  const [tourCompleto, setTourCompleto] = useState(false);
+  const passosDoTour = React.useMemo(() => {
+    const todos = tourConsole(setActiveTab);
+    return tourCompleto ? todos : todos.filter((passo) => passo.essencial);
+  }, [tourCompleto]);
+  const verTourCompleto = () => {
+    tour.fechar(); // grava como visto
+    setTourCompleto(true);
+    tour.abrir();
+  };
 
   // Deep-link de notificação. XG12 — antes rolava até o bloco solto de
   // medições no rodapé; agora abre a aba que de fato lista as atualizações,
@@ -821,7 +843,7 @@ export function ObraConsoleView({
             <IconChevronRight className="text-gray-300 text-base" />
             <span className="text-primary font-semibold" data-testid="text-breadcrumb-title">{obra.titulo}</span>
           </nav>
-          {allowOwnWorkEdit && obra.isObraPropria && <BotaoAjuda onClick={tour.abrir} />}
+          {allowOwnWorkEdit && obra.isObraPropria && <BotaoAjuda onClick={verTourCompleto} />}
         </div>
       </motion.div>
 
@@ -1060,6 +1082,9 @@ export function ObraConsoleView({
 
       {allowOwnWorkEdit && obra.isObraPropria && (
         <GuidedTour
+          key={tourCompleto ? 'completo' : 'essencial'}
+          fluxo={tourCompleto ? 'tour_da_obra_completo' : 'tour_da_obra'}
+          onVerCompleto={tourCompleto ? undefined : verTourCompleto}
           steps={passosDoTour}
           open={tour.open}
           onClose={tour.fechar}

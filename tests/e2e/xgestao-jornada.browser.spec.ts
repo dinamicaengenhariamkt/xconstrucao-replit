@@ -1,10 +1,4 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import http from 'node:http';
-import https from 'node:https';
-import net from 'node:net';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import type https from 'node:https';
 import { gunzipSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 import { eq } from 'drizzle-orm';
@@ -12,6 +6,7 @@ import { db } from '@shared/db/db';
 import { obras, users } from '@shared/db/schema';
 import { novoAssinanteHomologacao } from './helpers-xgestao-homologacao';
 import { loginAs, SEED_ADMIN_EMAIL } from './helpers';
+import { abrirHttps, PORTA } from './helpers-https';
 import { abrirAba, dispensarAvisos, entrar } from './helpers-xgestao-tela';
 
 /**
@@ -19,39 +14,11 @@ import { abrirAba, dispensarAvisos, entrar } from './helpers-xgestao-tela';
  * A medição só liga no domínio publicado, então o navegador resolve esse domínio
  * para o servidor de teste. Nada chega ao PostHog: o envio é interceptado aqui.
  */
-const PORTA = process.env.E2E_PORT ?? '3010';
 const PORTA_HTTPS = Number(PORTA) + 433;
 const SITE = `https://xconstrucao.com.br:${PORTA_HTTPS}`;
 
-/** Os cookies da sessão só valem em HTTPS: um repassador local com certificado descartável. */
-function abrirHttps(): Promise<https.Server> {
-  const pasta = mkdtempSync(path.join(tmpdir(), 'jornada-'));
-  const [chave, cert] = ['chave.pem', 'cert.pem'].map((f) => path.join(pasta, f));
-  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=xconstrucao.com.br', '-keyout', chave, '-out', cert], { stdio: 'ignore' });
-  const servidor = https.createServer({ key: readFileSync(chave), cert: readFileSync(cert) }, (req, res) => {
-    const destino = http.request({ host: '127.0.0.1', port: PORTA, path: req.url, method: req.method, headers: { ...req.headers, 'x-forwarded-proto': 'https' } }, (r) => {
-      res.writeHead(r.statusCode ?? 502, r.headers);
-      r.pipe(res);
-    });
-    destino.on('error', () => res.destroy());
-    req.pipe(destino);
-  });
-  // O Next em desenvolvimento só termina de montar a página com o WebSocket dele ligado.
-  servidor.on('upgrade', (req, socket, inicio) => {
-    const destino = net.connect(Number(PORTA), '127.0.0.1', () => {
-      destino.write(`${req.method} ${req.url} HTTP/1.1\r\n${Object.entries(req.headers).map(([k, v]) => `${k}: ${String(v)}`).join('\r\n')}\r\n\r\n`);
-      destino.write(inicio);
-      destino.pipe(socket).pipe(destino);
-    });
-    destino.on('error', () => socket.destroy());
-    socket.on('error', () => destino.destroy());
-  });
-  rmSync(pasta, { recursive: true });
-  return new Promise((ok) => servidor.listen(PORTA_HTTPS, '127.0.0.1', () => ok(servidor)));
-}
-
 let servidor: https.Server;
-test.beforeAll(async () => { servidor = await abrirHttps(); });
+test.beforeAll(async () => { servidor = await abrirHttps(PORTA_HTTPS); });
 test.afterAll(() => { servidor.closeAllConnections(); servidor.close(); });
 
 test.use({
@@ -61,7 +28,8 @@ test.use({
   userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
   launchOptions: {
     executablePath: process.env.REPLIT_PLAYWRIGHT_CHROMIUM_EXECUTABLE,
-    args: ['--host-resolver-rules=MAP xconstrucao.com.br 127.0.0.1', '--disable-blink-features=AutomationControlled'],
+    args: [// O PostHog também não resolve: o envio feito ao trocar de página pode escapar da interceptação.
+      '--host-resolver-rules=MAP xconstrucao.com.br 127.0.0.1, MAP *.posthog.com 127.0.0.1:9', '--disable-blink-features=AutomationControlled'],
   },
 });
 

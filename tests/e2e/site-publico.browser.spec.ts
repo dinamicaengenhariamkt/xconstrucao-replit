@@ -155,3 +155,15 @@ test.describe('site público — menu do topo', () => {
     await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
   });
 });
+
+test.describe('site público — sem esperar os scripts', () => {
+  test.use({ javaScriptEnabled: false });
+  for (const url of ['/', '/xgestao-inteligente', '/termos', '/politica-privacidade', '/login', '/cadastro?perfil=xgestao']) {
+    test(`${url} mostra o conteúdo antes do JavaScript`, async ({ page }) => {
+      await page.goto(url);
+      const blocos = page.locator('[data-revelado]');
+      expect(await blocos.count()).toBeGreaterThan(0);
+      for (const bloco of await blocos.all()) await expect(bloco).toHaveCSS('opacity', '1');
+    });
+  }
+});

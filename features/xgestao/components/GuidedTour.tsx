@@ -116,6 +116,8 @@ export function GuidedTour({
   onClose,
   onDismiss,
   labelConcluir = 'Entendi',
+  fluxo = 'tour_da_obra',
+  onVerCompleto,
 }: {
   steps: TourStep[];
   open: boolean;
@@ -127,6 +129,10 @@ export function GuidedTour({
    */
   onDismiss?: () => void;
   labelConcluir?: string;
+  /** Nome do roteiro na medição. */
+  fluxo?: 'tour_da_obra' | 'tour_da_obra_completo';
+  /** Roteiro curto: no último passo, oferece o completo no lugar do "Pular". */
+  onVerCompleto?: () => void;
 }) {
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
@@ -170,10 +176,10 @@ export function GuidedTour({
   // Medição: em que passo a pessoa larga o roteiro.
   useEffect(() => {
     if (!open) return;
-    abrirFluxo('tour_da_obra');
-    return () => fecharFluxo('tour_da_obra');
-  }, [open]);
-  useEffect(() => { if (open) passoDoFluxo('tour_da_obra', String(index + 1)); }, [open, index]);
+    abrirFluxo(fluxo);
+    return () => fecharFluxo(fluxo);
+  }, [open, fluxo]);
+  useEffect(() => { if (open) passoDoFluxo(fluxo, String(index + 1)); }, [open, index, fluxo]);
 
   const [emAlternativa, setEmAlternativa] = useState(false);
   useEffect(() => setEmAlternativa(false), [index, open]);
@@ -192,11 +198,17 @@ export function GuidedTour({
   const avancar = useCallback(() => {
     setDirecao(1);
     if (ultimo) {
-      concluirFluxo('tour_da_obra');
+      concluirFluxo(fluxo);
       return onClose();
     }
     setIndex((atual) => atual + 1);
-  }, [onClose, setDirecao, ultimo]);
+  }, [onClose, setDirecao, ultimo, fluxo]);
+
+  const oferecerCompleto = ultimo && onVerCompleto;
+  const verCompleto = useCallback(() => {
+    concluirFluxo(fluxo);
+    onVerCompleto?.();
+  }, [fluxo, onVerCompleto]);
 
   const voltar = useCallback(() => {
     setDirecao(-1);
@@ -441,10 +453,11 @@ export function GuidedTour({
           <div className="mt-5 flex items-center justify-between gap-3">
             <button
               type="button"
-              onClick={onClose}
-              className="text-xs font-semibold text-gray-500 underline underline-offset-2 hover:text-gray-700 dark:hover:text-slate-300 dark:text-muted-foreground"
+              onClick={oferecerCompleto ? verCompleto : onClose}
+              data-testid={oferecerCompleto ? 'guided-tour-completo' : undefined}
+              className="text-left text-xs font-semibold text-gray-500 underline underline-offset-2 hover:text-gray-700 dark:hover:text-slate-300 dark:text-muted-foreground"
             >
-              Pular
+              {oferecerCompleto ? 'Ver o roteiro completo' : 'Pular'}
             </button>
             <div className="flex items-center gap-2">
               {index > 0 && (

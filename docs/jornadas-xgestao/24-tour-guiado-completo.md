@@ -3,6 +3,10 @@
 > Status: ✅ implementado (verificação visual pendente) | Prioridade: média | Wave: xgestão-24
 > Última atualização: 2026-09-17
 
+> **16/12/2026:** a primeira visita passou a abrir só 6 passos (abas, avanço da etapa, diário,
+> financeiro, equipe e link do cliente). O roteiro de 16 continua inteiro no botão "Ajuda" e no
+> último passo do roteiro curto ("Ver o roteiro completo").
+
 ## 1. Contexto
 
 Um pedido curto, feito em cima do tour que a XG23 acabara de reescrever. O cliente contou os

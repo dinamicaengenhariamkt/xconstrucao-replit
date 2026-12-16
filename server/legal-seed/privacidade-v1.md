@@ -1,6 +1,6 @@
 # Política de Privacidade
 
-Última atualização: 13 de fevereiro de 2026
+Última atualização: 16 de dezembro de 2026
 
 A XConstrução está comprometida em proteger a privacidade e segurança dos dados pessoais de seus usuários. Esta Política de Privacidade descreve como coletamos, usamos, armazenamos e protegemos suas informações pessoais em conformidade com a Lei Geral de Proteção de Dados (LGPD - Lei nº 13.709/2018).
 
@@ -165,6 +165,10 @@ Lembram suas escolhas (como idioma ou região) para fornecer uma experiência pe
 **Cookies de Marketing (Publicidade)**
 
 Usados para exibir anúncios relevantes e medir a eficácia de campanhas publicitárias. Requerem seu consentimento.
+
+### Medição de uso do site e do xgestão:
+
+Usamos a ferramenta PostHog, com servidores nos Estados Unidos, para entender como o site e o xgestão são usados e melhorar a experiência. Registramos páginas visitadas, ações iniciadas, concluídas ou abandonadas, erros, tipo de aparelho e navegador e, para quem tem conta, um código interno. Não enviamos nome, e-mail, valores nem o conteúdo preenchido, não gravamos a tela e não usamos cookies para essa finalidade.
 
 ### Gerenciamento de Cookies:
 
