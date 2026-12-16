@@ -5,6 +5,7 @@ import { Providers } from "@shared/components/providers";
 import { StructuredData } from "@features/landing/components/StructuredData";
 import { BackToTop } from "@features/landing/components/BackToTop";
 import { generateOrganizationSchema, BASE_URL } from "@features/landing/seo/seo-utils";
+import { Jornada } from "@features/observabilidade/components/Jornada";
 import { Medicao } from "@features/observabilidade/components/Medicao";
 import { SCRIPT_CAPTURA_INSTALACAO } from "@features/pwa/lib/captura-instalacao";
 
@@ -77,6 +78,7 @@ export default function RootLayout({
         <Providers>{children}</Providers>
         <BackToTop />
         <Medicao />
+        <Jornada />
       </body>
     </html>
   );

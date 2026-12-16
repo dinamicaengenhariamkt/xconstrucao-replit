@@ -40,10 +40,10 @@ function Cartao({ plano, teste, i }: { plano: PlanoPublico; teste: Vitrine['test
             Mais escolhido
           </span>
         )}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
           <h3 className="text-xl font-extrabold">{plano.nome}</h3>
           {comTeste && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#333333]/15 bg-[#F4F5F5] px-2.5 py-1 text-[11px] font-bold text-[#333333] dark:border-white/15 dark:bg-[#1C1F22] dark:text-white">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#333333]/15 bg-[#F4F5F5] px-2.5 py-1 text-[11px] font-bold text-[#333333] dark:border-white/15 dark:bg-[#1C1F22] dark:text-white">
               <RiGiftLine aria-hidden="true" />
               {teste.dias} dias grátis
             </span>
@@ -69,7 +69,8 @@ function Cartao({ plano, teste, i }: { plano: PlanoPublico; teste: Vitrine['test
           href={CADASTRO}
           prefetch={false}
           className={cn(
-            'group mt-8 inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-sm font-bold transition-all hover:brightness-110',
+            // Tablet: três colunas estreitas, o texto pode ocupar duas linhas.
+            'group mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-2.5 text-center text-sm font-bold leading-tight text-balance transition-all hover:brightness-110 md:max-lg:px-4',
             destaque
               ? 'bg-white text-[#333333]'
               : comTeste
@@ -80,7 +81,7 @@ function Cartao({ plano, teste, i }: { plano: PlanoPublico; teste: Vitrine['test
           data-testid={`home-plano-${plano.tier}-cta`}
         >
           {comTeste ? `Testar ${teste.dias} dias grátis` : `Começar com o ${plano.nome}`}
-          <RiArrowRightLine className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          <RiArrowRightLine className="shrink-0 transition-transform group-hover:translate-x-0.5 md:max-lg:hidden" aria-hidden="true" />
         </Link>
       </article>
     </Reveal>

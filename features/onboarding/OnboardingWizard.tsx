@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -11,6 +11,7 @@ import {
   RiArrowRightLine,
   RiExternalLinkLine,
 } from 'react-icons/ri';
+import { passoDoFluxo } from '@features/observabilidade/lib/jornada';
 import { useToast } from '@shared/hooks/use-toast';
 import { Button } from '@shared/components/ui/button';
 import { Card, CardContent } from '@shared/components/ui/card';
@@ -89,6 +90,8 @@ export function OnboardingWizard({ role, roles }: OnboardingWizardProps) {
 
   const [stepIndex, setStepIndex] = useState(0);
   const current = steps[stepIndex];
+  // Só mede quem veio pelo xgestão (o fluxo só é aberto nesse caso).
+  useEffect(() => { if (current) passoDoFluxo('primeiros_passos', current); }, [current]);
 
   const irParaDashboard = () => router.replace(getRedirectPathByRole(role, roles));
 

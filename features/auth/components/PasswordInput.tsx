@@ -41,7 +41,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, Props>(function Passwo
       <button
         type="button"
         onClick={() => setShow((s) => !s)}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+        className="absolute right-0.5 top-1/2 -translate-y-1/2 p-2.5 text-slate-400 hover:text-slate-600"
         aria-label={show ? 'Ocultar senha' : 'Mostrar senha'}
         data-testid={`${testId}-toggle`}
         tabIndex={-1}

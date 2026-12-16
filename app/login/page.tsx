@@ -327,7 +327,7 @@ export default function LoginPage() {
                 </label>
                 <Link
                   href="/recuperar-senha"
-                  className="text-sm font-medium text-[#333333] dark:text-white hover:opacity-70 transition-opacity rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#333333]/40 dark:focus-visible:ring-white/40"
+                  className="-my-2 py-2 text-sm font-medium text-[#333333] dark:text-white hover:opacity-70 transition-opacity rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#333333]/40 dark:focus-visible:ring-white/40"
                   data-testid="link-forgot-password"
                 >
                   Esqueci minha senha

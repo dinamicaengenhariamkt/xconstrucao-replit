@@ -58,14 +58,15 @@ test.describe('site público — celular', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), url).toBe(true);
       // Tudo que entra com animação aparece depois de rolar. As animações em ciclo
       // da home (data-testid animacao-*) e o que está animando agora ficam de fora.
-      expect(
-        await page.evaluate(
+      // Espera: com o servidor frio, a página pode ser conferida antes de os scripts chegarem.
+      await expect.poll(
+        () => page.evaluate(
           () =>
             [...document.querySelectorAll('main *')].filter(
               (e) => getComputedStyle(e).opacity === '0' && !e.closest('[data-testid^="animacao-"]') && e.getAnimations().length === 0,
             ).length,
         ),
-        url,
+        { message: url, timeout: 10_000 },
       ).toBe(0);
     }
     await page.goto('/');
@@ -100,5 +101,57 @@ test.describe('site público — topo das páginas internas', () => {
       await expect(page.locator('main')).not.toContainText(/Versão\s*\d/);
       await expect(page.getByTestId('indice-documento')).toBeAttached();
     }
+  });
+});
+
+test.describe('site público — menu do topo', () => {
+  test('o cabeçalho não é remontado depois de abrir, e o console fica sem erro', async ({ page }) => {
+    const erros: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error' && /hydrat/i.test(m.text())) erros.push(m.text().slice(0, 200)); });
+    await page.addInitScript(() => {
+      (window as any).cabecalhos = 0;
+      new MutationObserver((ms) => ms.forEach((m) => m.removedNodes.forEach((n) => {
+        if (n instanceof Element && (n.matches('header') || n.querySelector('header'))) (window as any).cabecalhos += 1;
+      }))).observe(document, { childList: true, subtree: true });
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.waitForTimeout(4_000);
+    expect(await page.evaluate(() => (window as any).cabecalhos)).toBe(0);
+    expect(erros).toEqual([]);
+  });
+
+  for (const largura of [320, 390, 768, 1023]) {
+    test(`${largura}px: menu na ponta direita e tema dentro dele`, async ({ page }) => {
+      await page.setViewportSize({ width: largura, height: 740 });
+      await page.goto('/');
+      const menu = page.getByRole('button', { name: 'Menu' });
+      await expect(menu).toBeVisible();
+      const [caixa, barra] = [await menu.boundingBox(), await page.locator('header nav').boundingBox()];
+      expect(barra!.x + barra!.width - (caixa!.x + caixa!.width)).toBeLessThan(48);
+      expect(caixa!.width).toBeGreaterThanOrEqual(44);
+      await expect(page.getByTestId('button-tema-site')).toBeHidden();
+
+      await menu.click();
+      const painel = page.getByTestId('menu-site');
+      await expect(painel).toBeVisible();
+      await page.getByTestId('button-tema-escuro').click();
+      await expect(page.locator('[data-site-tema]')).toHaveAttribute('data-site-tema', 'dark');
+      await page.getByTestId('button-tema-claro').click();
+      await expect(page.locator('[data-site-tema]')).toHaveAttribute('data-site-tema', 'light');
+      await expect(page.getByTestId('link-acesso-plataforma-mobile')).toBeInViewport();
+
+      await page.getByTestId('link-nav-planos-mobile').click();
+      await expect(painel).toBeHidden();
+      await expect(page).toHaveURL(/#planos$/);
+      await expect(page.locator('#planos')).toBeInViewport();
+    });
+  }
+
+  test('computador: tema ao lado do acesso, sem botão de menu', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await expect(page.getByTestId('button-tema-site')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
   });
 });

@@ -324,7 +324,7 @@ export default function HomePage() {
                         <Link
                           href="/xgestao-inteligente#funcionalidades"
                           prefetch={false}
-                          className={`group/ver inline-flex items-center gap-1.5 rounded-full text-sm font-bold text-slate-600 underline-offset-4 transition-colors hover:text-[#333333] hover:underline dark:text-slate-300 dark:hover:text-white ${FOCO}`}
+                          className={`group/ver inline-flex items-center gap-1.5 rounded-full py-3 text-sm font-bold text-slate-600 underline-offset-4 transition-colors hover:text-[#333333] hover:underline dark:text-slate-300 dark:hover:text-white ${FOCO}`}
                         >
                           Ver Funcionalidades
                           <IconArrowForward
@@ -404,8 +404,8 @@ export default function HomePage() {
             </Reveal>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {INOVACAO.map(({ Icon, title, text }, i) => (
-                <Reveal key={title} delay={i * 0.08} className="h-full">
-                  <div className={`${CARD} flex h-full min-h-[300px] flex-col p-6 sm:p-8 lg:p-10`}>
+                <Reveal key={title} delay={i * 0.08} className="h-full sm:max-lg:last:col-span-2">
+                  <div className={`${CARD} flex h-full min-h-[300px] sm:max-lg:min-h-0 flex-col p-6 sm:p-8 lg:p-10`}>
                     <span className={TILE}>
                       <Icon className="text-3xl" aria-hidden="true" />
                     </span>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { abrirFluxo, concluirFluxo, fecharFluxo, passoDoFluxo } from '@features/observabilidade/lib/jornada';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 
@@ -166,6 +167,14 @@ export function GuidedTour({
   }, [open, setDirecao]);
 
   /** O alvo principal do passo não apareceu e a `alternativa` assumiu. */
+  // Medição: em que passo a pessoa larga o roteiro.
+  useEffect(() => {
+    if (!open) return;
+    abrirFluxo('tour_da_obra');
+    return () => fecharFluxo('tour_da_obra');
+  }, [open]);
+  useEffect(() => { if (open) passoDoFluxo('tour_da_obra', String(index + 1)); }, [open, index]);
+
   const [emAlternativa, setEmAlternativa] = useState(false);
   useEffect(() => setEmAlternativa(false), [index, open]);
   const passoOriginal = steps[index];
@@ -182,7 +191,10 @@ export function GuidedTour({
 
   const avancar = useCallback(() => {
     setDirecao(1);
-    if (ultimo) return onClose();
+    if (ultimo) {
+      concluirFluxo('tour_da_obra');
+      return onClose();
+    }
     setIndex((atual) => atual + 1);
   }, [onClose, setDirecao, ultimo]);
 

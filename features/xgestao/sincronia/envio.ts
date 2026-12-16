@@ -1,3 +1,4 @@
+import { medirGravacao } from '@features/observabilidade/lib/jornada';
 import { CODIGO_CONFLITO } from './conflito';
 
 /**
@@ -80,6 +81,14 @@ async function renovarERepetir(resposta: Response, repetir: () => Promise<Respon
   return comCorpo(resposta, { error: 'Não autenticado', message: MENSAGEM_SESSAO_ENCERRADA });
 }
 
+/** Jornada (PostHog): o fluxo, o resultado e a espera, nunca o que foi preenchido. */
+async function medirFluxo(metodo: string, url: string, resposta: Response, inicio: number): Promise<void> {
+  if (metodo === 'GET') return;
+  const espera = performance.now() - inicio;
+  const recusa = resposta.ok ? null : await resposta.clone().json().catch(() => null) as { code?: unknown } | null;
+  medirGravacao(metodo, url, resposta.status, espera, recusa?.code);
+}
+
 function novaChave(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -112,9 +121,11 @@ export async function fetchSeguro(url: string, init: RequestInit = {}): Promise<
       throw new Error(MENSAGEM_SEM_CONEXAO);
     }
   };
+  const inicio = performance.now();
   let resposta = await enviar();
   if (resposta.status === 401) resposta = await renovarERepetir(resposta, enviar);
   if (resposta.ok) avisarSessao(false);
+  void medirFluxo(metodo, url, resposta.clone(), inicio);
   // 5xx pode ter gravado antes de falhar: mantém a chave para a próxima tentativa.
   if (assinatura && resposta.status < 500 && resposta.status !== 409 && resposta.status !== 401) pendentes.delete(assinatura);
   return comMensagem(resposta);

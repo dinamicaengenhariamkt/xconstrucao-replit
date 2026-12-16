@@ -84,6 +84,7 @@ export default defineConfig({
         "**/planos-redirect.spec.ts",
         "**/logout-xgestao.spec.ts",
         "**/xgestao-obras.browser.spec.ts",
+        "**/xgestao-jornada.browser.spec.ts",
         "**/xgestao-homologacao.browser.spec.ts",
         "**/xgestao-admin-homologacao.browser.spec.ts",
         "**/xgestao-fim-teste.browser.spec.ts",

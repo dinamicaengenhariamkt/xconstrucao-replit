@@ -445,9 +445,13 @@ test.describe("Jornada 01 — Cadastro & Onboarding", () => {
 
       // Prepara a conta descartável para que o retorno possa testar o `next`,
       // em vez de ser interrompido pelo wizard de primeiro acesso.
-      const initialConvert = await request.post("/api/auth/oauth-convert");
+      // Os cookies da sessão são Secure: em HTTP local o cliente de API não os
+      // reenvia sozinho (o navegador sim), então vão no cabeçalho.
+      const cookiesDe = (r: { headersArray(): { name: string; value: string }[] }) =>
+        r.headersArray().filter((h) => h.name.toLowerCase() === "set-cookie").map((h) => h.value.split(";")[0]).join("; ");
+      const initialConvert = await request.post("/api/auth/oauth-convert", { headers: { cookie: cookiesDe(simulated) } });
       expect(initialConvert.ok()).toBeTruthy();
-      const concludeOnboarding = await request.post("/api/onboarding/concluir");
+      const concludeOnboarding = await request.post("/api/onboarding/concluir", { headers: { cookie: cookiesDe(initialConvert) } });
       expect(concludeOnboarding.ok()).toBeTruthy();
 
       // Simula novamente a etapa externa: agora a navegação visual abaixo é

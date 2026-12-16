@@ -14,7 +14,7 @@ export function SiteTemaBotao({ className = '' }: { className?: string }) {
       onClick={ctx.alternar}
       aria-label={escuro ? 'Ativar tema claro' : 'Ativar tema escuro'}
       title={escuro ? 'Tema claro' : 'Tema escuro'}
-      className={`inline-flex size-9 items-center justify-center rounded-full text-[#333333] transition-colors hover:bg-black/5 dark:text-white dark:hover:bg-white/10 ${className}`}
+      className={`${className.includes('hidden') ? '' : 'inline-flex'} size-9 items-center justify-center rounded-full text-[#333333] transition-colors hover:bg-black/5 dark:text-white dark:hover:bg-white/10 ${className}`}
       data-testid="button-tema-site"
     >
       {escuro ? <RiSunLine className="size-[18px]" /> : <RiMoonLine className="size-[18px]" />}

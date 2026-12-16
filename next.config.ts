@@ -6,6 +6,8 @@ const replitDevDomain = process.env.REPLIT_DEV_DOMAIN || "";
 const devOrigins = [
   "http://localhost:5000",
   "http://127.0.0.1:5000",
+  // Só desenvolvimento: o teste da jornada abre o servidor local por este nome.
+  "xconstrucao.com.br",
   process.env.NEXT_PUBLIC_BASE_URL,
   process.env.NEXTAUTH_URL,
   replitDevDomain ? `https://${replitDevDomain}` : "",

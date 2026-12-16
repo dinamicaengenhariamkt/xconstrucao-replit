@@ -57,15 +57,14 @@ export function HeroVitrine() {
 /** Traço desenhado embaixo de "construção civil" no título. */
 export function Sublinhado() {
   return (
-    <svg viewBox="0 0 300 12" preserveAspectRatio="none" className={cn('pointer-events-none absolute -bottom-1 left-0 h-2.5 w-full sm:-bottom-2 sm:h-3', s.hero)} aria-hidden="true">
+    <svg viewBox="0 0 300 12" preserveAspectRatio="none" className={cn('pointer-events-none absolute -bottom-1 left-0 h-2.5 w-full sm:-bottom-2 sm:h-3', s.hero, s.a, s.sublinha)} aria-hidden="true">
       <path
         d="M3 8 C 80 2, 200 2, 297 7"
-        pathLength={100}
         fill="none"
         strokeWidth="4"
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
-        className={cn('stroke-[#333333]/70 dark:stroke-slate-300/70', s.a, s.sublinha)}
+        className={cn('stroke-[#333333]/70 dark:stroke-slate-300/70')}
       />
     </svg>
   );
