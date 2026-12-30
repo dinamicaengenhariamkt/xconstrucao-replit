@@ -694,7 +694,7 @@ export async function aplicarEventoWebhook(evt: {
   paymentId?: string;
   /** CRM-11 — em `payment_refunded`: devolução pedida ou contestação no cartão. */
   motivo?: "estorno" | "chargeback";
-}): Promise<{ processed: boolean }> {
+}): Promise<{ processed: boolean; ignoredReason?: string }> {
   // Acumula notificações a disparar após o commit da transação.
   type NotifPayload = Parameters<typeof dispararNotificacaoAssinaturaAdmin>[0];
   let notifPayload: NotifPayload | null = null;
@@ -712,7 +712,7 @@ export async function aplicarEventoWebhook(evt: {
   let estornarDuplicado = false;
   let donoDuplicada: string | null = null;
 
-  const result = await db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx): Promise<{ processed: boolean; ignoredReason?: string }> => {
     // Dedup: se o evento já foi registrado, ignora.
     const jaExiste = await tx
       .select({ id: assinaturaEventos.id })
@@ -867,6 +867,25 @@ export async function aplicarEventoWebhook(evt: {
             // XG48 — cancelada pelo painel do Asaas: troca pendente cancelada.
             await cancelarTrocasPendentes(tx, a.id, "cancelada_no_gateway");
           }
+        }
+      }
+    }
+
+    // XG56 — referência de outro ambiente (usuário ou plano que não existe neste
+    // banco): nada é gravado. Só vale sem assinatura local para o id do gateway,
+    // então a renovação de quem existe aqui nunca é descartada. Erro de banco
+    // nas consultas propaga (a rota responde 500 e o gateway reenvia).
+    if (!assinaturaId && evt.externalReference) {
+      const parsed = parseExternalRef(evt.externalReference);
+      if (parsed) {
+        const [usuario] = await tx.select({ id: users.id }).from(users).where(eq(users.id, parsed.userId)).limit(1);
+        const [plano] = await tx.select({ id: planos.id }).from(planos).where(eq(planos.id, parsed.planoId)).limit(1);
+        const faltando = [
+          usuario ? null : `usuário ${parsed.userId}`,
+          plano ? null : `plano ${parsed.planoId}`,
+        ].filter(Boolean);
+        if (faltando.length > 0) {
+          return { processed: false, ignoredReason: `Referência de outro ambiente: ${faltando.join(" e ")} não existe neste banco` };
         }
       }
     }

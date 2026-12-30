@@ -1,6 +1,6 @@
 # Política de Privacidade
 
-Última atualização: 16 de dezembro de 2026
+Última atualização: 29 de dezembro de 2026
 
 A XConstrução está comprometida em proteger a privacidade e segurança dos dados pessoais de seus usuários. Esta Política de Privacidade descreve como coletamos, usamos, armazenamos e protegemos suas informações pessoais em conformidade com a Lei Geral de Proteção de Dados (LGPD - Lei nº 13.709/2018).
 
@@ -18,7 +18,7 @@ Esta política se aplica a todos os usuários da plataforma XConstrução, inclu
 - Marco Civil da Internet (Lei nº 12.965/2014)
 - Código de Defesa do Consumidor (Lei nº 8.078/1990)
 
-A XConstrução designou um Encarregado de Dados (DPO - Data Protection Officer) responsável por garantir a conformidade com as leis de proteção de dados e responder às suas solicitações relacionadas à privacidade.
+A XConstrução mantém um canal exclusivo para dúvidas e solicitações sobre privacidade e dados pessoais, indicado na Seção 10.
 
 ## 2. Dados Coletados
 
@@ -319,35 +319,19 @@ Ao continuar usando a plataforma após a publicação de alterações, você con
 
 Mantemos um registro de versões anteriores desta política, que pode ser solicitado através do email: privacidade@xconstrucao.com.br
 
-## 10. Contato e Encarregado de Dados (DPO)
+## 10. Contato
 
 Se você tiver dúvidas, preocupações ou solicitações relacionadas a esta Política de Privacidade ou ao tratamento de seus dados pessoais, entre em contato conosco:
 
-### Encarregado de Dados (DPO)
-
-**Nome:** [Nome do DPO]
+### Privacidade e dados pessoais
 
 **Email:** privacidade@xconstrucao.com.br
-
-**Telefone:** (11) 0000-0000
 
 ### Contato Geral
 
 **Email:** contato@xconstrucao.com.br
 
-**Telefone:** (11) 0000-0000
-
 **Horário de atendimento:** Segunda a sexta, das 9h às 18h
-
-### Endereço Postal
-
-XConstrução Ltda.
-
-[Endereço completo]
-
-São Paulo - SP, Brasil
-
-CEP: [CEP]
 
 ### Autoridade Nacional de Proteção de Dados (ANPD):
 

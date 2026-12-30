@@ -15,7 +15,7 @@ import { db } from "@shared/db/db";
  *   event_type       — tipo normalizado (ex: payment_succeeded)
  *   raw_body         — payload bruto recebido (para replay manual se necessário)
  *   headers_json     — headers relevantes (ex: assinatura HMAC)
- *   status           — pending | processed | failed
+ *   status           — pending | processed | failed | ignored | dead
  *   retry_count      — incrementado a cada tentativa malsucedida
  *   last_error       — mensagem do último erro (para diagnóstico)
  *   created_at       — quando o evento chegou

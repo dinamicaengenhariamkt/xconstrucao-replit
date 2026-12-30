@@ -14,6 +14,13 @@ const devOrigins = [
   replitDevDomain ? replitDevDomain : "",
 ].filter(Boolean) as string[];
 
+// XG56 — a pré-visualização do Replit abre o app num iframe; só no
+// desenvolvimento (fora do servidor de testes) o enquadramento fica liberado.
+const permitirIframe =
+  process.env.NODE_ENV === "development" &&
+  Boolean(replitDevDomain) &&
+  process.env.E2E_TEST_AUTH !== "1";
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   output: "standalone",
@@ -21,6 +28,21 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: devOrigins,
   async headers() {
     return [
+      // Regra geral PRIMEIRO: quando duas regras definem o mesmo cabeçalho, a
+      // última vence, e `/publico` precisa continuar mais restrito.
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          ...(permitirIframe
+            ? []
+            : [
+                { key: "X-Frame-Options", value: "SAMEORIGIN" },
+                { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+              ]),
+        ],
+      },
       {
         source: "/",
         headers: [

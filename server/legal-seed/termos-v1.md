@@ -1,6 +1,6 @@
 # Termos de Uso
 
-Última atualização: 13 de fevereiro de 2026
+Última atualização: 29 de dezembro de 2026
 
 Bem-vindo à XConstrução. Ao acessar e utilizar nossa plataforma, você concorda em cumprir e estar vinculado aos seguintes Termos de Uso. Por favor, leia-os atentamente antes de usar nossos serviços.
 
@@ -127,8 +127,6 @@ Nada nestes Termos de Uso afetará seus direitos legais como consumidor, conform
 Se você tiver dúvidas, comentários ou preocupações sobre estes Termos de Uso, entre em contato conosco:
 
 **Email:** contato@xconstrucao.com.br
-
-**Telefone:** (11) 0000-0000
 
 **Horário de atendimento:** Segunda a sexta, das 9h às 18h
 

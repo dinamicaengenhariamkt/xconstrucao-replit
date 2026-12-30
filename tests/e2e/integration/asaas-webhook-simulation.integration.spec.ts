@@ -214,7 +214,7 @@ test.describe("Simulação ASAS Webhook — tipos de evento (subscription INEXIS
 });
 
 test.describe("Simulação ASAS Webhook — externalReference (userId/planoId INEXISTENTES)", () => {
-  test("payment_succeeded com externalReference bem formado mas userId/planoId inexistentes → processed: true (evento registrado, sem criar assinatura real)", async ({
+  test("payment_succeeded com externalReference bem formado mas userId/planoId inexistentes → processed: false (outro ambiente, nada gravado)", async ({
     request,
   }) => {
     const res = await post(request, {
@@ -227,7 +227,7 @@ test.describe("Simulação ASAS Webhook — externalReference (userId/planoId IN
     });
     expect(res.status()).toBe(200);
     const body = (await res.json()) as { processed?: boolean };
-    expect(body.processed).toBe(true);
+    expect(body.processed).toBe(false);
   });
 
   test("subscription_activated com externalReference malformado → processed: true (parseExternalRef retorna null, apenas registra evento)", async ({

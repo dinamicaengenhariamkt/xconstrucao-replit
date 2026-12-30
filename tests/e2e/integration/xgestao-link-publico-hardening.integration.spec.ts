@@ -55,6 +55,16 @@ test('PUB-01/PUB-06: endereço sem número, complemento e CEP, e headers de prot
   }
 });
 
+test('XG56: páginas e API enviam os cabeçalhos gerais de segurança', async ({ request }) => {
+  for (const url of ['/', '/xgestao-inteligente', '/politica-privacidade', '/termos', '/login?perfil=xgestao', '/api/planos']) {
+    const headers = (await request.get(url)).headers();
+    expect(headers['x-content-type-options'], url).toBe('nosniff');
+    expect(headers['referrer-policy'], url).toBe('strict-origin-when-cross-origin');
+    expect(headers['x-frame-options'], url).toBe('SAMEORIGIN');
+    expect(headers['content-security-policy'], url).toContain("frame-ancestors 'self'");
+  }
+});
+
 test('link do cliente fica fora do ar com a conta em somente leitura e volta ao regularizar', async ({ request }) => {
   const { userId } = await novoAssinanteHomologacao(request, 'link-vencido');
   const { obraId, share } = await obraComLink(request, 'E2E Obra Nome Sigiloso');

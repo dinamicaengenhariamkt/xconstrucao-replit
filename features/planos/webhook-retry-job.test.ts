@@ -339,8 +339,8 @@ describe("retryPendingWebhookEvents — retry cap (MAX_RETRIES reached)", () => 
     const afterRow = await getLogRow(logId);
     assert.equal(
       afterRow?.status,
-      "failed",
-      "row at MAX_RETRIES must remain 'failed' (not processed)",
+      "dead",
+      "row at MAX_RETRIES is not reprocessed; the dead-letter pass marks it 'dead'",
     );
     assert.equal(
       afterRow?.retry_count,

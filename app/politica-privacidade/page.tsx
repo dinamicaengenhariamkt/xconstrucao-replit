@@ -84,7 +84,7 @@ export default function PoliticaDePrivacidade() {
                     <div className="min-w-0">
                       <h3 className="text-lg font-bold mb-2">Dúvidas sobre Privacidade?</h3>
                       <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                        Em caso de dúvidas sobre esta política ou sobre como tratamos seus dados, entre em contato com nosso Encarregado de Dados através do email:{" "}
+                        Em caso de dúvidas sobre esta política ou sobre como tratamos seus dados, entre em contato pelo email:{" "}
                         <a href="mailto:privacidade@xconstrucao.com.br" className={`break-all rounded font-bold text-[#333333] dark:text-white underline ${FOCO}`}>
                           privacidade@xconstrucao.com.br
                         </a>

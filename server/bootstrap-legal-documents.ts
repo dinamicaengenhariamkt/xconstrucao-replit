@@ -57,6 +57,11 @@ export async function bootstrapLegalDocumentsSchema(): Promise<void> {
         SELECT 'termos', 1, 'Termos de Uso', ${termos}
         WHERE NOT EXISTS (SELECT 1 FROM legal_documents WHERE tipo = 'termos')
       `);
+      // Mesmo sync da privacidade: só a v1 seedada, sem bump de versão.
+      await db.execute(sql`
+        UPDATE legal_documents SET conteudo = ${termos}
+        WHERE tipo = 'termos' AND versao = 1 AND conteudo <> ${termos}
+      `);
     }
     if (privacidade) {
       await db.execute(sql`

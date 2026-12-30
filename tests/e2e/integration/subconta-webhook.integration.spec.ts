@@ -258,7 +258,7 @@ test.describe("Webhook de subconta (J46) — regressão do caminho de assinatura
     expect(body.received).toBe(true);
     expect(
       body.processed,
-      "evento de assinatura deve ser processado normalmente (evento registrado)",
-    ).toBe(true);
+      "usuário/plano inexistentes neste banco → ignorado, sem erro (XG56)",
+    ).toBe(false);
   });
 });

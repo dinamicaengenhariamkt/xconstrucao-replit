@@ -429,9 +429,9 @@ test.describe("J48 — split-confirmacao: regressão de fronteira (assinatura vs
       });
       expect(res.status()).toBe(200);
       const body = (await res.json()) as { processed?: boolean };
-      // Vai para aplicarEventoWebhook (fluxo de assinatura), que registra o
-      // evento mesmo com subscription inexistente → processed:true. O que
-      // importa aqui é que NÃO tocou o split de obra criado acima.
+      // Vai para aplicarEventoWebhook (fluxo de assinatura), que ignora a
+      // referência de usuário/plano inexistentes (XG56). O que importa aqui
+      // é que NÃO tocou o split de obra criado acima.
       expect(typeof body.processed).toBe("boolean");
 
       const [splitRow] = await db

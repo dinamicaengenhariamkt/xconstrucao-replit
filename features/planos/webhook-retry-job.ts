@@ -136,6 +136,7 @@ export async function retryPendingWebhookEvents(
         // pagamento de OBRA (externalReference `xconstrucao-obra|...`) → split
         // (J48); resto → assinatura, inalterado.
         const refObra = parseExternalRefObra(retryEvt.externalReference);
+        let ignorado: string | null = null;
         if (retryEvt.type === "account_status_changed") {
           await aplicarEventoSubconta({
             eventId: retryEvt.eventId,
@@ -152,7 +153,7 @@ export async function retryPendingWebhookEvents(
             splitId: refObra.splitId,
           });
         } else {
-          await aplicarEventoWebhook({
+          const aplicado = await aplicarEventoWebhook({
             eventId: retryEvt.eventId,
             type: retryEvt.type,
             gatewaySubscriptionId: retryEvt.gatewaySubscriptionId,
@@ -163,14 +164,15 @@ export async function retryPendingWebhookEvents(
             paymentId: retryEvt.paymentId,
             motivo: retryEvt.motivo,
           });
+          ignorado = aplicado.ignoredReason ?? null;
         }
 
         await db
           .execute(sql`
             UPDATE webhook_delivery_log
-               SET status = 'processed',
+               SET status = ${ignorado ? "ignored" : "processed"},
                    processed_at = NOW(),
-                   last_error = NULL
+                   last_error = ${ignorado}
              WHERE id = ${row.id}
           `)
           .catch(() => {});

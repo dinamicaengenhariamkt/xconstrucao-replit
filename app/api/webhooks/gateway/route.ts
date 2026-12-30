@@ -143,7 +143,7 @@ export async function POST(request: NextRequest) {
     //         pelo PREFIXO do externalReference (mesmo `type` payment_succeeded).
     const refObra = parseExternalRefObra(evtPayload.externalReference);
     const refAnuncio = parseExternalRefAnuncio(evtPayload.externalReference);
-    let result;
+    let result: { processed: boolean; ignoredReason?: string };
     if (evtPayload.type === "account_status_changed") {
       result = await aplicarEventoSubconta({
         eventId: evtPayload.eventId,
@@ -175,11 +175,14 @@ export async function POST(request: NextRequest) {
       result = await aplicarEventoWebhook(evtPayload);
     }
 
+    // XG56 — 'ignored' guarda o motivo e fica fora do retry e do dead letter.
+    const ignorado = result.ignoredReason ?? null;
+    if (ignorado) console.warn(`[webhooks/gateway] evento ignorado (${evtPayload.eventId}): ${ignorado}`);
     await db.execute(sql`
       UPDATE webhook_delivery_log
-         SET status = 'processed',
+         SET status = ${ignorado ? "ignored" : "processed"},
              processed_at = NOW(),
-             last_error = NULL
+             last_error = ${ignorado}
        WHERE id = ${logId}
     `).catch(() => {});
 
