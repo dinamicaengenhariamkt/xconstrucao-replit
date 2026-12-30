@@ -79,7 +79,9 @@ test('XG42 minutas legais seguem a oferta nova', () => {
   assert.match(termos, /90 dias no plano Basic/);
   assert.match(termos, /automaticamente no primeiro acesso/);
   assert.match(termos, /automaticamente para somente leitura 24 \(vinte e quatro\) horas depois/);
-  assert.match(termos, /1 \(um\) mês adicional sem cobrança/);
+  // 30/12/2026 — sem mês bônus: assinar cobra a 1ª mensalidade na hora.
+  assert.match(termos, /primeira mensalidade é cobrada no ato da contratação/);
+  assert.doesNotMatch(termos, /mês adicional sem cobrança|mês bônus/);
   assert.match(termos, /acesso completo por \*\*7 \(sete\) dias\*\*/);
   assert.doesNotMatch(termos, /90 dias no plano Premium|iniciado por escolha do Assinante/);
   // Encerrada a assinatura, somente leitura sem exclusão por prazo.

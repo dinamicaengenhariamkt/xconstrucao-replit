@@ -92,7 +92,9 @@ test.describe('XG43 — fim do teste, +1 mês, cancelamento e carência', () => 
     const premium = await planoId(request, 'premium');
     const ref = `xconstrucao|${userId}|${premium}|mensal`;
     const vencimento = diaSp(somarMeses(trial.renovaEm!, 1));
-    expect((await perfil(request)).teste.primeiraCobrancaComBonus).toBe(somarMeses(trial.renovaEm!, 1).toISOString());
+    // 30/12/2026 — sem mês bônus para quem assina agora. O caminho da cobrança
+    // futura abaixo continua valendo para assinaturas antigas e reassinaturas.
+    expect((await perfil(request)).teste.primeiraCobrancaComBonus).toBeNull();
     const sub = `sub_xg43_${Date.now()}`;
 
     // Cobrança imediata (fluxo normal) não ativa nada antes do pagamento.
@@ -146,13 +148,11 @@ test.describe('XG43 — fim do teste, +1 mês, cancelamento e carência', () => 
 
   test('cancelamento vale até o fim do período, ignora o eco do Asaas e permite assinar de novo sem cobrar em dobro', async ({ request }) => {
     const { userId } = await novoAssinanteHomologacao(request, 'cancelar-periodo');
-    const assinado = await assinar(request, 'basic_plus');
+    await assinar(request, 'basic_plus');
     const [paga] = (await assinaturasDo(userId)).filter((a) => a.status === 'ativa');
-    expect(paga.renovaEm!.toISOString()).toBe(assinado.primeiraCobrancaEm);
-
-    // 10/11/2026 — assinou no teste e cancelou antes do 1º pagamento: o mês
-    // bônus deixa de valer e o acesso vai até o fim do teste + 24h.
-    const acessoAte = new Date(paga.fimTesteEm!.getTime() + DIA_MS).toISOString();
+    // 30/12/2026 — assinar no teste cobra na hora: o acesso vai até o fim do mês pago.
+    expect(paga.fimTesteEm).toBeNull();
+    const acessoAte = paga.renovaEm!.toISOString();
     const cancelar = await request.post('/api/assinaturas/cancelar', { data: { persona: 'xgestao' } });
     expect(await cancelar.json()).toEqual({ ok: true, acessoAte });
     // Eco do Asaas (SUBSCRIPTION_DELETED) depois do cancelamento pedido pelo assinante.

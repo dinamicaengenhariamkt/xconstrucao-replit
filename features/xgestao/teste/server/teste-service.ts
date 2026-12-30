@@ -1,4 +1,5 @@
 import { and, desc, eq, gte, inArray, lt, ne, or, sql, type SQL } from 'drizzle-orm';
+import { TESTE_NOVA_OFERTA } from '@features/xgestao/lib/oferta-comercial';
 import { db } from '@shared/db/db';
 import { assinaturaEventos, assinaturas, planos } from '@shared/db/schema';
 import { getConfigTesteXgestao } from '@features/admin/platform-settings/server/settings-reader';
@@ -149,7 +150,8 @@ export async function getEstadoTeste(userId: string): Promise<EstadoTeste> {
       const [usado] = await db.select({ id: assinaturas.id }).from(assinaturas).where(and(
         eq(assinaturas.userId, userId), eq(assinaturas.persona, 'xgestao'), sql`${assinaturas.fimTesteEm} IS NOT NULL`,
       )).limit(1);
-      bonusDisponivel = !usado && !(documento && await documentoUsadoEmOutraConta(documento, userId, 'bonus'));
+      bonusDisponivel = TESTE_NOVA_OFERTA.bonusMesesAoAssinar > 0
+        && !usado && !(documento && await documentoUsadoEmOutraConta(documento, userId, 'bonus'));
     }
   }
 

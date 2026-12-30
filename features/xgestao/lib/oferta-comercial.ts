@@ -45,9 +45,13 @@ export const OFERTA_XGESTAO = {
 } as const;
 
 export type OfertaXgestao = keyof typeof OFERTA_XGESTAO;
-/** Teste de 90 dias no Basic; somente leitura 24h após o fim; quem assina no teste ganha +1 mês. */
+/**
+ * Teste de 90 dias no Basic; somente leitura 24h após o fim.
+ * 30/12/2026 (Ramon): assinar cobra na hora, também durante o teste, e o teste
+ * termina ali. Sem mês bônus (`bonusMesesAoAssinar: 0`; antes era 1).
+ */
 export const TESTE_NOVA_OFERTA = {
-  dias: 90, plano: 'basic', aoVencer: 'somente_leitura', toleranciaHoras: 24, bonusMesesAoAssinar: 1,
+  dias: 90, plano: 'basic', aoVencer: 'somente_leitura', toleranciaHoras: 24, bonusMesesAoAssinar: 0,
 } as const;
 export const VALORES_PUBLICOS_APROVADOS = ['contrato', 'recebimentos', 'saldo'] as const;
 

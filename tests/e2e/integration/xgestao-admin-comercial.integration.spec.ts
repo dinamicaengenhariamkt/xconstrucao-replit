@@ -65,7 +65,7 @@ test('XG45 mensalidades entram uma vez no caixa e aparecem na receita, no detalh
     expect(detalheAntes.pagamentos).toEqual({ total: 0, pagamentos: 0, ultimoEm: null });
     expect(detalheAntes.jornadaTeste).toMatchObject({ estado: 'em_teste', comBonus: false, assinouEm: null });
 
-    // Assina no teste: ganha o +1 mês (1ª cobrança adiada).
+    // 30/12/2026 — assinar no teste cobra na hora: a 1ª mensalidade já entra.
     const paga = await assinar(request, 'basic_plus', userId);
     expect(paga?.gatewaySubscriptionId, 'assinatura paga com id no gateway').toBeTruthy();
     const sub = paga.gatewaySubscriptionId!;
@@ -112,7 +112,7 @@ test('XG45 mensalidades entram uma vez no caixa e aparecem na receita, no detalh
 
     // Detalhe do assinante: quanto já pagou e como foi o teste.
     const detalhe = await getJson(adminCtx, `/api/admin/xgestao/assinantes/${userId}`);
-    expect(detalhe.pagamentos).toMatchObject({ total: esperado, pagamentos: 3 });
+    expect(detalhe.pagamentos).toMatchObject({ total: Math.round((esperado + paga.preco) * 100) / 100, pagamentos: 4 });
     expect(detalhe.pagamentos.ultimoEm).toBeTruthy();
     expect(detalhe.jornadaTeste).toMatchObject({ estado: 'convertido', comBonus: true });
     expect(detalhe.assinante.situacao.codigo).toBe('pago');
@@ -124,12 +124,13 @@ test('XG45 mensalidades entram uma vez no caixa e aparecem na receita, no detalh
       const r = await getJson(adminCtx, '/api/admin/xgestao/financeiro');
       return { receita: r.faturamento.receitaAcumulada, mrr: r.receita.mrr, pagantes: plus(r).pagantes, emTeste: plus(r).emTeste };
     });
-    expect(peso).toEqual({ receita: esperado, mrr: paga.preco, pagantes: 1, emTeste: 0 });
+    const pagoTotal = Math.round((esperado + paga.preco) * 100) / 100;
+    expect(peso).toEqual({ receita: pagoTotal, mrr: paga.preco, pagantes: 1, emTeste: 0 });
     const depois = await getJson(adminCtx, '/api/admin/xgestao/financeiro');
     expect(depois.receita.ticketMedio).toBe(Math.round((depois.receita.mrr / depois.receita.pagantes) * 100) / 100);
     const top = await getJson(adminCtx, '/api/admin/xgestao/financeiro');
     const cliente = top.receita.topClientes.find((c: Linha) => c.userId === userId);
-    if (top.receita.topClientes.length < 10 || cliente) expect(cliente).toMatchObject({ total: esperado, pagamentos: 3 });
+    if (top.receita.topClientes.length < 10 || cliente) expect(cliente).toMatchObject({ total: pagoTotal, pagamentos: 4 });
 
     // Conversão: entre os convertidos recentes, com o mês extra.
     const conversao = await getJson(adminCtx, '/api/admin/xgestao/conversao');
@@ -168,10 +169,10 @@ test('XG45 cancelamento agendado e teste perdido aparecem na conversão e no det
     expect(cancelar.status(), await cancelar.text()).toBe(200);
     const depois = await getJson(adminCtx, '/api/admin/xgestao/conversao');
     const saida = depois.cancelamentos.saidas.find((s: Linha) => s.userId === saindo.userId);
-    // 10/11/2026 — assinou no teste e cancelou antes do 1º pagamento: o acesso
-    // vai até o fim do teste + 24h, não até a 1ª cobrança (regra do bônus).
+    // 30/12/2026 — sem mês bônus: quem assinou no teste já pagou, e o acesso
+    // vai até o fim do mês pago.
     const { acessoAte } = await cancelar.json() as { acessoAte: string };
-    expect(new Date(acessoAte).getTime()).toBeLessThan(paga.renovaEm!.getTime());
+    expect(new Date(acessoAte).getTime()).toBe(paga.renovaEm!.getTime());
     expect(saida).toMatchObject({ tipo: 'agendado', tier: 'premium', data: acessoAte });
     // Cancelar não é sair: ainda tem acesso, não conta como encerrado no mês.
     const pesoSaindo = await contribuicaoDaConta(adminCtx, saindo.userId, async () => {
@@ -246,7 +247,8 @@ test('PAG-04/ADM-03 estorno zera a receita do mês e a cobrança com problema ap
         recebidoMes: hist.meses.find((m: Linha) => m.mes === mesAtual).recebido,
       };
     };
-    expect(await contribuicaoDaConta(adminCtx, userId, lerReceita)).toEqual({ receita: 179, recebidoMes: 179 });
+    // 30/12/2026 — a assinatura feita no teste já é paga na hora (paga.preco) + o pagamento do mês.
+    expect(await contribuicaoDaConta(adminCtx, userId, lerReceita)).toEqual({ receita: 179 + paga.preco, recebidoMes: 179 + paga.preco });
 
     // Pagamento recusado no mês: cobrança com problema.
     await aplicarEventoWebhook({ eventId: eventoId('falha'), type: 'payment_failed', gatewaySubscriptionId: sub, paymentId: `${paymentId}_2` });
@@ -256,11 +258,12 @@ test('PAG-04/ADM-03 estorno zera a receita do mês e a cobrança com problema ap
     const [estorno] = await db.select().from(financeiro)
       .where(and(eq(financeiro.origemTipo, ORIGEM_ESTORNO_MENSALIDADE_XGESTAO), eq(financeiro.origemId, paymentId)));
     expect(estorno).toMatchObject({ tipo: 'saida', status: 'pago', recebedorUserId: userId });
-    expect(await contribuicaoDaConta(adminCtx, userId, lerReceita)).toEqual({ receita: 0, recebidoMes: 0 });
+    // Fica só a mensalidade paga ao assinar no teste.
+    expect(await contribuicaoDaConta(adminCtx, userId, lerReceita)).toEqual({ receita: paga.preco, recebidoMes: paga.preco });
 
     // Detalhe: total pago líquido zerado, 1 mensalidade, e o estorno na lista.
     const detalhe = await getJson(adminCtx, `/api/admin/xgestao/assinantes/${userId}`);
-    expect(detalhe.pagamentos).toMatchObject({ total: 0, pagamentos: 1 });
+    expect(detalhe.pagamentos).toMatchObject({ total: paga.preco, pagamentos: 2 });
     expect(detalhe.listaPagamentos.map((p: Linha) => [p.tipo, p.valor])).toEqual(expect.arrayContaining([['pagamento', 179], ['estorno', -179]]));
 
     // Aviso do gateway morto para a assinatura: entra como "webhook preso".

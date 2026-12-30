@@ -58,10 +58,10 @@ test('XG45 admin: home leva à conversão, ao assinante que pagou e à receita p
     await expect(convertido).toBeVisible();
     await convertido.click();
     await page.waitForURL(`**/admin/xgestao/assinantes/${userId}`);
-    await expect(page.getByTestId('xgestao-assinante-total-pago')).toContainText('179,00');
-    await expect(page.getByTestId('xgestao-assinante-total-pago')).toContainText('1 mensalidade');
+    await expect(page.getByTestId('xgestao-assinante-total-pago')).toContainText(/358,00.*2 mensalidades/); // 30/12/2026: a do teste já é paga na hora
+    await expect(page.getByTestId('xgestao-assinante-total-pago')).toContainText('2 mensalidades');
     await expect(page.getByTestId('xgestao-assinante-jornada').locator('[data-estado]')).toHaveAttribute('data-estado', 'convertido');
-    await expect(page.getByTestId('xgestao-assinante-jornada')).toContainText('no teste, com mês extra');
+    await expect(page.getByTestId('xgestao-assinante-jornada')).toContainText('durante o teste');
 
     // Financeiro pelo menu lateral: receita por plano e quem mais pagou.
     await page.locator('[data-sidebar="sidebar"]').first().getByRole('link', { name: 'Financeiro', exact: true }).click();

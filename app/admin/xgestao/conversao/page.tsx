@@ -100,7 +100,7 @@ export default function AdminXgestaoConversaoPage() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ainda no teste</p>
             <p className="mt-1 text-2xl font-extrabold" data-testid="xgestao-funil-em-teste">{funil.emTeste}</p>
-            <p className="text-xs text-muted-foreground">ainda podem assinar com o mês extra</p>
+            <p className="text-xs text-muted-foreground">ainda podem assinar</p>
           </div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Assinaram no teste</p>
@@ -164,7 +164,7 @@ export default function AdminXgestaoConversaoPage() {
                     <NomeAssinante {...c} prefixo="xgestao-convertido" />
                     <div className="shrink-0 text-right text-xs">
                       <p className="font-bold">{c.plano ?? 'Plano'} · {formatDate(c.assinouEm)}</p>
-                      <p className="text-muted-foreground">{c.comBonus ? 'no teste, com mês extra' : 'depois do teste'} · {dias(c.diasAteAssinar)}</p>
+                      <p className="text-muted-foreground">{c.comBonus ? 'durante o teste' : 'depois do teste'} · {dias(c.diasAteAssinar)}</p>
                     </div>
                   </div>
                 ))}

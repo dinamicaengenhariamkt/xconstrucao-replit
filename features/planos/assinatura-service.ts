@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
+import { TESTE_NOVA_OFERTA } from "@features/xgestao/lib/oferta-comercial";
 import { guardarReferenciaCheckout } from "./gateway/referencia-checkout";
 import { db } from "@shared/db/db";
 import { assinaturaEventos, assinaturas, clientes, empreiteiras, financeiro, planos, users } from "@shared/db/schema";
@@ -223,15 +224,17 @@ async function _iniciarCheckoutImpl(args: {
   // do campo da empresa ou do documento da conta. Lido antes do bônus (XG50).
   const documentoXgestao = personaAssinatura === "xgestao" ? await documentoDoUsuario(args.userId) : undefined;
 
-  // XG43 — data da 1ª cobrança. No teste: +1 mês após o fim do teste (bônus),
-  // uma vez por conta (10/11/2026). Com cancelamento agendado: no fim do
-  // período em que o acesso ainda vale, sem cobrar em dobro.
+  // XG43 — data da 1ª cobrança. Desde 30/12/2026 assinar no teste cobra na
+  // hora (sem bônus, `TESTE_NOVA_OFERTA.bonusMesesAoAssinar`). Com cancelamento
+  // agendado: no fim do período em que o acesso ainda vale, sem cobrar em dobro.
   let primeiraCobrancaEm: Date | null = null;
   let fimTesteDoBonus: Date | null = null;
   if (personaAssinatura === "xgestao" && atual?.renovaEm && (emTesteXgestao || cancelamentoAgendado)) {
     // XG50 — bônus uma vez por conta E uma vez por CPF/CNPJ.
     let bonusJaUsado = true;
-    if (emTesteXgestao) {
+    if (emTesteXgestao && TESTE_NOVA_OFERTA.bonusMesesAoAssinar <= 0) {
+      await gravarDocumentoNaAssinatura(atual.id, documentoXgestao);
+    } else if (emTesteXgestao) {
       const naConta = await bonusDoTesteJaUsado(args.userId);
       const noDocumento = !naConta && documentoXgestao
         ? await documentoUsadoEmOutraConta(documentoXgestao, args.userId, "bonus")

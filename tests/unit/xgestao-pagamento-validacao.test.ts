@@ -48,10 +48,10 @@ test('cancelamento agendado e assinar de novo: 1ª cobrança no fim do período 
   assert.equal(r.comBonus, false);
   // Período já acabou: cobra agora.
   assert.equal(primeiraCobrancaAoAssinar({ acessoAte: dias(-1), bonusJaUsado: true }, agora).primeiraCobrancaEm, null);
-  // No teste com bônus já usado (conta ou documento): 1ª cobrança no fim do teste, sem mês extra.
+  // No teste (30/12/2026): cobra na hora, com ou sem bônus já usado.
   const fimTeste = dias(30);
-  assert.equal(primeiraCobrancaAoAssinar({ fimTeste, bonusJaUsado: true }, agora).primeiraCobrancaEm?.getTime(), fimTeste.getTime());
-  assert.equal(primeiraCobrancaAoAssinar({ fimTeste, bonusJaUsado: false }, agora).primeiraCobrancaEm?.getTime(), somarMeses(fimTeste, 1).getTime());
+  assert.equal(primeiraCobrancaAoAssinar({ fimTeste, bonusJaUsado: true }, agora).primeiraCobrancaEm, null);
+  assert.equal(primeiraCobrancaAoAssinar({ fimTeste, bonusJaUsado: false }, agora).primeiraCobrancaEm, null);
 });
 
 test('retorno: cada saída seguida de nova assinatura paga é uma volta; 2 em 90 dias acendem o alerta', () => {

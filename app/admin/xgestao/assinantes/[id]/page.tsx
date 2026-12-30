@@ -241,7 +241,7 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
                   {jornadaTeste.estado === 'em_teste'
                     ? `em andamento${jornadaTeste.fimTeste ? `, até ${formatarDataAdmin(jornadaTeste.fimTeste)}` : ''}`
                     : jornadaTeste.estado === 'convertido'
-                      ? `assinou ${jornadaTeste.comBonus ? 'no teste, com mês extra' : 'depois do fim'}${jornadaTeste.diasAteAssinar !== null ? ` (${Math.round(jornadaTeste.diasAteAssinar)} dias)` : ''}`
+                      ? `assinou ${jornadaTeste.comBonus ? 'durante o teste' : 'depois do fim'}${jornadaTeste.diasAteAssinar !== null ? ` (${Math.round(jornadaTeste.diasAteAssinar)} dias)` : ''}`
                       : `terminou sem assinar${jornadaTeste.fimTeste ? ` em ${formatarDataAdmin(jornadaTeste.fimTeste)}` : ''}`}
                 </span>
               </Linha>

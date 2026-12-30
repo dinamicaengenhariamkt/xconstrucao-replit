@@ -1,3 +1,4 @@
+import { TESTE_NOVA_OFERTA } from './oferta-comercial';
 /**
  * Regras puras de vigência do plano xgestão (sem banco, sem `server-only`):
  * rodam no servidor, nos testes com `tsx` e, as datas, também na tela.
@@ -88,6 +89,8 @@ export function primeiraCobrancaAoAssinar(args: {
   acessoAte?: Date | null;
 }, agora = new Date()): { primeiraCobrancaEm: Date | null; comBonus: boolean } {
   if (args.fimTeste) {
+    // 30/12/2026 — sem bônus, assinar no teste cobra na hora (1ª cobrança agora).
+    if (TESTE_NOVA_OFERTA.bonusMesesAoAssinar <= 0) return { primeiraCobrancaEm: null, comBonus: false };
     if (!args.bonusJaUsado) return { primeiraCobrancaEm: primeiraCobrancaComBonus(args.fimTeste), comBonus: true };
     return { primeiraCobrancaEm: args.fimTeste.getTime() > agora.getTime() ? args.fimTeste : null, comBonus: false };
   }

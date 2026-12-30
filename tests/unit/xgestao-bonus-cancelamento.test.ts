@@ -17,10 +17,10 @@ const DIA = 24 * HORA;
 const fimTeste = new Date('2026-12-01T12:00:00Z');
 const primeiraCobranca = somarMeses(fimTeste, 1);
 
-test('assinar no teste: 1ª cobrança 1 mês após o fim do teste, com bônus', () => {
+test('assinar no teste: cobra na hora, sem mês bônus (regra de 30/12/2026)', () => {
   const agora = new Date(fimTeste.getTime() - 10 * DIA);
   assert.deepEqual(primeiraCobrancaAoAssinar({ fimTeste, bonusJaUsado: false }, agora), {
-    primeiraCobrancaEm: primeiraCobranca, comBonus: true,
+    primeiraCobrancaEm: null, comBonus: false,
   });
 });
 
@@ -58,10 +58,10 @@ test('cancelar depois do 1º pagamento: acesso até o fim do período pago', () 
 });
 
 test('reassinar com o bônus já usado: sem novo mês grátis', () => {
-  // Ainda no teste: cobra no fim do teste, sem +1 mês.
+  // Ainda no teste: desde 30/12/2026 cobra na hora.
   const noTeste = new Date(fimTeste.getTime() - 10 * DIA);
   assert.deepEqual(primeiraCobrancaAoAssinar({ fimTeste, bonusJaUsado: true }, noTeste), {
-    primeiraCobrancaEm: fimTeste, comBonus: false,
+    primeiraCobrancaEm: null, comBonus: false,
   });
   // Teste já acabou: cobra agora.
   assert.deepEqual(primeiraCobrancaAoAssinar({ fimTeste, bonusJaUsado: true }, new Date(fimTeste.getTime() + HORA)), {

@@ -425,43 +425,86 @@ export function XGestaoPlanosSection() {
             <div>
               <CardTitle>Plano e uso</CardTitle>
               <p className="mt-1 text-sm text-muted-foreground">Acompanhe seus limites e escolha o plano ideal para sua operação.</p>
-              {emTeste && perfil.teste?.fimTeste && (
-                <p className="mt-1 text-sm font-medium" data-testid="xgestao-plano-fim-teste">
-                  Teste grátis até {dataCurta(perfil.teste.fimTeste)}. Sem contratação, 24 horas depois a conta fica somente para leitura, com os dados preservados.
-                </p>
+            </div>
+            <Badge
+              variant="secondary"
+              className={cn('gap-1.5 px-3 py-1', emTeste && 'bg-sky-100 text-sky-900 dark:bg-sky-950/40 dark:text-sky-200')}
+              data-testid="xgestao-plano-selo"
+            >
+              <RiVipCrownLine className="size-4" />
+              {perfil.catalogo.nome}{emTeste ? ' · teste grátis' : ''}
+            </Badge>
+          </div>
+          {/* 30/12/2026 — situação do plano em três blocos: plano, situação e cobrança. */}
+          <div className="mt-4 grid gap-3 sm:grid-cols-3" data-testid="xgestao-plano-situacao">
+            <div className="rounded-xl border bg-background/80 p-3">
+              <p className="text-xs text-muted-foreground">Plano</p>
+              <p className="mt-0.5 font-semibold">{perfil.catalogo.nome}</p>
+              <p className="text-xs text-muted-foreground">
+                {emTeste ? 'Período de teste grátis' : emAtraso ? 'Pagamento pendente' : cancelamentoAgendado ? 'Cancelado, em uso até o fim do período' : perfil.assinaturaPaga ? 'Assinatura ativa' : 'Sem assinatura'}
+              </p>
+            </div>
+            <div className="rounded-xl border bg-background/80 p-3">
+              <p className="text-xs text-muted-foreground">Situação</p>
+              {emTeste && perfil.teste?.fimTeste ? (
+                <>
+                  <p className="mt-0.5 font-semibold" data-testid="xgestao-plano-fim-teste">
+                    Teste grátis até {dataCurta(perfil.teste.fimTeste)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {perfil.teste.diasRestantes != null ? `${perfil.teste.diasRestantes === 1 ? 'Falta 1 dia' : `Faltam ${perfil.teste.diasRestantes} dias`}. ` : ''}
+                    Sem assinar, 24 horas depois a conta fica somente para leitura, com tudo guardado.
+                  </p>
+                </>
+              ) : cancelamentoAgendado && perfil.renovaEm ? (
+                <>
+                  <p className="mt-0.5 font-semibold">Acesso até {dataCurta(perfil.renovaEm)}</p>
+                  <p className="text-xs text-muted-foreground" data-testid="xgestao-plano-cancelamento-agendado">
+                    Assinatura cancelada. Nenhuma nova cobrança será feita, e o acesso completo continua até {dataCurta(perfil.renovaEm)}. Depois, a conta fica somente para leitura, com os dados preservados.
+                  </p>
+                </>
+              ) : emAtraso ? (
+                <>
+                  <p className="mt-0.5 font-semibold text-amber-700 dark:text-amber-300">Pagamento não confirmado</p>
+                  <p className="text-xs text-muted-foreground">Veja o aviso acima para regularizar.</p>
+                </>
+              ) : perfil.assinaturaPaga ? (
+                <>
+                  <p className="mt-0.5 font-semibold text-emerald-700 dark:text-emerald-300">Pago e ativo</p>
+                  <p className="text-xs text-muted-foreground">Renova automaticamente todo {cobranca?.ciclo === 'anual' ? 'ano' : 'mês'} no cartão.</p>
+                </>
+              ) : (
+                <p className="mt-0.5 font-semibold">Escolha um plano abaixo</p>
               )}
               {perfil.teste?.testeNegadoPorDocumento && (
-                <p className="mt-1 text-sm font-medium" data-testid="xgestao-plano-teste-negado">
+                <p className="mt-1 text-xs font-medium" data-testid="xgestao-plano-teste-negado">
                   Esse documento já usou o período de teste. Você pode assinar quando quiser.
                 </p>
               )}
-              {emTeste && perfil.teste?.primeiraCobrancaComBonus && (
-                <p className="mt-1 text-sm font-semibold text-primary" data-testid="xgestao-plano-bonus">
-                  Assinando durante o teste você ganha +1 mês grátis: a 1ª cobrança será só em {dataCurta(perfil.teste.primeiraCobrancaComBonus)}.
-                </p>
-              )}
-              {cobranca && !cancelamentoAgendado && !emTeste && !emAtraso && (
-                <p className="mt-1 text-sm font-medium" data-testid="xgestao-plano-cobranca">
-                  {cobranca.proximaEm
-                      ? <>
-                        {cobranca.primeiraCobranca ? '1ª cobrança' : 'Próxima cobrança'} em {dataCurta(cobranca.proximaEm)}:{' '}
-                        {reais(cobranca.valor + cobranca.diferencaPendente)}
-                        {cobranca.diferencaPendente > 0 ? ` (inclui ${reais(cobranca.diferencaPendente)} da mudança de plano)` : ''}.
-                        {' '}Depois, {reais(cobranca.valor)} por {cobranca.ciclo === 'anual' ? 'ano' : 'mês'}.
-                      </>
-                      : null}
-                </p>
-              )}
-              {cancelamentoAgendado && perfil.renovaEm && (
-                <p className="mt-1 text-sm font-medium" data-testid="xgestao-plano-cancelamento-agendado">
-                  Assinatura cancelada. Nenhuma nova cobrança será feita, e o acesso completo continua até {dataCurta(perfil.renovaEm)}. Depois, a conta fica somente para leitura, com os dados preservados.
-                </p>
+            </div>
+            <div className="rounded-xl border bg-background/80 p-3">
+              <p className="text-xs text-muted-foreground">Cobrança</p>
+              {emTeste ? (
+                <>
+                  <p className="mt-0.5 font-semibold">Nada é cobrado no teste</p>
+                  <p className="text-xs text-muted-foreground" data-testid="xgestao-plano-regra-cobranca">
+                    Ao assinar, a 1ª mensalidade é cobrada na hora e o teste termina. Depois, renova a cada mês.
+                  </p>
+                </>
+              ) : cobranca?.proximaEm && !cancelamentoAgendado && !emAtraso ? (
+                <>
+                  <p className="mt-0.5 font-semibold" data-testid="xgestao-plano-cobranca">
+                    {cobranca.primeiraCobranca ? '1ª cobrança' : 'Próxima cobrança'} em {dataCurta(cobranca.proximaEm)}: {reais(cobranca.valor + cobranca.diferencaPendente)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {cobranca.diferencaPendente > 0 ? `Inclui ${reais(cobranca.diferencaPendente)} da mudança de plano. ` : ''}
+                    Depois, {reais(cobranca.valor)} por {cobranca.ciclo === 'anual' ? 'ano' : 'mês'}.
+                  </p>
+                </>
+              ) : (
+                <p className="mt-0.5 font-semibold">{cancelamentoAgendado ? 'Nenhuma nova cobrança' : 'Sem cobrança agendada'}</p>
               )}
             </div>
-            <Badge variant="secondary" className="gap-1.5 px-3 py-1">
-              <RiVipCrownLine className="size-4" />
-              {perfil.catalogo.nome}{emTeste ? ' (teste grátis)' : ''}
-            </Badge>
           </div>
         </CardHeader>
         <CardContent className="pt-6">

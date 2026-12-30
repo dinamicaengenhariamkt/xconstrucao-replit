@@ -18,9 +18,9 @@ test('XG41 SINAPI continua congelado em todos os planos, inclusive no plano do t
   }
   assert.equal(OFERTA_XGESTAO[TESTE_NOVA_OFERTA.plano].sinapi, false);
 });
-test('XG43 teste Basic por 90 dias, 24h de tolerância e +1 mês para quem assina', () => {
+test('XG43 teste Basic por 90 dias e 24h de tolerância; sem mês bônus desde 30/12/2026', () => {
   assert.deepEqual(TESTE_NOVA_OFERTA, {
-    dias: 90, plano: 'basic', aoVencer: 'somente_leitura', toleranciaHoras: 24, bonusMesesAoAssinar: 1,
+    dias: 90, plano: 'basic', aoVencer: 'somente_leitura', toleranciaHoras: 24, bonusMesesAoAssinar: 0,
   });
   assert.deepEqual(VALORES_PUBLICOS_APROVADOS, ['contrato', 'recebimentos', 'saldo']);
 });

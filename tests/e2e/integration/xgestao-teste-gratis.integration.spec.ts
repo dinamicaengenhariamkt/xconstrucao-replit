@@ -92,7 +92,7 @@ test.describe('XG35/XG43 — Basic por 90 dias, sem apagar dados ou assinatura p
     await db.delete(obras).where(eq(obras.id, obraId));
   });
 
-  test('compra no teste ganha +1 mês, sobrevive ao prazo antigo e o cancelamento vale até o fim do período', async ({ request }) => {
+  test('compra no teste cobra na hora, sobrevive ao prazo antigo e o cancelamento vale até o fim do período', async ({ request }) => {
     const { userId } = await novoAssinanteHomologacao(request, 'trial-pago', { iniciarTeste: false });
     expect((await request.post('/api/xgestao/teste')).status()).toBe(201);
     const [trial] = await db.select().from(assinaturas).where(and(
@@ -106,25 +106,20 @@ test.describe('XG35/XG43 — Basic por 90 dias, sem apagar dados ou assinatura p
     expect(checkout.status(), await checkout.text()).toBe(201);
     const ativado = await checkout.json();
     expect(ativado).toMatchObject({ kind: 'activated' });
-    // XG43 — +1 mês: a 1ª cobrança é 1 mês de calendário após o fim do teste.
-    const esperado = somarMeses(trial.renovaEm!, 1);
-    expect(ativado.primeiraCobrancaEm).toBe(esperado.toISOString());
+    // 30/12/2026 — assinar no teste cobra na hora: sem 1ª cobrança futura, 1 mês pago a partir de hoje.
+    expect(ativado.primeiraCobrancaEm ?? null).toBeNull();
     const [paga] = await db.select().from(assinaturas).where(and(
       eq(assinaturas.userId, userId), eq(assinaturas.persona, 'xgestao'), eq(assinaturas.status, 'ativa'),
     ));
-    expect(paga.renovaEm!.toISOString()).toBe(esperado.toISOString());
-    // Nada foi cobrado agora: sem receita no caixa até a 1ª cobrança.
-    expect(await db.select().from(financeiro).where(and(
-      eq(financeiro.origemTipo, 'assinatura'), eq(financeiro.origemId, paga.id),
-    ))).toHaveLength(0);
+    const esperado = paga.renovaEm!;
+    expect(esperado.getTime()).toBeGreaterThan(Date.now() + 27 * DIA_MS);
     expect((await db.select().from(assinaturas).where(eq(assinaturas.id, trial.id)))[0].status).toBe('cancelada');
     // Este checkout é manual, NÃO comprova pagamento ou webhook do Asaas.
     const fimTesteAntigo = new Date(Date.now() - DIA_MS - 60_000);
     await db.update(assinaturas).set({ renovaEm: fimTesteAntigo })
       .where(and(eq(assinaturas.id, trial.id), eq(assinaturas.userId, userId)));
-    // A assinatura paga guarda o fim do teste de origem (regra do bônus de 10/11/2026).
-    expect(paga.fimTesteEm!.toISOString()).toBe(trial.renovaEm!.toISOString());
-    await db.update(assinaturas).set({ fimTesteEm: fimTesteAntigo }).where(eq(assinaturas.id, paga.id));
+    // Sem bônus, a assinatura paga não guarda o fim do teste.
+    expect(paga.fimTesteEm).toBeNull();
     await expirarTestesVencidos(userId);
     expect((await perfil(request)).plano).toBe('basic');
     expect((await perfil(request)).teste.avisoFimPendente).toBe(false);
@@ -133,15 +128,11 @@ test.describe('XG35/XG43 — Basic por 90 dias, sem apagar dados ou assinatura p
     ));
     expect(ativas).toHaveLength(1);
     expect(ativas[0].gatewayProvider).toBe('manual');
-    // 10/11/2026 — no mês bônus e sem 1º pagamento: acesso por 24h a partir
-    // do cancelamento (não até a 1ª cobrança), sem nova cobrança.
-    const antesDeCancelar = Date.now();
+    // Já pagou a 1ª mensalidade: o acesso vai até o fim do mês pago, sem nova cobrança.
     const cancelar = await request.post('/api/assinaturas/cancelar', { data: { persona: 'xgestao' } });
     expect(cancelar.status(), await cancelar.text()).toBe(200);
     const { acessoAte } = await cancelar.json() as { ok: boolean; acessoAte: string };
-    expect(new Date(acessoAte).getTime()).toBeGreaterThanOrEqual(antesDeCancelar + DIA_MS - 1_000);
-    expect(new Date(acessoAte).getTime()).toBeLessThanOrEqual(Date.now() + DIA_MS + 1_000);
-    expect(new Date(acessoAte).getTime()).toBeLessThan(esperado.getTime());
+    expect(acessoAte).toBe(esperado.toISOString());
     expect(await perfil(request)).toMatchObject({ plano: 'basic', somenteLeitura: false, cancelamentoAgendado: true });
     const repetido = await request.post('/api/assinaturas/cancelar', { data: { persona: 'xgestao' } });
     expect(await repetido.json()).toEqual({ ok: true, acessoAte });

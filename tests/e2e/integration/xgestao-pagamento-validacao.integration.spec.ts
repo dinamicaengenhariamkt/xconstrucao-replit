@@ -334,18 +334,18 @@ test.describe('XG50 — fluxo de pagamento do xgestão, validação final', () =
     expect((await linhas(userId)).filter((a) => a.gatewayProvider === 'trial')).toHaveLength(0);
   });
 
-  test('mês bônus uma vez: cancelar no teste e assinar de novo não dá outro mês', async ({ request }) => {
+  test('assinar no teste cobra na hora; cancelar e assinar de novo não cobra em dobro', async ({ request }) => {
     const { userId } = await novoAssinanteHomologacao(request, 'xg50-bonus');
     const ids = await planoIds(request);
-    const fimTeste = (await teste(userId)).renovaEm!;
     const r1 = await checkout(request, ids.basic);
     expect(r1.status(), await r1.text()).toBe(201);
-    expect(new Date((await r1.json()).primeiraCobrancaEm).getTime()).toBe(somarMeses(fimTeste, 1).getTime());
+    expect((await r1.json()).primeiraCobrancaEm ?? null).toBeNull();
+    const [paga] = await ativas(userId);
     const c = await cancelarHttp(request);
-    expect(new Date(c.acessoAte!).getTime()).toBe(fimTeste.getTime() + DIA_MS);
+    expect(new Date(c.acessoAte!).getTime()).toBe(paga.renovaEm!.getTime());
     const r2 = await checkout(request, ids.basic);
     expect(r2.status(), await r2.text()).toBe(201);
-    expect(new Date((await r2.json()).primeiraCobrancaEm).getTime()).toBe(fimTeste.getTime() + DIA_MS);
+    expect(new Date((await r2.json()).primeiraCobrancaEm).getTime()).toBe(paga.renovaEm!.getTime());
     const vivas = await ativas(userId);
     expect(vivas).toHaveLength(1);
     expect(vivas[0].fimTesteEm).toBeNull();
@@ -369,21 +369,21 @@ test.describe('XG50 — fluxo de pagamento do xgestão, validação final', () =
     const manual = await request.post('/api/xgestao/teste', { data: {} });
     expect(manual.status()).toBe(409);
 
-    // Conta C no teste que passa a usar o documento de A: sem o +1 mês.
+    // Conta C no teste que passa a usar o documento de A. Desde 30/12/2026 não
+    // há mês bônus a negar: cobra na hora, como todos.
     const c = await novoAssinanteHomologacao(request, 'xg50-docC');
-    const fimC = (await teste(c.userId)).renovaEm!;
     await db.update(users).set({ cpfCnpj: docA }).where(eq(users.id, c.userId));
     await db.update(empreiteiras).set({ cnpj: docA }).where(eq(empreiteiras.userId, c.userId));
     const pc = await perfil(request);
     expect(pc.teste).toMatchObject({ emTeste: true, bonusDisponivel: false, primeiraCobrancaComBonus: null });
     const r = await checkout(request, ids.basic);
     expect(r.status(), await r.text()).toBe(201);
-    expect(new Date((await r.json()).primeiraCobrancaEm).getTime()).toBe(fimC.getTime());
-    expect(await eventos(c.userId, 'bonus_negado')).toHaveLength(1);
+    expect((await r.json()).primeiraCobrancaEm ?? null).toBeNull();
+    expect(await eventos(c.userId, 'bonus_negado')).toHaveLength(0);
     expect((await ativas(c.userId))[0].fimTesteEm).toBeNull();
 
     await comoAdmin(request, c.email, async () => {
-      for (const id of [b.userId, c.userId]) {
+      for (const id of [b.userId]) {
         const d = await detalheAdmin(request, id);
         expect(d.assinante.retorno).toMatchObject({ tentativasBloqueadas: 1, frequente: true });
         expect(d.historico.eventos.some((e: { tipo: string }) => e.tipo === 'teste_negado' || e.tipo === 'bonus_negado')).toBe(true);
@@ -454,7 +454,7 @@ test.describe('XG50 — fluxo de pagamento do xgestão, validação final', () =
     }
   });
 
-  test('checkout no servidor: CPF/CNPJ obrigatório e válido para o gateway real; bônus no retorno', async ({ request }) => {
+  test('checkout no servidor: CPF/CNPJ obrigatório e válido para o gateway real; cobrança na hora', async ({ request }) => {
     const { userId } = await novoAssinanteHomologacao(request, 'xg50-doc');
     const ids = await planoIds(request);
     const fimTeste = (await teste(userId)).renovaEm!;
@@ -469,7 +469,8 @@ test.describe('XG50 — fluxo de pagamento do xgestão, validação final', () =
     await db.update(users).set({ cpfCnpj: cpfUnico() }).where(eq(users.id, userId));
     const ok = await iniciarCheckout({ userId, planoId: ids.basic, persona: 'xgestao' });
     expect(ok).toMatchObject({ ok: true, kind: 'redirect' });
-    if (ok.ok) expect(new Date(ok.primeiraCobrancaEm!).getTime()).toBe(somarMeses(fimTeste, 1).getTime());
+    // 30/12/2026 — no teste, cobra na hora (sem data futura).
+    if (ok.ok) expect(ok.primeiraCobrancaEm ?? null).toBeNull();
     // O teste continua ligado ao documento com que começou; o novo fica na conta e
     // trava teste e bônus em outra conta do mesmo jeito.
     expect((await teste(userId)).documentoFiscal).toMatch(/^\d{11,14}$/);

@@ -189,15 +189,14 @@ test.describe('Auditoria 47 — pagamentos do xgestão', () => {
     }
   });
 
-  test('bônus: cancelar no teste vale até o fim do teste + 24h, e reassinar não ganha outro mês', async ({ request }) => {
+  test('assinar no teste cobra na hora: cancelar vale até o fim do mês pago, e reassinar não cobra em dobro', async ({ request }) => {
     const { userId } = await novoAssinanteHomologacao(request, 'bonus-teste');
-    const fimTeste = new Date((await perfil(request)).teste.fimTeste);
     const assinado = await assinar(request, 'basic');
     const [paga] = await pagaXgestao(userId);
-    expect(paga.fimTesteEm?.toISOString()).toBe(fimTeste.toISOString());
-    expect(paga.primeiroPagamentoEm).toBeNull();
-    expect(paga.renovaEm!.toISOString()).toBe(assinado.primeiraCobrancaEm);
-    const corte = new Date(fimTeste.getTime() + DIA_MS).toISOString();
+    // 30/12/2026 — sem mês bônus: nada de 1ª cobrança futura.
+    expect(paga.fimTesteEm).toBeNull();
+    expect(assinado.primeiraCobrancaEm ?? null).toBeNull();
+    const corte = paga.renovaEm!.toISOString();
     expect((await perfil(request)).acessoSeCancelar).toBe(corte);
 
     expect(await cancelar(request)).toEqual({ ok: true, acessoAte: corte });
@@ -206,7 +205,7 @@ test.describe('Auditoria 47 — pagamentos do xgestão', () => {
     const [evento] = await db.select().from(assinaturaEventos).where(and(
       eq(assinaturaEventos.assinaturaId, paga.id), eq(assinaturaEventos.tipo, 'cancelamento_agendado'),
     ));
-    expect(evento.payloadJson).toMatchObject({ acessoAte: corte, motivo: 'bonus_sem_primeiro_pagamento' });
+    expect(evento.payloadJson).toMatchObject({ acessoAte: corte });
     expect(await perfil(request)).toMatchObject({ cancelamentoAgendado: true, somenteLeitura: false });
 
     // Reassinar: 1ª cobrança no fim do acesso que já tinha, sem novo mês grátis.
@@ -221,8 +220,9 @@ test.describe('Auditoria 47 — pagamentos do xgestão', () => {
     const { userId } = await novoAssinanteHomologacao(request, 'bonus-mes');
     await assinar(request, 'basic');
     const [paga] = await pagaXgestao(userId);
-    // Simula o teste já encerrado (estamos no mês bônus).
-    await db.update(assinaturas).set({ fimTesteEm: new Date(Date.now() - 2 * DIA_MS) }).where(eq(assinaturas.id, paga.id));
+    // Assinatura antiga, do tempo do mês bônus (antes de 30/12/2026): teste já
+    // encerrado e 1ª cobrança ainda não paga.
+    await db.update(assinaturas).set({ fimTesteEm: new Date(Date.now() - 2 * DIA_MS), primeiroPagamentoEm: null }).where(eq(assinaturas.id, paga.id));
     const antes = Date.now();
     const r = await cancelar(request);
     const ate = new Date(r.acessoAte!).getTime();

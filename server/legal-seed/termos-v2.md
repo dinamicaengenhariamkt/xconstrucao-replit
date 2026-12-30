@@ -121,13 +121,7 @@ A plataforma pode oferecer um **período de teste grátis** de um plano pago, pe
 
 Ao fim do prazo, se não houver uma **assinatura paga ativa**, a conta passa **automaticamente para somente leitura 24 (vinte e quatro) horas depois**: o Assinante consulta tudo o que registrou, mas não cria nem altera dados até contratar um plano. **Nenhum dado é excluído** por causa do fim do teste: obras, documentos, equipe e histórico permanecem.
 
-**Bônus de assinatura durante o teste:** quem contrata qualquer plano pago antes de a conta passar para somente leitura ganha **1 (um) mês adicional sem cobrança**: o plano contratado vale desde a contratação, e a **primeira cobrança ocorre 1 mês após o fim do teste**, informada na tela de planos e no checkout. As cobranças seguintes são mensais, pelo valor cheio do plano. O bônus não é convertido em dinheiro nem acumulado com outro teste.
-
-O bônus **só se confirma com o primeiro pagamento** e vale **uma única vez por conta**. Se a assinatura for cancelada antes do primeiro pagamento:
-
-- cancelada **durante o teste**, o acesso completo vai até o **fim do teste mais 24 (vinte e quatro) horas**;
-- cancelada **já no mês bônus** (depois do fim do teste), o acesso completo vai até **24 (vinte e quatro) horas após o cancelamento**;
-- em ambos os casos, nenhuma cobrança é feita, a conta passa depois para **somente leitura**, sem exclusão de dados, e uma nova assinatura da mesma conta **não recebe outro mês bônus**.
+**Assinatura durante o teste:** o Assinante pode contratar qualquer plano pago a qualquer momento, inclusive durante o teste. A **primeira mensalidade é cobrada no ato da contratação**, o teste termina nesse momento e o plano contratado passa a valer assim que o pagamento é confirmado. As cobranças seguintes são mensais, pelo valor do plano. Os dias de teste não usados não são convertidos em dinheiro nem em desconto.
 
 ### 5.1-B Membros da equipe
 

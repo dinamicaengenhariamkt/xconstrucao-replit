@@ -546,10 +546,13 @@ test.describe('XG48 — troca de plano do xgestão', () => {
     await logout(request);
   });
 
-  test('mês bônus do teste ainda não pago: só muda plano e valor da 1ª cobrança, bônus mantido', async ({ request }) => {
+  test('assinatura antiga do mês bônus, ainda não paga: só muda plano e valor da 1ª cobrança, bônus mantido', async ({ request }) => {
     const { userId } = await novoAssinanteHomologacao(request, 'bonus');
     const ids = await planoIds(request);
     await assinarNoTeste(request, ids.basic);
+    // O mês bônus acabou em 30/12/2026; simula uma assinatura feita antes disso.
+    const viva = await assinaturaViva(userId);
+    await db.update(assinaturas).set({ fimTesteEm: new Date(Date.now() - 86_400_000), primeiroPagamentoEm: null }).where(eq(assinaturas.id, viva.id));
     const antes = await assinaturaViva(userId);
     expect(antes.fimTesteEm).not.toBeNull();
     expect(antes.primeiroPagamentoEm).toBeNull();
