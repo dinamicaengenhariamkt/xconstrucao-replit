@@ -90,13 +90,30 @@ test.describe('XG43 — cancelamento pela aba Plano', () => {
     ));
     expect(mantida.canceladaEm).toBeNull();
 
+    // 30/12/2026 — plano em uso com destaque; motivo obrigatório, e em "Outro" o texto também.
+    await expect(page.getByTestId('xgestao-seu-plano-basic_plus')).toBeVisible();
     await page.getByTestId('button-cancelar-assinatura').click();
+    await page.getByTestId('button-confirmar-cancelamento').click();
+    await expect(dialogo.getByTestId('cancelar-motivo-erro')).toHaveText('Escolha um motivo para continuar.');
+    await dialogo.getByTestId('cancelar-motivo-outro').click();
+    await page.getByTestId('button-confirmar-cancelamento').click();
+    await expect(dialogo.getByTestId('cancelar-motivo-erro')).toHaveText('Conte em poucas palavras o motivo do cancelamento.');
+    await expect(dialogo).toBeVisible();
+    await dialogo.getByTestId('cancelar-motivo-texto').fill('Vou pausar as obras');
     const resposta = page.waitForResponse(r => r.url().includes('/api/assinaturas/cancelar'));
     await page.getByTestId('button-confirmar-cancelamento').click();
     expect((await resposta).status()).toBe(200);
+    // Cancelado no período pago: o mesmo plano reativa; outro plano explica antes.
+    await expect(page.getByTestId('xgestao-assinar-basic_plus')).toHaveText('Reativar este plano');
+    await page.getByTestId('xgestao-assinar-basic').click();
+    const reativar = page.getByTestId('dialog-reativar-para-trocar');
+    await expect(reativar).toContainText('nada é cobrado agora');
+    await expect(reativar.getByTestId('reativar-perdas')).toContainText('Obras ativas');
+    await reativar.getByRole('button', { name: 'Agora não' }).click();
+    await expect(reativar).toBeHidden();
     await expect(page.getByTestId('xgestao-plano-cancelamento-agendado')).toContainText(dataFim);
     await expect(page.getByTestId('xgestao-cancelar-assinatura')).toHaveCount(0);
-    await expect(page.getByTestId('xgestao-plano-basic_plus').getByRole('button')).toHaveText('Escolher plano');
+    await expect(page.getByTestId('xgestao-plano-basic_plus').getByRole('button')).toHaveText('Reativar este plano');
     await page.goto(`${origemUI}/xgestao/dashboard`);
     await expect(page.getByTestId('xgestao-barra-cancelamento')).toContainText(`até ${dataFim}`);
 

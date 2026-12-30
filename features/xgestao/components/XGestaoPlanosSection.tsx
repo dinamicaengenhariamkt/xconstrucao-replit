@@ -42,7 +42,7 @@ import {
   type CheckoutError,
   type PlanoApi,
 } from '@features/planos/ui/use-planos';
-import type { PlanoTier } from '@shared/lib/plans-catalog';
+import { getPlanCatalog, type PlanoTier } from '@shared/lib/plans-catalog';
 
 const ORDER: PlanoTier[] = ['basic', 'basic_plus', 'premium'];
 
@@ -86,6 +86,7 @@ function PlanCard({
   modoTroca,
   tierAgendado,
   ciclo,
+  reativar = false,
 }: {
   plano: PlanoApi;
   currentTier: PlanoTier;
@@ -103,8 +104,12 @@ function PlanCard({
   tierAgendado: string | null;
   /** XG50 — ciclo escolhido na chave (anual só quando ligado). */
   ciclo: 'mensal' | 'anual';
+  /** 30/12/2026 — cancelado no período pago: o plano atual vira "Reativar". */
+  reativar?: boolean;
 }) {
   const isCurrent = plano.tier === currentTier && !emTeste && !somenteLeitura && !cancelamentoAgendado;
+  // 30/12/2026 — destaque do plano em uso (também quando cancelado e ainda valendo).
+  const seuPlano = plano.tier === currentTier && !emTeste && !somenteLeitura;
   const isAgendado = modoTroca && plano.tier === tierAgendado;
   const isFeatured = plano.tier === 'basic_plus';
   const blockedByDocument = !canChoosePaid;
@@ -115,7 +120,9 @@ function PlanCard({
         'relative flex min-w-0 flex-col rounded-2xl border p-5 shadow-sm',
         // PRD 55 — no escuro o destaque usa o cinza da marca (#333), não o branco chapado.
         isFeatured ? 'border-primary bg-primary text-primary-foreground shadow-md dark:border-white/30 dark:[--primary:0_0%_20%] dark:[--primary-foreground:180_6%_96%]' : 'border-border bg-card',
+        seuPlano ? 'ring-2 ring-emerald-500 ring-offset-2 ring-offset-background' : '',
       ].join(' ')}
+      data-seu-plano={seuPlano ? 'true' : undefined}
       data-testid={`xgestao-plano-${plano.tier}`}
     >
       {isFeatured && (
@@ -127,7 +134,14 @@ function PlanCard({
         <p className={isFeatured ? 'text-xs font-semibold text-primary-foreground/80' : 'text-xs font-semibold text-muted-foreground'}>
           xgestão
         </p>
-        <h3 className="mt-1 text-xl font-bold">{plano.nome}</h3>
+        <h3 className="mt-1 flex flex-wrap items-center gap-2 text-xl font-bold">
+          {plano.nome}
+          {seuPlano && (
+            <Badge className="bg-emerald-600 text-white hover:bg-emerald-600" data-testid={`xgestao-seu-plano-${plano.tier}`}>
+              <RiCheckLine className="mr-1 size-3.5" />Seu plano
+            </Badge>
+          )}
+        </h3>
         <div className="mt-3 flex items-baseline gap-1">
           <span className="text-2xl font-extrabold" data-testid={`xgestao-preco-${plano.tier}`}>
             {money(ciclo === 'anual' && plano.valorAnual ? plano.valorAnual : plano.valorMensal)}
@@ -155,6 +169,8 @@ function PlanCard({
       >
         {isCurrent
           ? 'Plano atual'
+          : reativar
+            ? 'Reativar este plano'
           : isAgendado
             ? 'Mudança agendada'
             : pending
@@ -184,6 +200,9 @@ export function XGestaoPlanosSection() {
   // CRM-03 — motivo opcional do cancelamento.
   const [motivoCancelamento, setMotivoCancelamento] = useState<MotivoCancelamento | null>(null);
   const [motivoTexto, setMotivoTexto] = useState('');
+  const [erroMotivo, setErroMotivo] = useState<string | null>(null);
+  // 30/12/2026 — cancelado no período pago e escolheu outro plano: explica e reativa.
+  const [reativarPara, setReativarPara] = useState<PlanoApi | null>(null);
   const currentTier = perfil?.plano ?? 'free';
   const emTeste = perfil?.teste?.emTeste === true;
   const cancelamentoAgendado = perfil?.cancelamentoAgendado === true;
@@ -196,6 +215,9 @@ export function XGestaoPlanosSection() {
   // 10/12/2026 — em atraso também cancela, inclusive com a conta já somente leitura.
   const emAtraso = perfil?.emAtraso ?? null;
   const podeCancelar = Boolean(perfil && !emTeste && !cancelamentoAgendado && (emAtraso || (!perfil.somenteLeitura && perfil.plano !== 'free')));
+  // 30/12/2026 — o período que ainda vale foi pago (não é teste nem mês bônus).
+  const periodoPago = Boolean(perfil?.cobranca && !perfil.cobranca.primeiraCobranca);
+  const planoAtual = planos?.find((p) => p.tier === currentTier) ?? null;
   const regularizar = useRegularizarPagamento();
   // XG48 — com assinatura paga vigente, trocar de plano não passa pelo checkout.
   const modoTroca = Boolean(perfil?.assinaturaPaga && !emTeste && !perfil?.somenteLeitura && !cancelamentoAgendado);
@@ -269,6 +291,10 @@ export function XGestaoPlanosSection() {
     if (checkout.isPending || (plano.tier === currentTier && !emTeste && !perfil?.somenteLeitura && !cancelamentoAgendado)) return;
     if (modoTroca) {
       if (!previaTroca.isPending && !confirmarTroca.isPending) abrirTroca(plano);
+      return;
+    }
+    if (cancelamentoAgendado && periodoPago && plano.tier !== currentTier) {
+      setReativarPara(plano);
       return;
     }
     if (plano.tier !== 'free' && perfil?.hasCpfCnpj !== true) {
@@ -460,7 +486,7 @@ export function XGestaoPlanosSection() {
                 <>
                   <p className="mt-0.5 font-semibold">Acesso até {dataCurta(perfil.renovaEm)}</p>
                   <p className="text-xs text-muted-foreground" data-testid="xgestao-plano-cancelamento-agendado">
-                    Assinatura cancelada. Nenhuma nova cobrança será feita, e o acesso completo continua até {dataCurta(perfil.renovaEm)}. Depois, a conta fica somente para leitura, com os dados preservados.
+                    Assinatura cancelada. A renovação não será cobrada, e o plano {perfil.catalogo.nome} continua ativo até {dataCurta(perfil.renovaEm)}. Depois, a conta fica somente para leitura, com os dados preservados.
                   </p>
                 </>
               ) : emAtraso ? (
@@ -605,6 +631,7 @@ export function XGestaoPlanosSection() {
                 modoTroca={modoTroca}
                 tierAgendado={trocaAgendada?.tierPara ?? null}
                 ciclo={cicloCards}
+                reativar={cancelamentoAgendado && periodoPago && plano.tier === currentTier}
               />
             ) : null;
           })}
@@ -621,7 +648,12 @@ export function XGestaoPlanosSection() {
               : <>Ao cancelar, as próximas cobranças param e você continua usando o plano até o fim do período já pago
                 {acessoSeCancelar ? ` (${dataCurta(acessoSeCancelar)})` : ''}.</>}
           </p>
-          <Button variant="outline" onClick={() => setConfirmarCancelamento(true)} data-testid="button-cancelar-assinatura">
+          <Button
+            variant="outline"
+            className="border-red-300 text-red-700 hover:bg-red-50 hover:text-red-800 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40"
+            onClick={() => { setErroMotivo(null); setConfirmarCancelamento(true); }}
+            data-testid="button-cancelar-assinatura"
+          >
             Cancelar assinatura
           </Button>
         </section>
@@ -641,6 +673,56 @@ export function XGestaoPlanosSection() {
         nomeAgendado={trocaAgendada?.nomePara ?? null}
       />
 
+      <AlertDialog open={reativarPara !== null} onOpenChange={(aberto) => { if (!aberto) setReativarPara(null); }}>
+        <AlertDialogContent data-testid="dialog-reativar-para-trocar">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mudar para o {reativarPara?.nome}?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3 text-sm text-muted-foreground">
+                <p>
+                  Sua assinatura do {perfil.catalogo.nome} está cancelada e vale até {perfil.renovaEm ? dataCurta(perfil.renovaEm) : 'o fim do período pago'}.
+                  Para mudar de plano, reative primeiro o {perfil.catalogo.nome}: <strong>nada é cobrado agora</strong>, e a cobrança volta na data de renovação.
+                </p>
+                <p>Depois de reativar, use &quot;Mudar para este plano&quot;:</p>
+                <ul className="list-disc space-y-1 pl-5">
+                  <li><strong>Plano maior:</strong> você paga só a diferença dos dias que faltam, e ele vale na hora.</li>
+                  <li><strong>Plano menor:</strong> o {perfil.catalogo.nome} continua até a renovação; depois, passa a valer o plano menor, pelo valor dele.</li>
+                </ul>
+                {reativarPara && planoAtual && Number(reativarPara.valorMensal) < Number(planoAtual.valorMensal) && (() => {
+                  const limitesNovos = getPlanCatalog('xgestao', reativarPara.tier as PlanoTier).limites;
+                  const perdas = perfil.uso.filter((item) => item.max >= 0 && (limitesNovos[item.key] ?? item.max) < item.max);
+                  return perdas.length > 0 ? (
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200" data-testid="reativar-perdas">
+                      <p className="font-semibold">No {reativarPara.nome}, você terá menos:</p>
+                      <ul className="mt-1 list-disc pl-5">
+                        {perdas.map((item) => (
+                          <li key={item.key}>{item.label}: {limitesNovos[item.key]} (hoje {item.max})</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null;
+                })()}
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Agora não</AlertDialogCancel>
+            <AlertDialogAction
+              data-testid="button-reativar-para-trocar"
+              disabled={checkout.isPending || !planoAtual}
+              onClick={(event) => {
+                event.preventDefault();
+                const atualPlano = planoAtual;
+                setReativarPara(null);
+                if (atualPlano) iniciarCheckout(atualPlano, cobranca?.ciclo ?? 'mensal');
+              }}
+            >
+              Reativar o {perfil.catalogo.nome}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <AlertDialog open={confirmarCancelamento} onOpenChange={setConfirmarCancelamento}>
         <AlertDialogContent data-testid="dialog-cancelar-assinatura">
           <AlertDialogHeader>
@@ -655,17 +737,19 @@ export function XGestaoPlanosSection() {
               ) : (<>
               {bonusSemPagamento
                 ? 'O mês grátis de quem assina no teste só vale com o 1º pagamento, uma vez por conta. Cancelando agora, nenhuma cobrança será feita e o mês grátis deixa de valer.'
-                : 'Nenhuma nova cobrança será feita.'}{' '}
-              Você continua com acesso completo
+                : `A renovação${acessoSeCancelar ? ` de ${dataCurta(acessoSeCancelar)}` : ''} não será cobrada.`}{' '}
+              O plano {perfil.catalogo.nome} continua ativo, com tudo liberado,
               {acessoSeCancelar ? ` até ${dataCurta(acessoSeCancelar)}` : ' até o fim do período pago'}; depois, a conta fica
-              somente para leitura e nada é apagado. Você pode assinar de novo quando quiser
-              {bonusSemPagamento ? ', sem um novo mês grátis' : ''}.
+              somente para leitura e nada é apagado.
+              {bonusSemPagamento
+                ? ' Você pode assinar de novo quando quiser, sem um novo mês grátis.'
+                : ` Mudou de ideia? Até ${acessoSeCancelar ? dataCurta(acessoSeCancelar) : 'lá'} você pode reativar este plano, sem cobrança agora, ou mudar para outro.`}
               </>)}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {/* CRM-03 — opcional: ajuda a entender por que as pessoas saem. */}
           <div className="space-y-2" data-testid="cancelar-motivo">
-            <p className="text-sm font-medium">Quer contar o motivo? (opcional)</p>
+            <p className="text-sm font-medium">Por que você está cancelando?</p>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Motivo do cancelamento">
               {MOTIVOS_CANCELAMENTO.map((m) => (
                 <button
@@ -674,7 +758,7 @@ export function XGestaoPlanosSection() {
                   role="radio"
                   aria-checked={motivoCancelamento === m}
                   disabled={cancelar.isPending}
-                  onClick={() => setMotivoCancelamento(motivoCancelamento === m ? null : m)}
+                  onClick={() => { setMotivoCancelamento(motivoCancelamento === m ? null : m); setErroMotivo(null); }}
                   data-testid={`cancelar-motivo-${m}`}
                   className={cn(
                     'rounded-full border px-3 py-1 text-xs font-semibold transition-colors pointer-coarse:py-2.5',
@@ -689,30 +773,40 @@ export function XGestaoPlanosSection() {
             </div>
             <Textarea
               value={motivoTexto}
-              onChange={(e) => setMotivoTexto(e.target.value.slice(0, MOTIVO_CANCELAMENTO_TEXTO_MAX))}
+              onChange={(e) => { setMotivoTexto(e.target.value.slice(0, MOTIVO_CANCELAMENTO_TEXTO_MAX)); setErroMotivo(null); }}
               maxLength={MOTIVO_CANCELAMENTO_TEXTO_MAX}
-              placeholder="Se quiser, conte um pouco mais"
+              placeholder={motivoCancelamento === 'outro' ? 'Conte o motivo (obrigatório)' : 'Se quiser, conte um pouco mais (opcional)'}
+              aria-invalid={erroMotivo ? true : undefined}
               aria-label="Comentário sobre o cancelamento"
               disabled={cancelar.isPending}
               rows={3}
               data-testid="cancelar-motivo-texto"
             />
-            <p className="text-right text-xs text-muted-foreground">{motivoTexto.length}/{MOTIVO_CANCELAMENTO_TEXTO_MAX}</p>
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-xs font-medium text-red-600 dark:text-red-400" role="alert" data-testid="cancelar-motivo-erro">{erroMotivo ?? ''}</p>
+              <p className="shrink-0 text-xs text-muted-foreground">{motivoTexto.length}/{MOTIVO_CANCELAMENTO_TEXTO_MAX}</p>
+            </div>
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={cancelar.isPending}>Manter assinatura</AlertDialogCancel>
             <AlertDialogAction
               disabled={cancelar.isPending}
+              className="bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600"
               data-testid="button-confirmar-cancelamento"
               onClick={(event) => {
                 event.preventDefault();
+                // 30/12/2026 — motivo obrigatório; em "Outro", o texto também.
+                if (!motivoCancelamento) { setErroMotivo('Escolha um motivo para continuar.'); return; }
+                if (motivoCancelamento === 'outro' && motivoTexto.trim().length < 3) {
+                  setErroMotivo('Conte em poucas palavras o motivo do cancelamento.'); return;
+                }
                 cancelar.mutate({ motivo: motivoCancelamento, motivoTexto: motivoTexto.trim() || null }, {
                   onSuccess: (data) => {
                     setConfirmarCancelamento(false);
                     toast({
                       title: 'Assinatura cancelada',
                       description: data.acessoAte
-                        ? `Seu acesso completo continua até ${dataCurta(data.acessoAte)}.`
+                        ? `A renovação não será cobrada. O plano ${perfil.catalogo.nome} continua ativo até ${dataCurta(data.acessoAte)}.`
                         : 'Nenhuma nova cobrança será feita. A conta está somente para leitura, com tudo guardado.',
                     });
                   },

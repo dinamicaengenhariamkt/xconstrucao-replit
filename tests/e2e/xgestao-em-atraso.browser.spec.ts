@@ -66,6 +66,7 @@ for (const tela of TELAS) {
       await expect(dialogo).toContainText('A conta passa agora a ficar somente para leitura');
       await expect(dialogo).not.toContainText('acesso completo');
       await page.waitForTimeout(600);
+      await dialogo.getByTestId('cancelar-motivo-preco_alto').click();
       await page.getByTestId('button-confirmar-cancelamento').click();
       await expect(dialogo).toBeHidden();
       await expect(page.getByTestId('xgestao-em-atraso')).toHaveCount(0);

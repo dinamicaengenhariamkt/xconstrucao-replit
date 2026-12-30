@@ -252,4 +252,23 @@ test.describe('Auditoria 47 — pagamentos do xgestão', () => {
     expect(nova.renovaEm!.getTime()).toBeGreaterThan(Date.now() + 27 * DIA_MS);
     expect(nova.renovaEm!.getTime()).toBeLessThan(Date.now() + 32 * DIA_MS);
   });
+  test('30/12/2026 — cancelado no período pago: outro plano pede reativar antes; o mesmo plano reativa sem cobrar', async ({ request }) => {
+    const { userId } = await novoAssinanteHomologacao(request, 'reativar-trocar');
+    await assinar(request, 'basic_plus');
+    const [paga] = await pagaXgestao(userId);
+    expect(paga.primeiroPagamentoEm).not.toBeNull();
+    expect((await cancelar(request)).ok).toBe(true);
+    const catalogo = await (await request.get('/api/planos?persona=xgestao')).json() as Array<{ id: string; tier: string }>;
+    const id = (tier: string) => catalogo.find((p) => p.tier === tier)!.id;
+    for (const tier of ['premium', 'basic']) {
+      const outro = await request.post('/api/assinaturas/checkout', { data: { planoId: id(tier), persona: 'xgestao', ciclo: 'mensal' } });
+      expect(outro.status(), tier).toBe(409);
+      expect((await outro.json()).code).toBe('REATIVAR_PARA_TROCAR');
+    }
+    const mesmo = await assinar(request, 'basic_plus');
+    expect(mesmo.primeiraCobrancaEm).toBe(paga.renovaEm!.toISOString());
+    const viva = (await pagaXgestao(userId)).find((a) => a.status === 'ativa' && a.id !== paga.id)!;
+    expect(viva.canceladaEm).toBeNull();
+    expect(viva.primeiroPagamentoEm, 'reativação herda o pagamento do período').not.toBeNull();
+  });
 });

@@ -1,4 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import { and, eq } from 'drizzle-orm';
+import { db } from '@shared/db/db';
+import { assinaturas, users } from '@shared/db/schema';
 import {
   completarPerfilOperacional,
   loginAs,
@@ -139,6 +142,16 @@ test.describe('xgestão — planos e limites', () => {
     expect((await direto.json()) as { code: string }).toMatchObject({ code: 'USAR_TROCA' });
     const cancelar = await request.post('/api/assinaturas/cancelar', { data: { persona: 'xgestao' } });
     expect(cancelar.status(), await cancelar.text()).toBe(200);
+    // 30/12/2026 — ainda no período pago, outro plano pede reativar antes (sem
+    // plano maior de graça). Terminado o período, assinar outro plano vale na hora.
+    const cedo = await request.post('/api/assinaturas/checkout', {
+      data: { planoId: basic!.id, ciclo: 'mensal', persona: 'xgestao' },
+    });
+    expect(cedo.status(), await cedo.text()).toBe(409);
+    expect((await cedo.json()) as { code: string }).toMatchObject({ code: 'REATIVAR_PARA_TROCAR' });
+    const [dono] = await db.select({ id: users.id }).from(users).where(eq(users.email, empreiteiroEmail)).limit(1);
+    await db.update(assinaturas).set({ renovaEm: new Date(Date.now() - 60_000) })
+      .where(and(eq(assinaturas.userId, dono.id), eq(assinaturas.persona, 'xgestao'), eq(assinaturas.status, 'ativa')));
 
     const checkout = await request.post('/api/assinaturas/checkout', {
       data: { planoId: basic!.id, ciclo: 'mensal', persona: 'xgestao' },

@@ -161,7 +161,9 @@ export async function POST(request: NextRequest) {
       ? "Plano inválido."
       : result.code === "USAR_TROCA"
         ? "Você já tem um plano ativo. Para mudar, use \"Mudar para este plano\" na aba Plano."
-        : "Você já assina este plano.";
+        : result.code === "REATIVAR_PARA_TROCAR"
+          ? "Sua assinatura está cancelada. Reative o plano atual (sem cobrança agora) e depois use \"Mudar para este plano\"."
+          : "Você já assina este plano.";
     const r = NextResponse.json({ message, code: result.code }, { status });
     setNoCacheHeaders(r);
     return r;

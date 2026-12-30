@@ -132,6 +132,7 @@ export type CheckoutResult =
   | { ok: false; code: "PLANO_INVALIDO" | "JA_ASSINANTE" | "CICLO_INVALIDO" }
   /** XG50 — xgestão com plano pago ativo: muda pela troca de plano, não por outro checkout. */
   | { ok: false; code: "USAR_TROCA" }
+  | { ok: false; code: "REATIVAR_PARA_TROCAR" }
   | { ok: false; code: "PERFIL_INCOMPLETO"; detail: string }
   | { ok: false; code: "GATEWAY_ERROR"; detail: string }
   | { ok: false; code: "INTERNAL_ERROR"; detail: string };
@@ -218,6 +219,13 @@ async function _iniciarCheckoutImpl(args: {
   // pela troca (proporcional, XG48). Inadimplente segue podendo assinar (PAG-06).
   if (personaAssinatura === "xgestao" && atual && !emTesteXgestao && !cancelamentoAgendado) {
     return { ok: false, code: "USAR_TROCA" };
+  }
+  // 30/12/2026 — cancelou e ainda está no período PAGO: assinar outro plano aqui
+  // dava o plano maior de graça até o fim do período (ou tirava o maior antes da
+  // hora). Primeiro reativa o mesmo plano; a mudança segue a troca (XG48):
+  // subir paga a diferença dos dias, descer vale na renovação.
+  if (personaAssinatura === "xgestao" && cancelamentoAgendado && atual && atual.primeiroPagamentoEm && atual.planoId !== args.planoId) {
+    return { ok: false, code: "REATIVAR_PARA_TROCAR" };
   }
 
   // PAG-14 — xgestão aceita pessoa física ou jurídica: CPF ou CNPJ válido,
