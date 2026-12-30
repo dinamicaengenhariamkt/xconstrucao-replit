@@ -236,4 +236,20 @@ test.describe('Auditoria 47 — pagamentos do xgestão', () => {
     await db.update(assinaturas).set({ primeiroPagamentoEm: new Date() }).where(eq(assinaturas.id, pagaOutro.id));
     expect(await cancelar(request)).toEqual({ ok: true, acessoAte: pagaOutro.renovaEm!.toISOString() });
   });
+  test('30/12/2026 — cancelar assinatura antiga nunca paga e assinar de novo cobra na hora', async ({ request }) => {
+    const { userId } = await novoAssinanteHomologacao(request, 'antiga-nao-paga');
+    await assinar(request, 'basic_plus');
+    const [antiga] = await pagaXgestao(userId);
+    // Como as do tempo do mês bônus: teste guardado, 1ª cobrança futura, nada pago.
+    await db.update(assinaturas).set({
+      fimTesteEm: new Date(Date.now() + 30 * DIA_MS), primeiroPagamentoEm: null, renovaEm: new Date(Date.now() + 60 * DIA_MS),
+    }).where(eq(assinaturas.id, antiga.id));
+    expect((await cancelar(request)).ok).toBe(true);
+    const de_novo = await assinar(request, 'basic_plus');
+    expect(de_novo.primeiraCobrancaEm ?? null, 'período nunca pago não adia a cobrança').toBeNull();
+    const nova = (await pagaXgestao(userId)).find((a) => a.status === 'ativa' && a.id !== antiga.id)!;
+    expect(nova.primeiroPagamentoEm).not.toBeNull();
+    expect(nova.renovaEm!.getTime()).toBeGreaterThan(Date.now() + 27 * DIA_MS);
+    expect(nova.renovaEm!.getTime()).toBeLessThan(Date.now() + 32 * DIA_MS);
+  });
 });

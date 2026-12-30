@@ -470,8 +470,17 @@ export function XGestaoPlanosSection() {
                 </>
               ) : perfil.assinaturaPaga ? (
                 <>
-                  <p className="mt-0.5 font-semibold text-emerald-700 dark:text-emerald-300">Pago e ativo</p>
-                  <p className="text-xs text-muted-foreground">Renova automaticamente todo {cobranca?.ciclo === 'anual' ? 'ano' : 'mês'} no cartão.</p>
+                  {cobranca?.primeiraCobranca ? (
+                    <>
+                      <p className="mt-0.5 font-semibold" data-testid="xgestao-plano-aguardando-1a">Ativo, aguardando a 1ª cobrança</p>
+                      <p className="text-xs text-muted-foreground">O cartão está cadastrado e será cobrado na data ao lado.</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="mt-0.5 font-semibold text-emerald-700 dark:text-emerald-300" data-testid="xgestao-plano-pago">Pago e ativo</p>
+                      <p className="text-xs text-muted-foreground">Renova automaticamente todo {cobranca?.ciclo === 'anual' ? 'ano' : 'mês'} no cartão.</p>
+                    </>
+                  )}
                 </>
               ) : (
                 <p className="mt-0.5 font-semibold">Escolha um plano abaixo</p>

@@ -250,7 +250,9 @@ async function _iniciarCheckoutImpl(args: {
     const calculo = primeiraCobrancaAoAssinar({
       fimTeste: emTesteXgestao ? atual.renovaEm : null,
       bonusJaUsado,
-      acessoAte: cancelamentoAgendado ? atual.renovaEm : null,
+      // 30/12/2026 — só adia a 1ª cobrança se o período que ainda vale foi pago
+      // de verdade. Período nunca pago (assinatura antiga do mês bônus): cobra na hora.
+      acessoAte: cancelamentoAgendado && atual.primeiroPagamentoEm ? atual.renovaEm : null,
     });
     primeiraCobrancaEm = calculo.primeiraCobrancaEm;
     if (calculo.comBonus) fimTesteDoBonus = atual.renovaEm;
@@ -420,7 +422,11 @@ async function _iniciarCheckoutImpl(args: {
         ...(personaAssinatura === "xgestao" ? {
           fimTesteEm: fimTesteDoBonus,
           // Cobrado agora = 1º pagamento; com 1ª cobrança futura, ainda não.
-          primeiroPagamentoEm: !primeiraCobrancaEm && valor > 0 ? new Date() : null,
+          // 30/12/2026 — volta dentro de um período já pago: herda o pagamento,
+          // senão cancelar de novo cobraria o mesmo mês outra vez.
+          primeiroPagamentoEm: !primeiraCobrancaEm && valor > 0
+            ? new Date()
+            : (cancelamentoAgendado && atual?.primeiroPagamentoEm ? atual.primeiroPagamentoEm : null),
           documentoFiscal: documentoXgestao ?? null,
         } : {}),
       })
@@ -914,7 +920,7 @@ export async function aplicarEventoWebhook(evt: {
         const [plano] = await tx.select().from(planos).where(eq(planos.id, planoId)).limit(1);
         const [atual] = plano?.ativo && plano.persona === "xgestao"
           ? await tx
-            .select({ id: assinaturas.id, provider: assinaturas.gatewayProvider, renovaEm: assinaturas.renovaEm, canceladaEm: assinaturas.canceladaEm, gatewaySubscriptionId: assinaturas.gatewaySubscriptionId })
+            .select({ id: assinaturas.id, provider: assinaturas.gatewayProvider, renovaEm: assinaturas.renovaEm, canceladaEm: assinaturas.canceladaEm, gatewaySubscriptionId: assinaturas.gatewaySubscriptionId, primeiroPagamentoEm: assinaturas.primeiroPagamentoEm })
             .from(assinaturas)
             .where(and(eq(assinaturas.userId, userId), eq(assinaturas.persona, "xgestao"), eq(assinaturas.status, "ativa")))
             .limit(1)
@@ -954,6 +960,8 @@ export async function aplicarEventoWebhook(evt: {
             gatewayCustomerId: evt.gatewayCustomerId ?? null,
             gatewaySubscriptionId: evt.gatewaySubscriptionId ?? null,
             fimTesteEm: periodoGratis ? atual.renovaEm : null,
+            // 30/12/2026 — volta dentro do período já pago herda o pagamento.
+            primeiroPagamentoEm: atual.provider !== TESTE_PROVIDER ? atual.primeiroPagamentoEm : null,
             documentoFiscal: (await documentoDoUsuario(userId, tx)) ?? null,
           }).returning({ id: assinaturas.id });
           assinaturaId = nova.id;
