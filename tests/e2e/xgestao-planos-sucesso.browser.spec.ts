@@ -73,3 +73,27 @@ test.describe('TST-10 — retorno do checkout do xgestão', () => {
     await expect(page.getByTestId('xgestao-sucesso-cobranca')).toContainText('299,00 por mês');
   });
 });
+
+test.describe('30/12/2026 — volta do checkout depois de 15 min', () => {
+  test('sem o cookie de acesso, mas com a renovação, abre a tela sem passar pelo login', async ({ page, request }) => {
+    const { email } = await novoAssinanteHomologacao(request, 'retomar-sessao');
+    await entrar(page, email, '/xgestao/dashboard');
+    // O navegador apaga o access_token aos 15 min; o refresh_token continua.
+    const cookies = await page.context().cookies();
+    expect(cookies.some((c) => c.name === 'refresh_token')).toBe(true);
+    await page.context().clearCookies({ name: 'access_token' });
+
+    const passouPeloLogin: string[] = [];
+    page.on('framenavigated', (f) => { if (f === page.mainFrame() && f.url().includes('/login')) passouPeloLogin.push(f.url()); });
+    await page.goto(`${origemUI}/xgestao/planos/sucesso`);
+    await expect(page.getByTestId('xgestao-plano-sucesso-page')).toBeVisible();
+    expect(passouPeloLogin).toEqual([]);
+    expect((await page.context().cookies()).some((c) => c.name === 'access_token')).toBe(true);
+  });
+
+  test('sem renovação válida, vai para o login do xgestão com o destino', async ({ page }) => {
+    await page.context().addCookies([{ name: 'refresh_token', value: 'invalido', url: page.url() === 'about:blank' ? (origemUI || process.env.E2E_BASE_URL || 'http://127.0.0.1:3010') : page.url() }]);
+    await page.goto(`${origemUI}/xgestao/dashboard`);
+    await expect(page).toHaveURL(/\/login\?perfil=xgestao&next=%2Fxgestao%2Fdashboard/);
+  });
+});

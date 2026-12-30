@@ -19,6 +19,9 @@ import { fetchSeguro } from '@features/xgestao/sincronia/envio';
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_TIMEOUT_MS = 10000;
+// Depois do "Quase lá!" a tela segue conferindo, mais devagar, por 3 minutos.
+const POLL_LENTO_MS = 5000;
+const POLL_MAXIMO_MS = 3 * 60 * 1000;
 const PLANO_HREF = '/xgestao/configuracoes?tab=plano';
 
 async function fetchPerfilPlanoXgestao(): Promise<PerfilPlano> {
@@ -43,7 +46,10 @@ export default function XGestaoPlanoSucessoPage() {
   const { data, isError } = useQuery<PerfilPlano, Error>({
     queryKey: ['xgestao', 'plano', 'sucesso-poll'],
     queryFn: fetchPerfilPlanoXgestao,
-    refetchInterval: status === 'polling' ? POLL_INTERVAL_MS : false,
+    refetchInterval: () =>
+      status === 'activated' || Date.now() - startTimeRef.current > POLL_MAXIMO_MS
+        ? false
+        : status === 'polling' ? POLL_INTERVAL_MS : POLL_LENTO_MS,
     staleTime: 0,
     gcTime: 0,
     retry: 2,
@@ -148,7 +154,7 @@ export default function XGestaoPlanoSucessoPage() {
               <p className="text-gray-500 dark:text-muted-foreground text-sm leading-relaxed">
                 {isError
                   ? 'Não foi possível verificar a assinatura agora. Confira o seu plano em instantes.'
-                  : 'Seu pagamento foi registrado. A ativação pode levar alguns instantes.'}
+                  : 'O Asaas recebeu seu cartão e estamos confirmando o pagamento. Esta tela atualiza sozinha nos próximos minutos.'}
                 <br /><br />
                 Se o plano não aparecer ativo em alguns minutos, entre em contato com o suporte.
               </p>

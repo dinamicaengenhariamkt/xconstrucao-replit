@@ -49,7 +49,7 @@ export type CheckoutResult =
   // `gatewayCustomerId` é devolvido para que o service possa persistir o ID
   // em `users.asaas_customer_id` (cache J44). Sem isso cada checkout refaz
   // o lookup por e-mail, e IDs de ambientes cruzados nunca são corrigidos.
-  | { kind: "redirect"; url: string; gatewaySubscriptionId?: string; gatewayCustomerId?: string }
+  | { kind: "redirect"; url: string; gatewaySubscriptionId?: string; gatewayCustomerId?: string; checkoutId?: string }
   // Ativação imediata (adapter manual / planos gratuitos): já confirma.
   | { kind: "activated"; gatewayCustomerId?: string; gatewaySubscriptionId?: string };
 

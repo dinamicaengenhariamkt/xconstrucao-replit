@@ -263,7 +263,17 @@ export async function proxy(request: NextRequest) {
   );
   if (rule) {
     // Sem cookie algum → não autenticado, redireciona.
-    if (!accessToken) return loginRedirect(request);
+    // 30/12/2026 — xgestão: o access token some do navegador em 15 min (volta do
+    // checkout do Asaas, aba parada). Com refresh_token, renova no servidor
+    // (/api/xgestao/retomar-sessao) e volta à página; sem ele, login.
+    if (!accessToken) {
+      if (rule.prefix === "/xgestao" && request.cookies.get("refresh_token")?.value) {
+        const retomar = new URL("/api/xgestao/retomar-sessao", request.url);
+        retomar.searchParams.set("next", `${request.nextUrl.pathname}${request.nextUrl.search}`);
+        return NextResponse.redirect(retomar);
+      }
+      return loginRedirect(request);
+    }
 
     const payload = verifyAccessToken(accessToken);
     if (payload?.sub) {

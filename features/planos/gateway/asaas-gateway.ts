@@ -17,6 +17,7 @@
  */
 
 import { createHash, timingSafeEqual } from "node:crypto";
+import { referenciaDoCheckout } from "./referencia-checkout";
 import {
   asaasRequest,
   exigirChaveAsaasCoerente,
@@ -229,6 +230,7 @@ export class AsaasGateway implements PaymentGateway {
     return {
       kind: "redirect",
       url: checkout.url ?? getAsaasCheckoutUrl(checkout.id),
+      checkoutId: checkout.id,
     };
   }
 
@@ -451,10 +453,17 @@ export class AsaasGateway implements PaymentGateway {
     const eventId = `${event}:${resourceId}`;
 
     // externalReference: permite reconectar o evento ao usuário/plano
-    const externalReference =
+    let externalReference: string | undefined =
       (payment.externalReference as string) ??
       (subscription.externalReference as string) ??
       undefined;
+    // 30/12/2026 — cobrança e assinatura nascidas do checkout hospedado vêm sem
+    // externalReference, só com `checkoutSession`: busca a referência gravada
+    // quando o xgestão abriu o checkout.
+    if (!externalReference) {
+      const sessao = (payment.checkoutSession as string) ?? (subscription.checkoutSession as string) ?? undefined;
+      externalReference = await referenciaDoCheckout(sessao);
+    }
 
     const normalizedType = tipoDoEventoAsaas(event, externalReference, Boolean(subscriptionId));
 

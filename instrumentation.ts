@@ -151,6 +151,10 @@ async function initializeNodeRuntime() {
     const { bootstrapXgestaoEnviosSchema } = await import("./server/bootstrap-xgestao-envios");
     await runBootstrap("xgestao-envios", bootstrapXgestaoEnviosSchema);
 
+    // 30/12/2026 — referência do checkout hospedado do Asaas (ativação do plano).
+    const { bootstrapXgestaoCheckoutsSchema } = await import("./server/bootstrap-xgestao-checkouts");
+    await runBootstrap("xgestao-checkouts", bootstrapXgestaoCheckoutsSchema);
+
     const { bootstrapSessoesAnterioresSchema } = await import("./server/bootstrap-sessoes-anteriores");
     await runBootstrap("sessoes-anteriores", bootstrapSessoesAnterioresSchema);
 

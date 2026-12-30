@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
+import { guardarReferenciaCheckout } from "./gateway/referencia-checkout";
 import { db } from "@shared/db/db";
 import { assinaturaEventos, assinaturas, clientes, empreiteiras, financeiro, planos, users } from "@shared/db/schema";
 import { getPlanCatalog, PLANS_CATALOG, type PlanoPersona, type PlanoTier } from "@shared/lib/plans-catalog";
@@ -337,6 +338,12 @@ async function _iniciarCheckoutImpl(args: {
   });
 
   if (result.kind === "redirect") {
+    // 30/12/2026 — o webhook do checkout hospedado só traz o id do checkout:
+    // guarda a referência para ligar o pagamento a esta conta e a este plano.
+    if (personaAssinatura === "xgestao" && result.checkoutId) {
+      await guardarReferenciaCheckout(result.checkoutId, `xconstrucao|${args.userId}|${plano.id}|${ciclo}`, args.userId)
+        .catch((e) => console.error("[checkout] falha ao guardar referência do checkout:", e));
+    }
     // Persiste o customer ID resolvido pelo gateway (pode ter mudado se o ID
     // cacheado era de outro ambiente Asaas). Fire-and-forget: falha silenciosa,
     // não bloqueia o redirect — o checkout já foi criado no gateway e a URL deve
