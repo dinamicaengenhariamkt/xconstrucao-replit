@@ -63,7 +63,7 @@ Para executar o fluxo no sandbox ASAS quando as credenciais estiverem disponíve
 - Webhook configurado no painel ASAS para apontar ao `POST /api/webhooks/gateway`
 - **`ASAAS_WEBHOOK_TOKEN` definido**, com o mesmo valor no painel ASAS. Em produção o
   webhook é *fail-closed*: sem token (ou sem `ASAAS_WEBHOOK_IPS`) **todo evento é
-  recusado** e a assinatura nunca ativa. Ver [XG03 §8-A](jornadas-xgestao/03-planos-limites-trial.md).
+  recusado** e a assinatura nunca ativa. Ver [XG03 §8-A](jornadas-xgestao/proximas/03-planos-limites-trial.md).
 
 ### Passo a passo
 

@@ -155,6 +155,11 @@ export function NovaObraModal() {
     },
   });
 
+  const papel = perfilOperacional.data?.papel ?? 'dono';
+  // 30/12/2026 (PRD 57) — colaborador só acompanha as obras liberadas (a API já recusa).
+  if (papel === 'colaborador') return null;
+  const membroGestor = papel === 'gestor';
+
   return (
     <>
       <Button
@@ -253,12 +258,14 @@ export function NovaObraModal() {
               <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
                 <RiErrorWarningLine className="size-5" />
               </div>
-              <DialogTitle>Complete seu perfil antes da primeira obra</DialogTitle>
+              <DialogTitle>{membroGestor ? 'Faltam dados da empresa' : 'Complete seu perfil antes da primeira obra'}</DialogTitle>
             </div>
             <DialogDescription>
               {perfilOperacional.isError
                 ? 'Não foi possível verificar os dados da empresa. Revise-os em Configurações antes de continuar.'
-                : 'Estes dados operacionais ainda precisam ser preenchidos:'}
+                : membroGestor
+                  ? `Para criar obras, ${perfilOperacional.data?.responsavel ?? 'o responsável pela empresa'} precisa completar estes dados em Configurações > Minha empresa:`
+                  : 'Estes dados operacionais ainda precisam ser preenchidos:'}
             </DialogDescription>
           </DialogHeader>
           {perfilOperacional.data && !perfilOperacional.data.ok && (
@@ -272,12 +279,20 @@ export function NovaObraModal() {
             </ul>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOperationalGateOpen(false)}>
-              Agora não
-            </Button>
-            <Button type="button" onClick={irParaConfiguracoes}>
-              Completar em Configurações
-            </Button>
+            {membroGestor ? (
+              <Button type="button" onClick={() => setOperationalGateOpen(false)} data-testid="xgestao-perfil-gestor-entendi">
+                Entendi
+              </Button>
+            ) : (
+              <>
+                <Button type="button" variant="outline" onClick={() => setOperationalGateOpen(false)}>
+                  Agora não
+                </Button>
+                <Button type="button" onClick={irParaConfiguracoes}>
+                  Completar em Configurações
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

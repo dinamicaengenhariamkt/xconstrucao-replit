@@ -1389,7 +1389,7 @@ export const assinaturas = pgTable(
     motivoCancelamento: text("motivo_cancelamento"),
     motivoCancelamentoTexto: text("motivo_cancelamento_texto"),
     // 0015 — CPF/CNPJ (só dígitos) usado na assinatura: o teste e o mês bônus
-    // valem uma vez por documento, não só por conta. Ver docs/jornadas-xgestao/50.
+    // valem uma vez por documento, não só por conta. Ver docs/jornadas-xgestao/concluidas/50-fluxo-pagamento-validacao.md.
     documentoFiscal: text("documento_fiscal"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },

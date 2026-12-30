@@ -11,7 +11,7 @@ import { novoAssinanteHomologacao } from '../helpers-xgestao-homologacao';
 
 /**
  * 10/11/2026 — estorno automático do pagamento de assinatura duplicada (XG50,
- * docs/jornadas-xgestao/50-fluxo-pagamento-validacao.md).
+ * docs/jornadas-xgestao/concluidas/50-fluxo-pagamento-validacao.md).
  *
  * Os eventos passam pelo mesmo `aplicarEventoWebhook` do handler real, no
  * processo do teste, com um gateway espião: nada vai ao Asaas.

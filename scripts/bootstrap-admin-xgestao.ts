@@ -18,7 +18,7 @@
  * Por que role="admin" e não um role novo:
  *   `isAdminLike` (223 call sites) continua respondendo "é admin?" — verdadeiro.
  *   O recorte é feito pela coluna `admin_escopo`, que é ortogonal ao role. Ver
- *   features/auth/api/admin-scope.ts e docs/jornadas-xgestao/06-admin-xgestao.md.
+ *   features/auth/api/admin-scope.ts e docs/jornadas-xgestao/concluidas/06-admin-xgestao.md.
  *
  * Gate anti-acidente:
  *   Rebaixar para escopo xgestão uma conta que HOJE é admin global (ou

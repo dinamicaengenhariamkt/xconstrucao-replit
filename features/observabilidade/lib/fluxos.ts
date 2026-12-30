@@ -38,7 +38,7 @@ export const FLUXOS = {
 
   // Obra
   obra_criar: { janela: /^Nova obra$/, chamadas: [`POST ${XO}`] },
-  obra_perfil_incompleto: { janela: /^Complete seu perfil antes/ },
+  obra_perfil_incompleto: { janela: /^(Complete seu perfil antes|Faltam dados da empresa$)/ },
   obra_editar_informacoes: { janela: /^Informações da obra$/, chamadas: [`PATCH ${O}`] },
   obra_editar_localizacao: { janela: /^Localização da obra$/, chamadas: [`PATCH ${O}`] },
   obra_editar_valores: { janela: /^Editar valores do contrato$/, chamadas: [`PATCH ${O}`] },

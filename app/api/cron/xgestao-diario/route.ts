@@ -8,7 +8,7 @@ import { logError, logJobRun } from '@/server/lib/logger';
 /**
  * XG52 — rotina diária do xgestão (e-mails do ciclo de vida, jobs do boot e
  * sincronização com o Brevo). O deploy é autoscale, então um agendador externo
- * chama esta rota uma vez por dia (ver docs/jornadas-xgestao/52-marketing-e-emails.md).
+ * chama esta rota uma vez por dia (ver docs/jornadas-xgestao/proximas/52-marketing-e-emails.md).
  *
  *   POST /api/cron/xgestao-diario
  *   Authorization: Bearer <CRON_SECRET>

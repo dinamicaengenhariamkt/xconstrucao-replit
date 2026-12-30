@@ -21,6 +21,7 @@ import {
 import { useMinhasObras } from '@features/empreiteiro/minhas-obras/hooks/use-minhas-obras';
 import type { MinhaObra } from '@features/empreiteiro/minhas-obras/types';
 import { NovaObraModal } from './NovaObraModal';
+import { useXGestaoPerfilOperacional } from '@features/xgestao/hooks/use-perfil-operacional';
 import { SinalObra, textoOrcamento, textoPrazo } from '@features/shared/components/SinalObra';
 import { XGESTAO_OBRAS } from '../routes';
 import { Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui/card';
@@ -154,6 +155,9 @@ function ObraRow({ obra }: { obra: MinhaObra }) {
 }
 
 export function XGestaoDashboard() {
+  // 30/12/2026 (PRD 57) — colaborador não cria obra: o painel vazio aponta para as obras liberadas.
+  const perfilOperacional = useXGestaoPerfilOperacional();
+  const colaborador = perfilOperacional.data?.papel === 'colaborador';
   const { data: obras, isLoading, isError } = useMinhasObras();
   const obrasProprias = useMemo(() => (obras ?? []).filter((obra) => obra.isObraPropria), [obras]);
 
@@ -217,11 +221,23 @@ export function XGestaoDashboard() {
             <div className="mb-4 flex size-16 items-center justify-center rounded-full bg-primary/10">
               <RiBuilding2Line className="size-8 text-primary" />
             </div>
-            <h2 className="text-xl font-bold text-gray-900 dark:text-foreground">Comece pela sua primeira obra</h2>
-            <p className="mt-2 max-w-md text-sm text-muted-foreground">
-              Assim que uma obra própria for cadastrada, os indicadores de execução aparecerão aqui automaticamente.
-            </p>
-            <div className="mt-6"><NovaObraModal /></div>
+            {colaborador ? (
+              <>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-foreground" data-testid="xgestao-colaborador-sem-obra">Nenhuma obra liberada ainda</h2>
+                <p className="mt-2 max-w-md text-sm text-muted-foreground">
+                  Quando o responsável pela empresa liberar uma obra para você, ela aparece aqui e em Minhas obras.
+                </p>
+                <Button asChild variant="outline" className="mt-6"><Link href={XGESTAO_OBRAS}>Ver minhas obras</Link></Button>
+              </>
+            ) : (
+              <>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-foreground">Comece pela sua primeira obra</h2>
+                <p className="mt-2 max-w-md text-sm text-muted-foreground">
+                  Assim que uma obra própria for cadastrada, os indicadores de execução aparecerão aqui automaticamente.
+                </p>
+                <div className="mt-6"><NovaObraModal /></div>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>

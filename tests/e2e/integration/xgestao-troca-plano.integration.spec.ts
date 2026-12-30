@@ -22,7 +22,7 @@ import { SEED_ADMIN_EMAIL, loginAs, logout } from '../helpers';
 import { novoAssinanteHomologacao } from '../helpers-xgestao-homologacao';
 
 /**
- * XG48 — troca de plano do xgestão (docs/jornadas-xgestao/48-troca-de-plano.md).
+ * XG48 — troca de plano do xgestão (docs/jornadas-xgestao/concluidas/48-troca-de-plano.md).
  * Gateway manual no servidor; nos casos que precisam ver o que iria ao Asaas,
  * o service roda no processo do teste com um gateway espião.
  */

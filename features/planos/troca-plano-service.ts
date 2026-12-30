@@ -9,7 +9,7 @@
  * - No mês bônus ainda não pago: só muda o plano e o valor da 1ª cobrança.
  *
  * Idempotência: chave por pedido (`chaveIdempotencia`, única por titular) e
- * lock por titular (`pg_advisory_xact_lock`). Ver docs/jornadas-xgestao/48-troca-de-plano.md.
+ * lock por titular (`pg_advisory_xact_lock`). Ver docs/jornadas-xgestao/concluidas/48-troca-de-plano.md.
  *
  * REV-07 — o PUT no gateway não roda dentro da transação com o lock:
  *  1. transação curta grava a troca como `pendente_gateway` e commita;

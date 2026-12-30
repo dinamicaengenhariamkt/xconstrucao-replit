@@ -68,6 +68,16 @@ function Linha({ rotulo, children, testId }: { rotulo: string; children: React.R
   );
 }
 
+/** 30/12/2026 (PRD 57) — rótulos da equipe no admin. */
+const ROTULO_PAPEL: Record<string, string> = { gestor: 'Gestor', colaborador: 'Funcionário' };
+const ROTULO_STATUS_MEMBRO: Record<string, string> = {
+  convidado: 'Convite pendente', ativo: 'Ativo', pausado: 'Pausado (acima do plano)', revogado: 'Acesso removido',
+};
+function contar<T>(lista: T[], filtro: (item: T) => boolean, um: string, varios: string): string {
+  const n = lista.filter(filtro).length;
+  return `${n} ${n === 1 ? um : varios}`;
+}
+
 export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data, isLoading, isError, error, refetch, isFetching } = useXgestaoAdminAssinante(id);
@@ -399,19 +409,40 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <Card className="border-card-border dark:border-border" data-testid="xgestao-assinante-equipe">
-          <CardHeader><CardTitle className="text-lg">Equipe</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-lg">Equipe ({assinante.membros.length + 1} {assinante.membros.length === 0 ? 'pessoa' : 'pessoas'})</CardTitle></CardHeader>
           <CardContent>
+            {/* 30/12/2026 (PRD 57) — quem é quem na empresa: titular, gestores e funcionários. */}
+            <p className="text-sm" data-testid="xgestao-assinante-equipe-resumo">
+              <span className="font-semibold">Titular:</span> {assinante.nome}
+              {assinante.membros.length > 0 && (
+                <span className="text-muted-foreground">
+                  {' '}· {contar(assinante.membros, (m) => m.papel === 'gestor', 'gestor', 'gestores')}
+                  {' '}· {contar(assinante.membros, (m) => m.papel === 'colaborador', 'funcionário', 'funcionários')}
+                  {assinante.membros.some((m) => m.status === 'convidado') && <> · {contar(assinante.membros, (m) => m.status === 'convidado', 'convite pendente', 'convites pendentes')}</>}
+                </span>
+              )}
+            </p>
             {assinante.membros.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Só o titular. Nenhum membro convidado.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Nenhum membro convidado.</p>
             ) : (
-              <ul className="divide-y divide-gray-100 dark:divide-border">
+              <ul className="mt-2 divide-y divide-gray-100 dark:divide-border">
                 {assinante.membros.map((membro) => (
-                  <li key={membro.userId} className="py-2 text-sm">
-                    <p className="font-semibold">{membro.nome}</p>
-                    <p className="text-xs text-muted-foreground">{membro.email} · {membro.papel} · {membro.status}</p>
-                    {membro.obras.length > 0 && (
-                      <p className="mt-0.5 text-xs text-gray-400 dark:text-muted-foreground">{membro.obras.map((o) => `${o.nome} (${o.permissao})`).join(', ')}</p>
-                    )}
+                  <li key={membro.userId} className="py-2 text-sm" data-testid={`xgestao-assinante-membro-${membro.userId}`}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold">{membro.nome}</p>
+                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">{ROTULO_PAPEL[membro.papel] ?? membro.papel}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${membro.status === 'ativo' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-gray-100 text-gray-700 dark:bg-muted dark:text-muted-foreground'}`}>
+                        {ROTULO_STATUS_MEMBRO[membro.status] ?? membro.status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{membro.email}</p>
+                    <p className="mt-0.5 text-xs text-gray-500 dark:text-muted-foreground">
+                      {membro.papel === 'gestor'
+                        ? 'Todas as obras da empresa; pode criar obras.'
+                        : membro.obras.length > 0
+                          ? `Obras liberadas: ${membro.obras.map((o) => `${o.nome} (${o.permissao === 'editar' ? 'edita' : 'vê'})`).join(', ')}`
+                          : 'Nenhuma obra liberada ainda.'}
+                    </p>
                   </li>
                 ))}
               </ul>

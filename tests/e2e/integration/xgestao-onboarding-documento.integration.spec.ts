@@ -8,7 +8,7 @@ import { novoAssinanteHomologacao } from '../helpers-xgestao-homologacao';
 
 /**
  * 10/11/2026 — CPF ou CNPJ obrigatório no 1º passo do wizard para a conta do
- * xgestão (docs/jornadas-xgestao/50-fluxo-pagamento-validacao.md).
+ * xgestão (docs/jornadas-xgestao/concluidas/50-fluxo-pagamento-validacao.md).
  *
  * Servidor com gateway manual. Cada caso cria contas E2E novas.
  */

@@ -9,6 +9,10 @@ export const XGESTAO_PERFIL_OPERACIONAL_KEY = ['xgestao', 'perfil-operacional'] 
 export interface XGestaoPerfilOperacional extends ResultadoPodeOperar {
   message: string | null;
   somenteLeitura: boolean;
+  /** 30/12/2026 (PRD 57) — colaborador não cria obra; gestor cria, mas não edita a empresa. */
+  papel?: 'dono' | 'gestor' | 'colaborador';
+  /** Nome do responsável pela empresa (só para membros). */
+  responsavel?: string | null;
 }
 
 export function useXGestaoPerfilOperacional() {

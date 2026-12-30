@@ -5,7 +5,7 @@
  * A resposta é OPCIONAL: quem cancela pode não escolher nada. A lista é
  * fechada para dar para contar; o texto livre completa ("Outro" ou detalhe).
  * Gravado em `assinaturas.motivo_cancelamento` e `motivo_cancelamento_texto`
- * (ver docs/jornadas-xgestao/49-admin-segmentos-contato.md).
+ * (ver docs/jornadas-xgestao/concluidas/49-admin-segmentos-contato.md).
  */
 export const MOTIVOS_CANCELAMENTO = [
   'preco_alto',

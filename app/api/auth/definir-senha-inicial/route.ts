@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@shared/db/db";
-import { users, xgestaoMembros } from "@shared/db/schema";
+import { empreiteiras, users, xgestaoMembros } from "@shared/db/schema";
 import { hashPassword } from "@features/auth/api/auth-service";
 import { evaluatePasswordPolicy } from "@features/auth/schemas/password";
 import { setNoCacheHeaders } from "@features/auth/api/auth-utils";
@@ -20,6 +20,33 @@ function jsonNoStore(payload: unknown, status: number) {
   const r = NextResponse.json(payload, { status });
   setNoCacheHeaders(r);
   return r;
+}
+
+/**
+ * 30/12/2026 (PRD 57) — GET: confere o link sem consumir e devolve só o que a
+ * tela precisa para receber quem foi convidado (nome, e-mail, empresa e quem
+ * convidou). O token é o segredo: quem o tem é o próprio convidado.
+ */
+export async function GET(request: NextRequest) {
+  const token = request.nextUrl.searchParams.get("token") ?? "";
+  if (!token) return jsonNoStore({ message: "Link inválido ou expirado. Solicite um novo link." }, 400);
+  const peek = await peekSetupToken(token);
+  if (!peek) return jsonNoStore({ message: "Link inválido ou expirado. Solicite um novo link." }, 400);
+  const user = await getUser(peek.userId);
+  if (!user) return jsonNoStore({ message: "Link inválido ou expirado. Solicite um novo link." }, 400);
+  const [vinculo] = await db
+    .select({ empresa: empreiteiras.nome, convidadoPor: users.name })
+    .from(xgestaoMembros)
+    .innerJoin(empreiteiras, eq(empreiteiras.id, xgestaoMembros.empreiteiraId))
+    .innerJoin(users, eq(users.id, xgestaoMembros.convidadoPor))
+    .where(eq(xgestaoMembros.userId, user.id))
+    .limit(1);
+  return jsonNoStore({
+    nome: user.name ?? null,
+    email: user.email ?? null,
+    empresa: vinculo?.empresa ?? null,
+    convidadoPor: vinculo?.convidadoPor ?? null,
+  }, 200);
 }
 
 export async function POST(request: NextRequest) {

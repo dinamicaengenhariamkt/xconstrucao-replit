@@ -23,7 +23,7 @@ import { novoAssinanteHomologacao } from '../helpers-xgestao-homologacao';
 
 /**
  * XG50 — validação final do fluxo de pagamento do xgestão
- * (docs/jornadas-xgestao/50-fluxo-pagamento-validacao.md).
+ * (docs/jornadas-xgestao/concluidas/50-fluxo-pagamento-validacao.md).
  *
  * Os eventos do Asaas passam pelo mesmo `aplicarEventoWebhook` do handler real,
  * no processo do teste; o servidor usa o gateway manual. Onde é preciso ver o
