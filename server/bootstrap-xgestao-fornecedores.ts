@@ -48,6 +48,10 @@ export async function bootstrapXgestaoFornecedoresSchema(): Promise<void> {
         updated_at TIMESTAMP NOT NULL DEFAULT NOW()
       )
     `);
+    // XG58 (30/12/2026) — desativar sem apagar. Só acréscimo, com padrão: nada muda para quem já existe.
+    await db.execute(sql`
+      ALTER TABLE xgestao_fornecedores ADD COLUMN IF NOT EXISTS ativo BOOLEAN NOT NULL DEFAULT true
+    `);
     await db.execute(sql`
       CREATE INDEX IF NOT EXISTS idx_xgestao_fornecedores_empresa
         ON xgestao_fornecedores(empreiteira_id, lower(nome))

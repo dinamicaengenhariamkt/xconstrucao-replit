@@ -10,6 +10,10 @@ export interface ObraCardProps {
   titulo: string;
   endereco: string;
   imagemUrl: string;
+  /** XG58 — xgestão: capa sempre colorida (no celular não existe "passar o mouse"). Marketplace segue em cinza. */
+  capaColorida?: boolean;
+  /** XG58 — o que mostrar quando a obra ainda não tem capa. */
+  semCapa?: React.ReactNode;
   status: ObraStatus;
   progresso: number;
   orcamento: number;

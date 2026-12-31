@@ -29,6 +29,7 @@ import {
 import { formatCurrency } from '@shared/lib/formatters';
 import { corMembroLegivel } from '@shared/constants/status';
 import { AdicionarMembroModal } from './AdicionarMembroModal';
+import { AcessosEquipeObra } from '@features/xgestao/components/AcessosEquipeObra';
 import { PermissoesMembroModal } from './PermissoesMembroModal';
 import { FichaEmpresaDialog, type FichaEmpresaDados } from '@features/xgestao/fornecedores/components/FichaEmpresaDialog';
 import { formatarDocumento } from '@features/xgestao/fornecedores/documento';
@@ -266,6 +267,8 @@ export function EquipeSection({ obra, readOnly = false }: EquipeSectionProps) {
   const membros = obra.equipe;
   const [modal, setModal] = useState<ModalState>({ type: null, membro: null });
   const [fichaEmpresa, setFichaEmpresa] = useState<FichaEmpresaDados | null>(null);
+  // XG58 — "Dar acesso a alguém da equipe" também abre pelo Adicionar membro.
+  const [darAcessoEquipe, setDarAcessoEquipe] = useState(false);
   const verEmpresa = (m: MembroEquipe) => setFichaEmpresa({
     nome: m.nome,
     empresa: m.empresa,
@@ -306,6 +309,7 @@ export function EquipeSection({ obra, readOnly = false }: EquipeSectionProps) {
     // existem no DB — bloqueia ações de edição/remoção com aviso amigável.
     if (membro && isVirtualMembroId(membro.id) && type !== null) {
       toast({
+        variant: 'info',
         title: 'Membro não editável',
         description: 'Esse contato vem do cadastro da obra e não pode ser alterado aqui.',
       });
@@ -356,7 +360,9 @@ export function EquipeSection({ obra, readOnly = false }: EquipeSectionProps) {
         <div className="flex justify-between items-start mb-6 gap-4 in-data-[app=xgestao]:max-sm:flex-wrap">
           <div>
             <h3 className="text-lg font-bold text-gray-900 dark:text-foreground">Equipe e Colaboradores</h3>
-            <p className="text-sm text-gray-500 dark:text-muted-foreground">Membros envolvidos no projeto</p>
+            <p className="text-sm text-gray-500 dark:text-muted-foreground">
+              {obra.isObraPropria ? 'Contatos e fornecedores da obra. A equipe da empresa com login fica logo abaixo.' : 'Membros envolvidos no projeto'}
+            </p>
 
             {/* Stats chips */}
             <div className="flex items-center gap-2 mt-3 flex-wrap">
@@ -431,6 +437,15 @@ export function EquipeSection({ obra, readOnly = false }: EquipeSectionProps) {
             )}
           </div>
         )}
+
+        {obra.isObraPropria && (
+          <AcessosEquipeObra
+            obraId={obra.id}
+            readOnly={readOnly || obraFinalizada}
+            abrirDarAcesso={darAcessoEquipe}
+            onAbrirDarAcesso={setDarAcessoEquipe}
+          />
+        )}
       </div>
 
       {/* ─── Modals ─────────────────────────────────────────────────────────── */}
@@ -443,6 +458,7 @@ export function EquipeSection({ obra, readOnly = false }: EquipeSectionProps) {
         obraId={obra.id}
         mostrarContrato={mostrarContrato}
         cadastroFornecedores={obra.isObraPropria}
+        onEscolherDaEquipe={obra.isObraPropria ? () => { closeModal(); setDarAcessoEquipe(true); } : undefined}
         onSalvar={handleSalvar}
       />
 

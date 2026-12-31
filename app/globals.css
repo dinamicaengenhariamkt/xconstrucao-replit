@@ -265,6 +265,20 @@ input[type="radio"],
   cursor: pointer;
 }
 
+/*
+ * XG58 (30/12/2026) — no xgestão, itens de menu, abas, opções e interruptores
+ * também mostram a mãozinha (o padrão do menu suspenso é a seta). Vale só
+ * quando a página é do xgestão (painel ou admin); os menus abertos ficam fora
+ * do layout, por isso o :has no html.
+ */
+html:has([data-app="xgestao"], [data-app="xgestao-admin"]) :is(
+  [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"],
+  [role="option"], [role="tab"], [role="switch"], [role="radio"], [role="checkbox"],
+  [aria-haspopup], summary
+):not([data-disabled], [aria-disabled="true"], :disabled) {
+  cursor: pointer;
+}
+
 .landing-page {
   --primary: var(--brand-primary);
   --primary-foreground: 0 0% 98%;

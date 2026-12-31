@@ -100,11 +100,14 @@ export const FLUXOS = {
   // Empresa
   pessoa_convidar: { janela: /^Convidar pessoa$/, chamadas: ['POST /api/xgestao/membros'] },
   pessoa_convite_enviado: { janela: /^(Convite enviado|Link novo do convite)$/ },
-  pessoa_permissoes: { janela: /^Permissões de (?!acesso$)/, chamadas: ['PATCH /api/xgestao/membros/:id'] },
+  pessoa_permissoes: { janela: /^(Permissões de (?!acesso$)|Editar (?!membro$|fornecedor$))/, chamadas: ['PATCH /api/xgestao/membros/:id'] },
+  pessoa_reativar: { chamadas: ['POST /api/xgestao/membros/:id'] },
+  obra_acesso_equipe: { janela: /^(Dar acesso a alguém da equipe|Tirar o acesso de .*\?)$/, chamadas: ['PUT /api/xgestao/obras/:id/acessos'] },
   pessoa_reenviar_convite: { chamadas: ['POST /api/xgestao/membros/:id/reenviar'] },
-  pessoa_remover: { chamadas: ['DELETE /api/xgestao/membros/:id'] },
+  pessoa_remover: { janela: /^Desativar o acesso de .*\?$/, chamadas: ['DELETE /api/xgestao/membros/:id'] },
   fornecedor_criar: { janela: /^Novo fornecedor$/, chamadas: ['POST /api/xgestao/fornecedores'] },
   fornecedor_editar: { janela: /^Editar fornecedor$/, chamadas: ['PATCH /api/xgestao/fornecedores/:id'] },
+  fornecedor_desativar: { chamadas: ['POST /api/xgestao/fornecedores/:id'] },
   fornecedor_excluir: { janela: /^Excluir .* do cadastro\?$/, chamadas: ['DELETE /api/xgestao/fornecedores/:id'] },
 
   // Plano

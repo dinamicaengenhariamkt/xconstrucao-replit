@@ -24,6 +24,8 @@ export function ObraCard({
   titulo,
   endereco,
   imagemUrl,
+  capaColorida = false,
+  semCapa,
   status,
   progresso,
   orcamento,
@@ -86,10 +88,17 @@ export function ObraCard({
           className="pointer-events-none absolute inset-0 bg-gradient-to-b from-primary/[0.03] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-0"
         />
         <div className="relative aspect-[16/9] overflow-hidden rounded-t-3xl">
-          <div
-            className="w-full h-full bg-cover bg-center grayscale contrast-[1.1] group-hover:grayscale-0 group-hover:contrast-100 transition-[filter] duration-300"
-            style={{ backgroundImage: `url('${imagemUrl}')` }}
-          />
+          {!imagemUrl && semCapa ? (
+            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-600 via-slate-700 to-slate-900">{semCapa}</div>
+          ) : (
+            <div
+              className={cn(
+                'w-full h-full bg-cover bg-center transition-[filter] duration-300',
+                !capaColorida && 'grayscale contrast-[1.1] group-hover:grayscale-0 group-hover:contrast-100',
+              )}
+              style={{ backgroundImage: `url('${imagemUrl}')` }}
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
           <div className="absolute top-4 left-4 flex items-center gap-2">
             <span

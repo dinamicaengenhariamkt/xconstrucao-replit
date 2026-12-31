@@ -83,6 +83,19 @@ export function useExcluirFornecedor() {
 }
 
 /** Razão social e contato pelo CNPJ. Falha vira mensagem; o formulário segue manual. */
+/** XG58 — desativar/reativar no cadastro. */
+export function useAtivoFornecedor() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ativo }: { id: string; ativo: boolean }) =>
+      requisicao<{ row: FornecedorApi }>(`/api/xgestao/fornecedores/${encodeURIComponent(id)}`, {
+        method: 'POST',
+        body: JSON.stringify({ acao: ativo ? 'reativar' : 'desativar' }),
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: CHAVE_FORNECEDORES }),
+  });
+}
+
 export function consultarCnpj(cnpj: string): Promise<DadosCnpj> {
   return requisicao<DadosCnpj>(`/api/xgestao/fornecedores/cnpj/${encodeURIComponent(cnpj)}`);
 }

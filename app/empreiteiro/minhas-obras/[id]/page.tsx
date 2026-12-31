@@ -931,16 +931,30 @@ export function ObraConsoleView({
             />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+          {/* XG58 — sem capa ainda: convite grande para colocar a foto principal. */}
+          {allowOwnWorkEdit && obra.isObraPropria && !obra.imagemUrl && (
+            <button
+              type="button"
+              onClick={() => setShowCapa(true)}
+              className="absolute inset-x-0 top-0 z-[5] flex h-full cursor-pointer flex-col items-center justify-center gap-2 pb-0 text-white/85 transition-colors hover:text-white md:h-[55%] md:justify-end"
+              data-testid="xgestao-capa-vazia"
+            >
+              <IconPhotoCamera className="text-4xl md:text-6xl" />
+              <span className="text-sm font-semibold">Adicionar foto de capa</span>
+              <span className="hidden text-xs text-white/70 sm:block">Uma foto da obra deixa o painel e o link do cliente com a cara do seu trabalho.</span>
+            </button>
+          )}
           {allowOwnWorkEdit && obra.isObraPropria && (
             <button
               type="button"
               onClick={() => setShowCapa(true)}
-              className="absolute right-4 top-4 z-10 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/25 bg-black/40 px-3 py-2 text-xs font-bold text-white backdrop-blur-sm transition-colors hover:bg-black/60"
+              className={`absolute right-4 top-4 z-10 inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold text-white backdrop-blur-sm transition-colors ${obra.imagemUrl ? 'border-white/25 bg-black/40 hover:bg-black/60' : 'border-amber-300/70 bg-amber-500/80 shadow-[0_0_0_4px_rgba(245,158,11,0.25)] hover:bg-amber-500 motion-safe:animate-pulse'}`}
               data-testid="xgestao-trocar-capa"
               data-tour="trocar-capa"
+              data-sem-capa={obra.imagemUrl ? undefined : 'true'}
             >
               <IconPhotoCamera className="text-base" />
-              Trocar capa
+              {obra.imagemUrl ? 'Trocar capa' : 'Adicionar capa'}
             </button>
           )}
         </div>

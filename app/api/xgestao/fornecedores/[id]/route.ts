@@ -5,6 +5,7 @@ import { fornecedorPatchSchema } from "@features/xgestao/fornecedores/schema";
 import {
   atualizarFornecedor,
   contextoFornecedores,
+  definirAtivoFornecedor,
   excluirFornecedor,
   FornecedorServiceError,
   paraApi,
@@ -71,5 +72,28 @@ export async function DELETE(request: NextRequest, route: { params: Promise<{ id
     if (error instanceof FornecedorServiceError) return json({ message: error.message }, error.status);
     console.error("[xgestao/fornecedores] erro ao excluir:", error);
     return json({ message: "Não foi possível excluir o fornecedor." }, 500);
+  }
+}
+
+/** XG58 — desativar ou reativar no cadastro (`{ acao: "desativar" | "reativar" }`). */
+export async function POST(request: NextRequest, route: { params: Promise<{ id: string }> }) {
+  const c = await contextoGestor(request);
+  if ("response" in c) return c.response;
+  const { id } = await route.params;
+  const body = await request.json().catch(() => ({})) as { acao?: string };
+  if (body.acao !== "desativar" && body.acao !== "reativar") return json({ message: "Ação inválida." }, 400);
+  try {
+    const linha = await definirAtivoFornecedor(c.ctx.empreiteiraId, id, body.acao === "reativar");
+    await recordAudit({
+      actorId: c.user.id,
+      action: `xgestao.fornecedor.${body.acao}`,
+      payload: { fornecedorId: id },
+      request,
+    });
+    return json({ row: paraApi(linha, true) });
+  } catch (error) {
+    if (error instanceof FornecedorServiceError) return json({ message: error.message }, error.status);
+    console.error("[xgestao/fornecedores] erro ao mudar situação:", error);
+    return json({ message: "Não foi possível atualizar o fornecedor." }, 500);
   }
 }

@@ -1192,6 +1192,8 @@ export const xgestaoFornecedores = pgTable("xgestao_fornecedores", {
   pixChave: text("pix_chave"),
   registro: text("registro"),
   observacao: text("observacao"),
+  /** XG58 — desativado sai das listas de escolha, mas fica no cadastro e nas obras. */
+  ativo: boolean("ativo").notNull().default(true),
   criadoPorUserId: varchar("criado_por_user_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),

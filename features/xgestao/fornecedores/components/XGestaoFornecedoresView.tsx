@@ -6,6 +6,8 @@ import {
   RiBriefcase4Line,
   RiDeleteBinLine,
   RiEditLine,
+  RiForbidLine,
+  RiArrowGoBackLine,
   RiMailLine,
   RiPhoneLine,
   RiRefreshLine,
@@ -30,7 +32,7 @@ import { Skeleton } from '@shared/components/ui/skeleton';
 import { useToast } from '@shared/hooks/use-toast';
 import { CLASSE_SUBTITULO_PAGINA, CLASSE_TITULO_PAGINA } from '@features/xgestao/components/painel/CabecalhoPagina';
 import { formatarDocumento } from '../documento';
-import { useExcluirFornecedor, useFornecedores } from '../hooks';
+import { useAtivoFornecedor, useExcluirFornecedor, useFornecedores } from '../hooks';
 import type { FornecedorApi } from '../schema';
 import { FornecedorFormDialog } from './FornecedorFormDialog';
 
@@ -51,15 +53,35 @@ export function XGestaoFornecedoresView() {
   const [formAberto, setFormAberto] = useState(false);
   const [editando, setEditando] = useState<FornecedorApi | null>(null);
   const [excluindo, setExcluindo] = useState<FornecedorApi | null>(null);
+  // XG58 — filtro por situação (desativado continua no cadastro, só sai das listas de escolha).
+  const [situacao, setSituacao] = useState<'todos' | 'ativos' | 'desativados'>('todos');
+  const ativo = useAtivoFornecedor();
 
   const podeGerenciar = data?.podeGerenciar ?? false;
+  const passa = (f: FornecedorApi, s: typeof situacao) =>
+    s === 'todos' || (s === 'ativos' ? f.ativo !== false : f.ativo === false);
   const filtrados = useMemo(() => {
     const termo = normalizar(busca.trim());
-    const rows = data?.rows ?? [];
+    const rows = (data?.rows ?? []).filter((f) => passa(f, situacao));
     if (!termo) return rows;
     return rows.filter((f) =>
       [f.nome, f.empresa, f.servico, f.documento].some((v) => normalizar(v).includes(termo)));
-  }, [data, busca]);
+  }, [data, busca, situacao]);
+
+  async function mudarSituacao(f: FornecedorApi) {
+    const reativar = f.ativo === false;
+    try {
+      await ativo.mutateAsync({ id: f.id, ativo: reativar });
+      toast({
+        title: reativar ? `${f.nome} reativado` : `${f.nome} desativado`,
+        description: reativar
+          ? 'Voltou a aparecer para escolher nas obras e nas etapas.'
+          : 'Continua no cadastro e nas obras em que já está, mas sai da lista de escolha. Veja em Desativados.',
+      });
+    } catch (e) {
+      toast({ title: 'Não foi possível atualizar', description: e instanceof Error ? e.message : '', variant: 'destructive' });
+    }
+  }
 
   const abrirNovo = () => { setEditando(null); setFormAberto(true); };
   const abrirEdicao = (f: FornecedorApi) => { setEditando(f); setFormAberto(true); };
@@ -130,20 +152,41 @@ export function XGestaoFornecedoresView() {
               />
             </div>
           </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar fornecedores" data-testid="xgestao-fornecedor-filtro">
+            {([['todos', 'Todos'], ['ativos', 'Ativos'], ['desativados', 'Desativados']] as const).map(([id, rotulo]) => {
+              const marcado = situacao === id;
+              const total = (data?.rows ?? []).filter((f) => passa(f, id)).length;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={marcado}
+                  onClick={() => setSituacao(id)}
+                  data-testid={`xgestao-fornecedor-filtro-${id}`}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${marcado ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background hover:bg-muted'}`}
+                >
+                  {rotulo} <span className={marcado ? 'opacity-80' : 'text-muted-foreground'}>{total}</span>
+                </button>
+              );
+            })}
+          </div>
           {filtrados.length === 0 && (
             <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-              Nenhum fornecedor encontrado para &quot;{busca}&quot;.
+              {busca.trim() ? <>Nenhum fornecedor encontrado para &quot;{busca}&quot;.</> : 'Nenhum fornecedor nesta situação.'}
             </p>
           )}
           <div className="grid gap-3 lg:grid-cols-2">
             {filtrados.map((f) => (
-              <Card key={f.id} data-testid={`xgestao-fornecedor-${f.id}`}>
+              <Card key={f.id} data-testid={`xgestao-fornecedor-${f.id}`} className={f.ativo === false ? 'opacity-75' : undefined}>
                 <CardContent className="flex h-full flex-col gap-3 p-4 sm:p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="truncate font-semibold">{f.nome}</h3>
                         {f.servico && <Badge variant="outline">{f.servico}</Badge>}
+                        {f.ativo === false && (
+                          <Badge variant="outline" className="border-gray-200 bg-gray-100 text-gray-600 dark:border-border dark:bg-muted dark:text-slate-300" data-testid={`xgestao-fornecedor-desativado-${f.id}`}>Desativado</Badge>
+                        )}
                       </div>
                       {(f.empresa || f.documento) && (
                         <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
@@ -161,7 +204,26 @@ export function XGestaoFornecedoresView() {
                         <Button variant="ghost" size="icon" aria-label={`Editar ${f.nome}`} onClick={() => abrirEdicao(f)} data-testid={`xgestao-fornecedor-editar-${f.id}`}>
                           <RiEditLine />
                         </Button>
-                        <Button variant="ghost" size="icon" aria-label={`Excluir ${f.nome}`} onClick={() => setExcluindo(f)} data-testid={`xgestao-fornecedor-excluir-${f.id}`}>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={f.ativo === false ? `Reativar ${f.nome}` : `Desativar ${f.nome}`}
+                          title={f.ativo === false ? 'Reativar' : 'Desativar (sai da lista de escolha, sem apagar)'}
+                          onClick={() => void mudarSituacao(f)}
+                          disabled={ativo.isPending}
+                          data-testid={`xgestao-fornecedor-situacao-${f.id}`}
+                        >
+                          {f.ativo === false ? <RiArrowGoBackLine /> : <RiForbidLine />}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Excluir ${f.nome}`}
+                          title="Excluir do cadastro"
+                          className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/30"
+                          onClick={() => setExcluindo(f)}
+                          data-testid={`xgestao-fornecedor-excluir-${f.id}`}
+                        >
                           <RiDeleteBinLine />
                         </Button>
                       </div>
@@ -195,11 +257,12 @@ export function XGestaoFornecedoresView() {
             <AlertDialogTitle>Excluir {excluindo?.nome} do cadastro?</AlertDialogTitle>
             <AlertDialogDescription>
               Quem já está na equipe de alguma obra continua lá, com os dados que tem. Só deixa de aparecer na lista para escolher.
+              Se ele ainda pode voltar a trabalhar com você, prefira Desativar: some da lista de escolha e dá para reativar depois.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void confirmarExclusao()} data-testid="xgestao-fornecedor-confirmar-exclusao">Excluir</AlertDialogAction>
+            <AlertDialogAction className="bg-red-600 text-white hover:bg-red-700" onClick={() => void confirmarExclusao()} data-testid="xgestao-fornecedor-confirmar-exclusao">Excluir</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

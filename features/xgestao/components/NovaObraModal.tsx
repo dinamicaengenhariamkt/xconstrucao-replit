@@ -158,18 +158,27 @@ export function NovaObraModal() {
   const papel = perfilOperacional.data?.papel ?? 'dono';
   // 30/12/2026 (PRD 57) — colaborador só acompanha as obras liberadas (a API já recusa).
   if (papel === 'colaborador') return null;
-  const membroGestor = papel === 'gestor';
+  // XG58 — dados da empresa são do dono: o gestor só espera ele completar.
+  const gestorAguardandoDono = papel === 'gestor' && perfilOperacional.data?.ok === false;
 
   return (
     <>
-      <Button
-        onClick={handleOpen}
-        disabled={perfilOperacional.isLoading || !perfilOperacional.data || perfilOperacional.data.somenteLeitura}
-        data-testid="xgestao-nova-obra"
-      >
-        <RiAddLine />
-        {perfilOperacional.isLoading ? 'Verificando perfil…' : 'Nova obra'}
-      </Button>
+      <div className={gestorAguardandoDono ? 'flex flex-col items-start gap-1.5 sm:items-end' : 'contents'}>
+        <Button
+          onClick={handleOpen}
+          disabled={perfilOperacional.isLoading || !perfilOperacional.data || perfilOperacional.data.somenteLeitura || gestorAguardandoDono}
+          data-testid="xgestao-nova-obra"
+        >
+          <RiAddLine />
+          {perfilOperacional.isLoading ? 'Verificando perfil…' : 'Nova obra'}
+        </Button>
+        {gestorAguardandoDono && (
+          <p className="flex max-w-xs items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300 sm:text-right" data-testid="xgestao-nova-obra-aguardando-dono">
+            <RiErrorWarningLine className="mt-0.5 size-3.5 shrink-0" />
+            Há informações pendentes no cadastro da empresa. Fale com {perfilOperacional.data?.responsavel ?? 'o responsável'} para liberar a criação de obras.
+          </p>
+        )}
+      </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
@@ -258,14 +267,12 @@ export function NovaObraModal() {
               <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
                 <RiErrorWarningLine className="size-5" />
               </div>
-              <DialogTitle>{membroGestor ? 'Faltam dados da empresa' : 'Complete seu perfil antes da primeira obra'}</DialogTitle>
+              <DialogTitle>Faltam dados da empresa</DialogTitle>
             </div>
             <DialogDescription>
               {perfilOperacional.isError
                 ? 'Não foi possível verificar os dados da empresa. Revise-os em Configurações antes de continuar.'
-                : membroGestor
-                  ? `Para criar obras, ${perfilOperacional.data?.responsavel ?? 'o responsável pela empresa'} precisa completar estes dados em Configurações > Minha empresa:`
-                  : 'Estes dados operacionais ainda precisam ser preenchidos:'}
+                : 'Para criar obras, complete estes dados da sua empresa. Leva menos de 2 minutos:'}
             </DialogDescription>
           </DialogHeader>
           {perfilOperacional.data && !perfilOperacional.data.ok && (
@@ -279,20 +286,12 @@ export function NovaObraModal() {
             </ul>
           )}
           <DialogFooter>
-            {membroGestor ? (
-              <Button type="button" onClick={() => setOperationalGateOpen(false)} data-testid="xgestao-perfil-gestor-entendi">
-                Entendi
-              </Button>
-            ) : (
-              <>
-                <Button type="button" variant="outline" onClick={() => setOperationalGateOpen(false)}>
-                  Agora não
-                </Button>
-                <Button type="button" onClick={irParaConfiguracoes}>
-                  Completar em Configurações
-                </Button>
-              </>
-            )}
+            <Button type="button" variant="outline" onClick={() => setOperationalGateOpen(false)}>
+              Agora não
+            </Button>
+            <Button type="button" onClick={irParaConfiguracoes} data-testid="xgestao-perfil-completar">
+              Completar dados da empresa
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

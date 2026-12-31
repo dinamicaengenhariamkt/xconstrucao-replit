@@ -53,6 +53,7 @@ export function paraApi(row: XgestaoFornecedor, incluirPix: boolean): Fornecedor
     servico: row.servico,
     registro: row.registro,
     observacao: row.observacao,
+    ativo: row.ativo,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -162,6 +163,18 @@ export async function atualizarFornecedor(
     if (ehDocumentoDuplicado(erro)) throw new FornecedorServiceError(MENSAGEM_DUPLICADO, 409);
     throw erro;
   }
+}
+
+/** XG58 — desativa ou reativa no cadastro, sem apagar nada. */
+export async function definirAtivoFornecedor(empreiteiraId: string, id: string, ativo: boolean): Promise<XgestaoFornecedor> {
+  await exigirEscrita(empreiteiraId);
+  const [linha] = await db
+    .update(xgestaoFornecedores)
+    .set({ ativo, updatedAt: new Date() })
+    .where(and(eq(xgestaoFornecedores.id, id), eq(xgestaoFornecedores.empreiteiraId, empreiteiraId)))
+    .returning();
+  if (!linha) throw new FornecedorServiceError('Fornecedor não encontrado.', 404);
+  return linha;
 }
 
 /**

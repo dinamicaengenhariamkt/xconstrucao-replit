@@ -11,7 +11,10 @@ export default function AdminXgestaoLayout({ children }: { children: ReactNode }
   return (
     <>
       <ScriptTemaPainel />
-      <PainelTemaRaiz>{children}</PainelTemaRaiz>
+      {/* XG58 — marca a área do xgestão para as regras de CSS (cursor de clique). */}
+      <div data-app="xgestao-admin" className="contents">
+        <PainelTemaRaiz>{children}</PainelTemaRaiz>
+      </div>
     </>
   );
 }

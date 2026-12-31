@@ -18,6 +18,17 @@ import { Button } from '@shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui/card';
 import { Checkbox } from '@shared/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@shared/components/ui/alert-dialog';
+import { useToast } from '@shared/hooks/use-toast';
 import { Input } from '@shared/components/ui/input';
 import { Label } from '@shared/components/ui/label';
 import { Skeleton } from '@shared/components/ui/skeleton';
@@ -77,9 +88,9 @@ const STATUS_LABEL: Record<string, string> = {
   ativo: 'Ativo',
   ativa: 'Ativo',
   active: 'Ativo',
-  revogado: 'Acesso revogado',
-  revogada: 'Acesso revogado',
-  revoked: 'Acesso revogado',
+  revogado: 'Desativado',
+  revogada: 'Desativado',
+  revoked: 'Desativado',
   // XG48 — acima do limite depois de descer de plano. Volta ao subir de plano.
   pausado: 'Pausado pelo plano',
 };
@@ -169,9 +180,25 @@ async function apiRequest(path: string, init?: RequestInit) {
       : response.status === 403
         ? 'Somente o responsável pela empresa pode gerenciar os membros.'
         : 'Não foi possível concluir esta ação. Tente novamente.';
-    throw new Error(message);
+    // XG58 — leva junto o código (ex.: MEMBRO_EXISTENTE) para a tela oferecer a saída certa.
+    throw Object.assign(new Error(message), { dados: body ?? {} });
   }
   return body;
+}
+
+/** XG58 — filtro da lista da equipe. */
+type FiltroEquipe = 'todos' | 'ativos' | 'pendentes' | 'desativados';
+const FILTROS: Array<{ id: FiltroEquipe; rotulo: string }> = [
+  { id: 'todos', rotulo: 'Todos' },
+  { id: 'ativos', rotulo: 'Ativos' },
+  { id: 'pendentes', rotulo: 'Convite pendente' },
+  { id: 'desativados', rotulo: 'Desativados' },
+];
+function passaNoFiltro(status: string, filtro: FiltroEquipe) {
+  if (filtro === 'todos') return true;
+  if (filtro === 'pendentes') return isPending(status);
+  if (filtro === 'desativados') return isRevoked(status);
+  return !isPending(status) && !isRevoked(status);
 }
 
 function isPending(status: string) {
@@ -354,8 +381,13 @@ export function XGestaoEquipeView() {
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
   const [convitePronto, setConvitePronto] = useState<ConvitePronto | null>(null);
+  const { toast } = useToast();
+  const [filtro, setFiltro] = useState<FiltroEquipe>('todos');
+  const [desativar, setDesativar] = useState<Membro | null>(null);
+  /** Convite recusado porque a pessoa já está na equipe desativada: oferece reativar. */
+  const [jaNaEquipe, setJaNaEquipe] = useState<{ membroId: string; status: string } | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<UsoEquipe | null> => {
     setLoading(true);
     setLoadError('');
     try {
@@ -372,8 +404,10 @@ export function XGestaoEquipeView() {
           nome: obra.nome,
         })),
       });
+      return result.usoEquipe;
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'Não foi possível carregar a equipe.');
+      return null;
     } finally {
       setLoading(false);
     }
@@ -391,6 +425,7 @@ export function XGestaoEquipeView() {
     setEditing(null);
     setForm(blankForm());
     setFormError('');
+    setJaNaEquipe(null);
     setFormOpen(true);
   }
 
@@ -406,6 +441,7 @@ export function XGestaoEquipeView() {
       categoriasFinanceiroPermitidas: member.categoriasFinanceiroPermitidas ?? null,
     });
     setFormError('');
+    setJaNaEquipe(null);
     setFormOpen(true);
   }
 
@@ -416,7 +452,11 @@ export function XGestaoEquipeView() {
       setFormError('Informe o nome e o e-mail da pessoa.');
       return;
     }
-    if (!editing && form.telefone.trim() && !normalizarTelefoneBR(form.telefone)) {
+    if (editing && form.nome.trim().length < 2) {
+      setFormError('Informe o nome da pessoa.');
+      return;
+    }
+    if (form.telefone.trim() && !normalizarTelefoneBR(form.telefone)) {
       setFormError('Celular inválido. Use DDD e número, ex.: (11) 98765-4321.');
       return;
     }
@@ -427,6 +467,10 @@ export function XGestaoEquipeView() {
         await apiRequest(`/api/xgestao/membros/${encodeURIComponent(editing.id)}`, {
           method: 'PATCH',
           body: JSON.stringify({
+            nome: form.nome.trim(),
+            telefone: form.telefone.trim() || null,
+            // E-mail só vai com convite pendente (depois é o login da pessoa).
+            ...(isPending(editing.status) ? { email: form.email.trim() } : {}),
             papel: form.papel,
             obras: form.obras,
             areasPermitidas: form.areasPermitidas,
@@ -456,23 +500,78 @@ export function XGestaoEquipeView() {
         }
       }
       setFormOpen(false);
+      if (editing) {
+        const emailNovo = isPending(editing.status) && form.email.trim().toLowerCase() !== editing.email.toLowerCase();
+        toast({
+          title: `Alterações de ${form.nome.trim()} salvas`,
+          description: emailNovo ? `Um convite novo foi enviado para ${form.email.trim()}.` : 'Dados e permissões atualizados.',
+        });
+      }
       await load();
     } catch (error) {
+      const dados = (error as { dados?: { code?: string; membroId?: string; statusMembro?: string } }).dados;
+      if (!editing && dados?.code === 'MEMBRO_EXISTENTE' && dados.membroId) {
+        setJaNaEquipe({ membroId: dados.membroId, status: dados.statusMembro ?? '' });
+      }
       setFormError(error instanceof Error ? error.message : 'Não foi possível salvar as alterações.');
     } finally {
       setSaving(false);
     }
   }
 
-  async function runMemberAction(member: Membro, action: 'reenviar' | 'revogar' | 'whatsapp') {
+  function textoVagas(uso: UsoEquipe | null) {
+    if (!uso || uso.limite === null) return '';
+    const livres = Math.max(0, uso.limite - uso.utilizadas);
+    return ` ${livres} ${livres === 1 ? 'vaga livre' : 'vagas livres'} (${uso.utilizadas} de ${uso.limite} em uso).`;
+  }
+
+  async function reativar(membroId: string, nome: string) {
+    setPendingAction(`${membroId}:reativar`);
+    setActionError('');
+    try {
+      const result = await apiRequest(`/api/xgestao/membros/${encodeURIComponent(membroId)}`, {
+        method: 'POST',
+        body: JSON.stringify({ acao: 'reativar' }),
+      }) as { row?: { status?: string } };
+      const uso = await load();
+      setFormOpen(false);
+      setJaNaEquipe(null);
+      toast({
+        title: `Acesso de ${nome} reativado`,
+        description: (result.row?.status === 'convidado'
+          ? 'O convite voltou a valer: use Reenviar convite para mandar o link de novo.'
+          : 'A pessoa volta a entrar com as mesmas permissões de antes.') + textoVagas(uso),
+      });
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Não foi possível reativar.');
+      setFormError(error instanceof Error ? error.message : 'Não foi possível reativar.');
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function confirmarDesativar() {
+    const member = desativar;
+    if (!member) return;
+    setDesativar(null);
+    setPendingAction(`${member.id}:revogar`);
+    setActionError('');
+    try {
+      await apiRequest(`/api/xgestao/membros/${encodeURIComponent(member.id)}`, { method: 'DELETE' });
+      const uso = await load();
+      toast({ title: `Acesso de ${member.nome} desativado`, description: `1 vaga liberada.${textoVagas(uso)}` });
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Não foi possível desativar o acesso.');
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function runMemberAction(member: Membro, action: 'reenviar' | 'whatsapp') {
     setPendingAction(`${member.id}:${action}`);
     setActionError('');
     try {
-      if (action === 'revogar') {
-        const confirmed = window.confirm(`Revogar o acesso de ${member.nome}?`);
-        if (!confirmed) return;
-        await apiRequest(`/api/xgestao/membros/${encodeURIComponent(member.id)}`, { method: 'DELETE' });
-      } else if (action === 'whatsapp') {
+      if (action === 'whatsapp') {
         // Link novo sem e-mail; o anterior deixa de valer (um convite pendente por vez).
         const result = await apiRequest(`/api/xgestao/membros/${encodeURIComponent(member.id)}/reenviar`, {
           method: 'POST',
@@ -490,6 +589,7 @@ export function XGestaoEquipeView() {
         }
       } else {
         await apiRequest(`/api/xgestao/membros/${encodeURIComponent(member.id)}/reenviar`, { method: 'POST', body: '{}' });
+        toast({ title: 'Convite reenviado', description: `Um link novo foi para ${member.email}. O anterior deixou de valer.` });
       }
       await load();
     } catch (error) {
@@ -516,13 +616,18 @@ export function XGestaoEquipeView() {
             {data.usoEquipe.utilizadas} {data.usoEquipe.utilizadas === 1 ? 'vaga ocupada' : 'vagas ocupadas'}
             {data.usoEquipe.limite !== null ? ` de ${data.usoEquipe.limite}` : ''}
           </p>
+          {data.usoEquipe.limite !== null && data.usoEquipe.limite > 0 && (
+            <p className="mt-1 text-muted-foreground" data-testid="xgestao-equipe-vagas-plano">
+              Seu plano tem {data.usoEquipe.limite} {data.usoEquipe.limite === 1 ? 'vaga' : 'vagas'}: você + {data.usoEquipe.limite - 1} {data.usoEquipe.limite - 1 === 1 ? 'pessoa' : 'pessoas'}.
+            </p>
+          )}
           <p className="mt-1 text-muted-foreground">
             Inclui o titular, {data.usoEquipe.membrosAtivos} {data.usoEquipe.membrosAtivos === 1 ? 'membro ativo' : 'membros ativos'} e {data.usoEquipe.convitesPendentes} {data.usoEquipe.convitesPendentes === 1 ? 'convite pendente' : 'convites pendentes'}.
             {' '}Prestadores sem acesso ao sistema não ocupam vagas.
           </p>
           {equipeLotada(data.usoEquipe) && (
             <p className="mt-2 text-muted-foreground">
-              Limite atingido. Revogue um acesso ou convite, ou escolha um plano com mais vagas em Configurações.
+              Limite atingido. Desative um acesso ou convite, ou escolha um plano com mais vagas em Configurações.
             </p>
           )}
         </div>
@@ -558,7 +663,28 @@ export function XGestaoEquipeView() {
             </h2>
             <Button variant="outline" size="sm" onClick={() => void load()}><RiRefreshLine /> Atualizar lista</Button>
           </div>
-          {data?.rows.map((member) => {
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar equipe" data-testid="xgestao-equipe-filtro">
+            {FILTROS.map(({ id, rotulo }) => {
+              const total = data?.rows.filter((m) => passaNoFiltro(m.status, id)).length ?? 0;
+              const ativo = filtro === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={ativo}
+                  onClick={() => setFiltro(id)}
+                  data-testid={`xgestao-equipe-filtro-${id}`}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${ativo ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background hover:bg-muted'}`}
+                >
+                  {rotulo} <span className={ativo ? 'opacity-80' : 'text-muted-foreground'}>{total}</span>
+                </button>
+              );
+            })}
+          </div>
+          {data && data.rows.filter((m) => passaNoFiltro(m.status, filtro)).length === 0 && (
+            <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Ninguém nesta situação.</p>
+          )}
+          {data?.rows.filter((member) => passaNoFiltro(member.status, filtro)).map((member) => {
             const status = member.status.toLowerCase();
             const busy = pendingAction?.startsWith(`${member.id}:`) ?? false;
             const permittedAreaNames = member.areasPermitidas === null || member.areasPermitidas === undefined
@@ -591,7 +717,7 @@ export function XGestaoEquipeView() {
                   <div className="flex flex-wrap gap-2 sm:justify-end">
                     {!isRevoked(member.status) && (
                       <Button variant="outline" size="sm" onClick={() => openEdit(member)} disabled={busy || data.usoEquipe.limite === 0}>
-                        <RiEditLine /> Permissões
+                        <RiEditLine /> Editar
                       </Button>
                     )}
                     {isPending(member.status) && (
@@ -611,8 +737,13 @@ export function XGestaoEquipeView() {
                       </Button>
                     )}
                     {!isRevoked(member.status) && (
-                      <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => void runMemberAction(member, 'revogar')} disabled={busy || data.usoEquipe.limite === 0}>
-                        <RiUserForbidLine /> Revogar
+                      <Button variant="ghost" size="sm" className="text-destructive hover:bg-red-50 hover:text-destructive dark:hover:bg-red-950/30" onClick={() => setDesativar(member)} disabled={busy || data.usoEquipe.limite === 0}>
+                        <RiUserForbidLine /> {pendingAction === `${member.id}:revogar` ? 'Desativando…' : 'Desativar acesso'}
+                      </Button>
+                    )}
+                    {isRevoked(member.status) && (
+                      <Button variant="outline" size="sm" onClick={() => void reativar(member.id, member.nome)} disabled={busy || equipeLotada(data.usoEquipe)} data-testid={`xgestao-membro-reativar-${member.id}`}>
+                        <RiRefreshLine /> {pendingAction === `${member.id}:reativar` ? 'Reativando…' : 'Reativar'}
                       </Button>
                     )}
                   </div>
@@ -626,12 +757,40 @@ export function XGestaoEquipeView() {
       <Dialog open={formOpen} onOpenChange={(open) => { if (!saving) setFormOpen(open); }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>{editing ? `Permissões de ${editing.nome}` : 'Convidar pessoa'}</DialogTitle>
+            <DialogTitle>{editing ? `Editar ${editing.nome}` : 'Convidar pessoa'}</DialogTitle>
             <DialogDescription>
-              {editing ? 'Defina as áreas do sistema e as obras que esta pessoa pode acessar.' : 'A pessoa receberá um convite para acessar a empresa. Depois do convite, você poderá ajustar as permissões por área.'}
+              {editing ? 'Ajuste os dados da pessoa, as áreas do sistema e as obras que ela pode acessar.' : 'A pessoa receberá um convite para acessar a empresa. Depois do convite, você poderá ajustar as permissões por área.'}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={saveMember} className="space-y-5">
+            {editing && (
+              <div className="grid gap-4 sm:grid-cols-2" data-testid="xgestao-membro-dados">
+                <div className="space-y-1.5">
+                  <Label htmlFor="member-edit-name">Nome</Label>
+                  <Input id="member-edit-name" value={form.nome} onChange={(event) => setForm((current) => ({ ...current, nome: event.target.value }))} autoComplete="name" required />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="member-edit-email">E-mail</Label>
+                  <Input
+                    id="member-edit-email"
+                    type="email"
+                    value={form.email}
+                    onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
+                    disabled={!isPending(editing.status)}
+                    autoComplete="email"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {isPending(editing.status)
+                      ? 'Trocar o e-mail envia um convite novo para o endereço certo.'
+                      : 'É o login da pessoa: só ela pode trocar, no perfil dela.'}
+                  </p>
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="member-edit-telefone">Celular com WhatsApp <span className="font-normal text-muted-foreground">(opcional)</span></Label>
+                  <Input id="member-edit-telefone" type="tel" inputMode="tel" placeholder="(11) 98765-4321" value={form.telefone} onChange={(event) => setForm((current) => ({ ...current, telefone: event.target.value }))} autoComplete="tel" />
+                </div>
+              </div>
+            )}
             {!editing && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
@@ -680,16 +839,44 @@ export function XGestaoEquipeView() {
               />
             )}
             {data && <WorkAccessEditor obras={data.obras} value={form.obras} onChange={(obras) => setForm((current) => ({ ...current, obras }))} />}
-            {formError && <p role="alert" className="rounded-md bg-destructive/5 p-2 text-sm text-destructive">{formError}</p>}
+            {formError && (
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive/5 p-2 text-sm text-destructive" data-testid="xgestao-membro-erro">
+                <span>{formError}</span>
+                {jaNaEquipe && isRevoked(jaNaEquipe.status) && (
+                  <Button type="button" size="sm" variant="outline" onClick={() => void reativar(jaNaEquipe.membroId, form.nome.trim() || form.email.trim())} data-testid="xgestao-membro-erro-reativar">
+                    <RiRefreshLine /> Reativar
+                  </Button>
+                )}
+              </div>
+            )}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setFormOpen(false)} disabled={saving}>Cancelar</Button>
-              <Button type="submit" disabled={saving}>{saving ? 'Salvando…' : editing ? 'Salvar permissões' : 'Enviar convite'}</Button>
+              <Button type="submit" disabled={saving}>{saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Enviar convite'}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
       <ConviteProntoDialog convite={convitePronto} onClose={() => setConvitePronto(null)} />
+
+      {/* XG58 — confirmação própria (nada de caixa do navegador). */}
+      <AlertDialog open={desativar !== null} onOpenChange={(open) => { if (!open) setDesativar(null); }}>
+        <AlertDialogContent data-testid="xgestao-desativar-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Desativar o acesso de {desativar?.nome}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A pessoa deixa de entrar no xgestão e a vaga fica livre. O que ela registrou nas obras continua guardado,
+              e você pode reativar quando quiser, com as mesmas permissões.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction className="bg-red-600 text-white hover:bg-red-700" onClick={() => void confirmarDesativar()} data-testid="xgestao-desativar-confirmar">
+              Desativar acesso
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

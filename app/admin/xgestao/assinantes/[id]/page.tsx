@@ -71,7 +71,7 @@ function Linha({ rotulo, children, testId }: { rotulo: string; children: React.R
 /** 30/12/2026 (PRD 57) — rótulos da equipe no admin. */
 const ROTULO_PAPEL: Record<string, string> = { gestor: 'Gestor', colaborador: 'Funcionário' };
 const ROTULO_STATUS_MEMBRO: Record<string, string> = {
-  convidado: 'Convite pendente', ativo: 'Ativo', pausado: 'Pausado (acima do plano)', revogado: 'Acesso removido',
+  convidado: 'Convite pendente', ativo: 'Ativo', pausado: 'Pausado (acima do plano)', revogado: 'Desativado',
 };
 function contar<T>(lista: T[], filtro: (item: T) => boolean, um: string, varios: string): string {
   const n = lista.filter(filtro).length;

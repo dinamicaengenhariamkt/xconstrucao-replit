@@ -48,6 +48,8 @@ export interface FornecedorApi {
   pixChave?: string | null;
   registro: string | null;
   observacao: string | null;
+  /** XG58 — desativado não aparece para escolher na obra nem na etapa. */
+  ativo: boolean;
   createdAt: string;
   updatedAt: string;
 }

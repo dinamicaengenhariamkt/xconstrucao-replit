@@ -462,7 +462,7 @@ export function EtapasJ06Card({ obraId, canWrite, canEditScope, data, isLoading:
                       valor={servico}
                       onChange={(v) => { setServico(v); setErroServico(''); }}
                       equipe={servicoTerceirizado.equipe}
-                      catalogo={fornecedoresQuery.data?.rows ?? []}
+                      catalogo={(fornecedoresQuery.data?.rows ?? []).filter((f) => f.ativo !== false)}
                       mostrarValores={servicoTerceirizado.mostrarValores}
                       podeAdicionarNaEquipe={servicoTerceirizado.podeAdicionarNaEquipe}
                     />

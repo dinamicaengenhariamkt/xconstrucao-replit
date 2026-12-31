@@ -65,7 +65,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
  * mostrava formulários vazios. Para o membro ficam Perfil (leitura), Notificações
  * e Segurança.
  */
-const SECOES_DO_MEMBRO: Section[] = ['perfil', 'notificacoes', 'seguranca'];
+// XG58 — Notificações só têm o aviso de vencimento da assinatura: é assunto do dono.
+const SECOES_DO_MEMBRO: Section[] = ['perfil', 'seguranca'];
 
 export function XGestaoConfiguracoesView({ isOwner = true }: { isOwner?: boolean }) {
   const queryClient = useQueryClient();
@@ -319,7 +320,23 @@ export function XGestaoConfiguracoesView({ isOwner = true }: { isOwner?: boolean
                       {fieldErrors.raioKm && <p className="text-xs text-destructive">{fieldErrors.raioKm}</p>}
                     </Field>
                     <div className="sm:col-span-2 space-y-2">
-                      <Label>Especialidades</Label>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Label>Especialidades</Label>
+                        {/* XG58 — marcar ou limpar todas de uma vez. */}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          data-testid="xgestao-especialidades-todas"
+                          onClick={() => setForm((atual) => ({
+                            ...atual,
+                            especialidades: atual.especialidades.length === ESPECIALIDADES_PERMITIDAS.length ? [] : [...ESPECIALIDADES_PERMITIDAS],
+                          }))}
+                        >
+                          {form.especialidades.length === ESPECIALIDADES_PERMITIDAS.length ? 'Limpar todas' : 'Selecionar todas'}
+                        </Button>
+                      </div>
                       <p className="text-xs text-muted-foreground">Selecione ao menos uma área em que sua equipe atua.</p>
                       <div className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2" data-testid="xgestao-empresa-especialidades">
                         {ESPECIALIDADES_PERMITIDAS.map((especialidade) => {

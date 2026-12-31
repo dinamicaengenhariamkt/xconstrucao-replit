@@ -160,13 +160,13 @@ test.describe("xgestão — tarefas e etapas no navegador", () => {
     expect(setup.status(), await setup.text()).toBe(200);
 
     const editarPermissoes = async (preset: string) => {
-      await page.getByRole("button", { name: "Permissões" }).click();
-      const dialog = page.getByRole("dialog", { name: "Permissões de Membro navegador" });
+      await page.getByRole("button", { name: "Editar", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Editar Membro navegador" });
       await expect(dialog).toBeVisible();
       await dialog.locator("#member-access-preset").selectOption(preset);
       const salvo = page.waitForResponse((res) =>
         res.url().includes("/api/xgestao/membros/") && res.request().method() === "PATCH");
-      await dialog.getByRole("button", { name: "Salvar permissões" }).click();
+      await dialog.getByRole("button", { name: "Salvar alterações" }).click();
       expect((await salvo).status()).toBe(200);
       await expect(dialog).toHaveCount(0);
     };
@@ -263,15 +263,15 @@ test.describe("xgestão — tarefas e etapas no navegador", () => {
 
       // Retirar apenas Links mantém a concessão visualizar para a obra B e
       // não revoga a capability pública já entregue ao cliente.
-      await page.getByRole("button", { name: "Permissões" }).click();
-      const dialogLinks = page.getByRole("dialog", { name: "Permissões de Membro navegador" });
+      await page.getByRole("button", { name: "Editar", exact: true }).click();
+      const dialogLinks = page.getByRole("dialog", { name: "Editar Membro navegador" });
       await expect(dialogLinks.locator("#member-access-preset")).toHaveValue("completo");
       await expect(dialogLinks.getByRole("checkbox", { name: "Links públicos" })).toBeChecked();
       await dialogLinks.getByRole("checkbox", { name: "Links públicos" }).uncheck();
       await expect(dialogLinks.getByRole("checkbox", { name: "Financeiro" })).toBeChecked();
       const salvoSemLinks = page.waitForResponse((res) =>
         res.url().includes("/api/xgestao/membros/") && res.request().method() === "PATCH");
-      await dialogLinks.getByRole("button", { name: "Salvar permissões" }).click();
+      await dialogLinks.getByRole("button", { name: "Salvar alterações" }).click();
       expect((await salvoSemLinks).status()).toBe(200);
       await expect(dialogLinks).toHaveCount(0);
 
@@ -286,8 +286,8 @@ test.describe("xgestão — tarefas e etapas no navegador", () => {
 
       // Com Links restaurado, a revogação somente da obra B deve ser uma
       // transição independente da permissão por área e da sessão do membro.
-      await page.getByRole("button", { name: "Permissões" }).click();
-      const dialogObras = page.getByRole("dialog", { name: "Permissões de Membro navegador" });
+      await page.getByRole("button", { name: "Editar", exact: true }).click();
+      const dialogObras = page.getByRole("dialog", { name: "Editar Membro navegador" });
       await dialogObras.getByRole("checkbox", { name: "Links públicos" }).check();
       const acessoA = dialogObras.getByRole("checkbox", { name: nomeA, exact: true });
       const acessoB = dialogObras.getByRole("checkbox", { name: nomeB, exact: true });
@@ -296,7 +296,7 @@ test.describe("xgestão — tarefas e etapas no navegador", () => {
       await expect(dialogObras.getByRole("combobox", { name: `Permissão para ${nomeB}` })).toHaveValue("visualizar");
       const salvoComLinks = page.waitForResponse((res) =>
         res.url().includes("/api/xgestao/membros/") && res.request().method() === "PATCH");
-      await dialogObras.getByRole("button", { name: "Salvar permissões" }).click();
+      await dialogObras.getByRole("button", { name: "Salvar alterações" }).click();
       expect((await salvoComLinks).status()).toBe(200);
       await expect(dialogObras).toHaveCount(0);
       // O reload anterior pode substituir o cookie HTTP de teste por um Secure.
@@ -306,14 +306,14 @@ test.describe("xgestão — tarefas e etapas no navegador", () => {
       expect(listaRestaurada.status(), await listaRestaurada.text()).toBe(200);
       expect(await listaRestaurada.json()).toMatchObject({ shares: [{ id: linkB.share.id }] });
 
-      await page.getByRole("button", { name: "Permissões" }).click();
-      const dialogRevogacao = page.getByRole("dialog", { name: "Permissões de Membro navegador" });
+      await page.getByRole("button", { name: "Editar", exact: true }).click();
+      const dialogRevogacao = page.getByRole("dialog", { name: "Editar Membro navegador" });
       await expect(dialogRevogacao.getByRole("checkbox", { name: "Links públicos" })).toBeChecked();
       await dialogRevogacao.getByRole("checkbox", { name: nomeB, exact: true }).uncheck();
       await expect(dialogRevogacao.getByRole("checkbox", { name: nomeA, exact: true })).toBeChecked();
       const salvoSemObra = page.waitForResponse((res) =>
         res.url().includes("/api/xgestao/membros/") && res.request().method() === "PATCH");
-      await dialogRevogacao.getByRole("button", { name: "Salvar permissões" }).click();
+      await dialogRevogacao.getByRole("button", { name: "Salvar alterações" }).click();
       expect((await salvoSemObra).status()).toBe(200);
       await expect(dialogRevogacao).toHaveCount(0);
 
@@ -325,15 +325,15 @@ test.describe("xgestão — tarefas e etapas no navegador", () => {
       // Links permanece habilitado: devolver somente a obra B ao mesmo membro
       // deve restaurar a leitura na sessão existente, antes que um reload
       // substitua o cookie HTTP de teste por um cookie Secure.
-      await page.getByRole("button", { name: "Permissões" }).click();
-      const dialogRestauracao = page.getByRole("dialog", { name: "Permissões de Membro navegador" });
+      await page.getByRole("button", { name: "Editar", exact: true }).click();
+      const dialogRestauracao = page.getByRole("dialog", { name: "Editar Membro navegador" });
       await expect(dialogRestauracao.getByRole("checkbox", { name: "Links públicos" })).toBeChecked();
       await dialogRestauracao.getByRole("checkbox", { name: nomeB, exact: true }).check();
       await expect(dialogRestauracao.getByRole("combobox", { name: `Permissão para ${nomeB}` })).toHaveValue("visualizar");
       await expect(dialogRestauracao.getByRole("checkbox", { name: nomeC, exact: true })).not.toBeChecked();
       const salvoComObra = page.waitForResponse((res) =>
         res.url().includes("/api/xgestao/membros/") && res.request().method() === "PATCH");
-      await dialogRestauracao.getByRole("button", { name: "Salvar permissões" }).click();
+      await dialogRestauracao.getByRole("button", { name: "Salvar alterações" }).click();
       expect((await salvoComObra).status()).toBe(200);
       await expect(dialogRestauracao).toHaveCount(0);
 
@@ -346,12 +346,12 @@ test.describe("xgestão — tarefas e etapas no navegador", () => {
       expect(listaNaoConcedida.status(), await listaNaoConcedida.text()).toBe(404);
 
       // Revogue novamente para manter a cobertura da navegação já bloqueada.
-      await page.getByRole("button", { name: "Permissões" }).click();
-      const dialogRevogacaoFinal = page.getByRole("dialog", { name: "Permissões de Membro navegador" });
+      await page.getByRole("button", { name: "Editar", exact: true }).click();
+      const dialogRevogacaoFinal = page.getByRole("dialog", { name: "Editar Membro navegador" });
       await dialogRevogacaoFinal.getByRole("checkbox", { name: nomeB, exact: true }).uncheck();
       const salvoRevogacaoFinal = page.waitForResponse((res) =>
         res.url().includes("/api/xgestao/membros/") && res.request().method() === "PATCH");
-      await dialogRevogacaoFinal.getByRole("button", { name: "Salvar permissões" }).click();
+      await dialogRevogacaoFinal.getByRole("button", { name: "Salvar alterações" }).click();
       expect((await salvoRevogacaoFinal).status()).toBe(200);
       await expect(dialogRevogacaoFinal).toHaveCount(0);
       const obraRevogada = await membro.reload();
@@ -467,13 +467,14 @@ test.describe("xgestão — tarefas e etapas no navegador", () => {
 
       // Revoga a participação inteira pela tela de Equipe, não a concessão
       // de uma obra nem o próprio link público.
-      page.once("dialog", (dialog) => dialog.accept());
+      // XG58 — confirmação em janela própria (sem a caixa do navegador).
       const revogado = page.waitForResponse((res) =>
         /\/api\/xgestao\/membros\/[^/]+$/.test(new URL(res.url()).pathname) &&
         res.request().method() === "DELETE");
-      await page.getByRole("button", { name: "Revogar", exact: true }).click();
+      await page.getByRole("button", { name: "Desativar acesso", exact: true }).click();
+      await page.getByTestId("xgestao-desativar-confirmar").click();
       expect((await revogado).status()).toBe(200);
-      await expect(page.getByText("Acesso revogado", { exact: true })).toBeVisible();
+      await expect(page.getByText("Desativado", { exact: true })).toBeVisible();
 
       const listaDepois = await membro.request.get(`/api/xgestao/obras/${obraId}/share`);
       expect(listaDepois.status(), await listaDepois.text()).toBe(403);

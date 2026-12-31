@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     });
     return json({ row }, 201);
   } catch (error) {
-    if (error instanceof MemberServiceError) return json({ message: error.message }, error.status);
+    if (error instanceof MemberServiceError) return json({ message: error.message, ...error.extra }, error.status);
     console.error("[xgestao/membros] erro ao convidar:", error);
     return json({ message: "Não foi possível convidar o membro." }, 500);
   }

@@ -329,7 +329,7 @@ export function XGestaoPlanosSection() {
             router.push('/xgestao/configuracoes?tab=empresa');
             return;
           }
-          toast({ title: 'Escolha um plano', description: 'O plano que você tinha não é mais vendido. Escolha um dos planos abaixo para continuar.' });
+          toast({ variant: 'info', title: 'Escolha um plano', description: 'O plano que você tinha não é mais vendido. Escolha um dos planos abaixo para continuar.' });
           return;
         }
         toast(data.acao === 'processando'

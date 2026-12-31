@@ -135,6 +135,8 @@ interface AdicionarMembroModalProps {
    * do cadastro" e "Salvar no cadastro de fornecedores".
    */
   cadastroFornecedores?: boolean;
+  /** XG58 — xgestão: atalho para dar acesso a alguém da equipe da empresa (pessoa com login). */
+  onEscolherDaEquipe?: () => void;
   onSalvar: (data: Omit<MembroEquipe, 'id' | 'ativo' | 'permissao'>) => void | Promise<unknown>;
 }
 
@@ -148,6 +150,7 @@ export function AdicionarMembroModal({
   obraId,
   mostrarContrato = true,
   cadastroFornecedores = false,
+  onEscolherDaEquipe,
   onSalvar,
 }: AdicionarMembroModalProps) {
   const isEdit = !!membro;
@@ -156,7 +159,8 @@ export function AdicionarMembroModal({
   // Ajustes 09/12 — cadastro de fornecedores da empresa.
   const queryClient = useQueryClient();
   const fornecedoresQuery = useFornecedores(cadastroFornecedores && open);
-  const catalogo = fornecedoresQuery.data?.rows ?? [];
+  // XG58 — desativado fica no cadastro, mas não aparece para escolher.
+  const catalogo = (fornecedoresQuery.data?.rows ?? []).filter((f) => f.ativo !== false);
   const podeSalvarNoCadastro = fornecedoresQuery.data?.podeGerenciar ?? false;
   const [catalogoId, setCatalogoId] = useState<string | null>(null);
   const [salvarNoCadastro, setSalvarNoCadastro] = useState(true);
@@ -397,9 +401,17 @@ export function AdicionarMembroModal({
           <Form {...form}>
             <form id="form-membro" onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
               {/* Ajustes 09/12 — escolher do cadastro de fornecedores. */}
+              {onEscolherDaEquipe && !isEdit && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary/5 p-3 text-xs" data-testid="membro-escolher-equipe">
+                  <span className="text-gray-600 dark:text-muted-foreground">É alguém da sua equipe, com login no xgestão?</span>
+                  <button type="button" className="cursor-pointer font-semibold text-primary hover:underline" onClick={onEscolherDaEquipe}>
+                    Escolher da equipe
+                  </button>
+                </div>
+              )}
               {cadastroFornecedores && !isEdit && catalogo.length > 0 && (
                 <div className="space-y-1.5 rounded-lg border border-dashed border-gray-200 p-3 dark:border-border">
-                  <FormLabel>Escolher do cadastro</FormLabel>
+                  <FormLabel>Escolher dos fornecedores cadastrados</FormLabel>
                   <Select value={catalogoId ?? undefined} onValueChange={escolherDoCadastro}>
                     <SelectTrigger data-testid="membro-escolher-cadastro" aria-label="Escolher do cadastro de fornecedores">
                       <SelectValue placeholder="Selecione um fornecedor cadastrado" />
@@ -489,7 +501,8 @@ export function AdicionarMembroModal({
                   <FormItem>
                     <FormLabel>Cor do avatar</FormLabel>
                     <FormControl>
-                      <div className="flex gap-2 flex-wrap">
+                      {/* XG58 — respiro entre o rótulo e as cores (o anel da cor escolhida encostava). Só no xgestão. */}
+                      <div className="flex gap-2 flex-wrap [html:has([data-app=xgestao])_&]:px-1 [html:has([data-app=xgestao])_&]:pt-2">
                         {COR_OPTIONS.map((c) => (
                           <button
                             key={c.value}
