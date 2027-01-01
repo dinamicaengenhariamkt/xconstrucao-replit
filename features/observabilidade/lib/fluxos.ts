@@ -95,7 +95,9 @@ export const FLUXOS = {
   // Link do cliente
   link_criar: { janela: /^Compartilhar link$/, chamadas: [`POST ${XO}/:id/share`] },
   link_editar: { chamadas: [`PATCH ${XO}/:id/share/:id`] },
-  link_revogar: { janela: /^Revogar o link/, chamadas: [`DELETE ${XO}/:id/share/:id`] },
+  link_revogar: { janela: /^(Revogar|Excluir) o link/, chamadas: [`DELETE ${XO}/:id/share/:id`] },
+  // XG59 — desativar/reativar sem trocar o endereço.
+  link_situacao: { chamadas: [`POST ${XO}/:id/share/:id`] },
 
   // Empresa
   pessoa_convidar: { janela: /^Convidar pessoa$/, chamadas: ['POST /api/xgestao/membros'] },

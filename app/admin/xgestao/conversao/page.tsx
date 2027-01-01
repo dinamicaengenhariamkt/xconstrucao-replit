@@ -74,7 +74,7 @@ export default function AdminXgestaoConversaoPage() {
     );
   }
 
-  const { funil, recentes, cancelamentos, motivosCancelamento } = data;
+  const { funil, recentes, cancelamentos, motivosCancelamento, motivosExclusaoObra } = data;
 
   return (
     <div className="space-y-8 p-6 md:p-10" data-testid="xgestao-conversao-page">
@@ -299,6 +299,32 @@ export default function AdminXgestaoConversaoPage() {
             )}
             <p className="mt-2 text-xs text-muted-foreground">
               {motivosCancelamento.total} pedido(s) desde {formatDate(motivosCancelamento.desde)}. O motivo é opcional para quem cancela.
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* XG59 — obras excluídas no mesmo período, por motivo (obrigatório desde 01/01/2027). */}
+        <Card className="mt-4 border-card-border dark:border-border" data-testid="xgestao-motivos-exclusao-obra">
+          <CardHeader>
+            <CardTitle className="text-lg">Motivos de exclusão de obra</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {motivosExclusaoObra?.total ? (
+              <div className="divide-y divide-gray-100 dark:divide-border">
+                {motivosExclusaoObra.porMotivo.map((m) => (
+                  <div key={m.motivo} className="flex items-center justify-between gap-3 py-2 text-sm" data-testid={`xgestao-motivo-exclusao-${m.motivo}`}>
+                    <span>{m.rotulo}</span>
+                    <span className="font-bold">
+                      {m.quantidade} <span className="text-xs font-normal text-muted-foreground">({Math.round((m.quantidade / motivosExclusaoObra.total) * 100)}%)</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="py-6 text-center text-sm text-muted-foreground">Nenhuma obra excluída desde {formatDate(motivosCancelamento.desde)}.</p>
+            )}
+            <p className="mt-2 text-xs text-muted-foreground">
+              Quem excluiu e o detalhe de cada obra ficam no cadastro do assinante.
             </p>
           </CardContent>
         </Card>

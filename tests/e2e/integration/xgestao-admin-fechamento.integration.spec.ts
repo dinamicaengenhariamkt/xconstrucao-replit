@@ -68,7 +68,7 @@ test('XG36 indicadores, custo pago, prazo, trial e CSV correspondem aos dados de
     expect(csv).toContain(String(fim.getUTCFullYear()));
     expect(csv).not.toContain('E2E ADMIN HOMOLOG'); // exportação de assinantes, não obras.
   } finally {
-    if (obraId) await request.delete(`/api/obras/${obraId}`);
+    if (obraId) await request.delete(`/api/obras/${obraId}`, { data: { motivo: "engano_ou_teste" } });
     await admin.dispose();
   }
 });

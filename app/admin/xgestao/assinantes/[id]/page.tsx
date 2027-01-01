@@ -34,6 +34,7 @@ import {
   type CanalContato,
 } from '@features/xgestao/admin/lib/contato-assinante';
 import { rotuloMotivoCancelamento } from '@features/xgestao/lib/motivo-cancelamento';
+import { rotuloMotivoExclusaoObra } from '@features/xgestao/lib/motivo-exclusao-obra';
 import type { ContatoAdmin } from '@features/xgestao/admin/server/contatos';
 import { Textarea } from '@shared/components/ui/textarea';
 import { rotuloEventoAssinatura, rotuloStatusAssinatura } from '@features/xgestao/admin/lib/situacao-assinante';
@@ -124,7 +125,7 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
     );
   }
 
-  const { assinante, obras, lucro, historico, pagamentos, listaPagamentos, jornadaTeste, trocaAgendada, contatos } = data;
+  const { assinante, obras, lucro, historico, pagamentos, listaPagamentos, jornadaTeste, trocaAgendada, contatos, obrasExcluidas = [] } = data;
   const { consolidado, usoPlano, situacao, plano } = assinante;
   const saldo = consolidado.orcamento - consolidado.custoReal;
 
@@ -443,6 +444,39 @@ export default function AdminXgestaoAssinanteDetalhePage({ params }: { params: P
                           ? `Obras liberadas: ${membro.obras.map((o) => `${o.nome} (${o.permissao === 'editar' ? 'edita' : 'vê'})`).join(', ')}`
                           : 'Nenhuma obra liberada ainda.'}
                     </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-card-border dark:border-border" data-testid="xgestao-assinante-obras-excluidas">
+          <CardHeader>
+            <CardTitle className="text-lg">
+              Obras excluídas{obrasExcluidas.length > 0 ? ` (${obrasExcluidas.length})` : ''}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {obrasExcluidas.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Nenhuma obra excluída.</p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {obrasExcluidas.map((o) => (
+                  <li key={o.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between" data-testid="xgestao-obra-excluida">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{o.nome}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(o.excluidaEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+                        {o.por ? ` · por ${o.por}` : ''}
+                      </p>
+                    </div>
+                    <div className="sm:max-w-[55%] sm:text-right">
+                      <span className="inline-flex rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-300">
+                        {rotuloMotivoExclusaoObra(o.motivo)}
+                      </span>
+                      {o.motivoTexto && <p className="mt-1 text-xs text-muted-foreground">{o.motivoTexto}</p>}
+                    </div>
                   </li>
                 ))}
               </ul>

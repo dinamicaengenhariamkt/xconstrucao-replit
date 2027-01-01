@@ -73,19 +73,15 @@ test('XG58 obra sem capa convida a pôr a foto; equipe da empresa ganha acesso p
   await expect(page.getByTestId('xgestao-trocar-capa')).toHaveAttribute('data-sem-capa', 'true');
   await expect(page.getByTestId('xgestao-trocar-capa')).toContainText('Adicionar capa');
 
-  const secao = page.getByTestId('xgestao-obra-acessos');
+  const secao = page.locator('[data-tour="equipe-obra"]');
   await secao.scrollIntoViewIfNeeded();
-  await expect(secao).toContainText('Ninguém da equipe acessa esta obra');
-  await page.locator('[data-tour="equipe-obra"]').getByRole('button', { name: 'Adicionar Membro' }).first().click();
-  await page.getByTestId('membro-escolher-equipe').getByRole('button', { name: 'Escolher da equipe' }).click();
-  const janela = page.getByTestId('xgestao-obra-dar-acesso-dialog');
-  await janela.getByTestId('xgestao-obra-dar-acesso-pessoa').selectOption(membroId);
-  await janela.getByRole('button', { name: 'Ver e editar' }).click();
-  await janela.getByTestId('xgestao-obra-dar-acesso-confirmar').click();
+  await page.getByTestId('xgestao-equipe-obra-aba-equipe').click();
+  await expect(secao.getByTestId('xgestao-obra-acessos')).toContainText('Ninguém da equipe acessa esta obra');
+  await secao.getByTestId(`xgestao-obra-incluir-${membroId}`).getByRole('button', { name: 'Ver e editar' }).click();
   await expect(page.locator('[data-variante="success"]').filter({ hasText: 'Acesso liberado' })).toBeVisible();
-  await expect(page.getByTestId(`xgestao-obra-acesso-${membroId}`)).toContainText('Rafa Colab');
-  await expect(page.getByTestId(`xgestao-obra-acesso-permissao-${membroId}`)).toHaveValue('editar');
-  await page.getByTestId(`xgestao-obra-acesso-permissao-${membroId}`).selectOption('visualizar');
+  const perm = secao.getByTestId(`xgestao-obra-acesso-permissao-${membroId}`);
+  await expect(perm.getByRole('button', { name: 'Edita' })).toHaveAttribute('aria-pressed', 'true');
+  await perm.getByRole('button', { name: 'Vê' }).click();
   await expect(page.locator('[data-variante="success"]').filter({ hasText: 'Permissão alterada' })).toBeVisible();
   const membros = await (await request.get('/api/xgestao/membros')).json() as { rows: Array<{ id: string; obras: Array<{ permissao: string }> }> };
   expect(membros.rows.find((m) => m.id === membroId)?.obras[0]?.permissao).toBe('visualizar');

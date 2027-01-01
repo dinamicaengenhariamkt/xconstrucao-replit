@@ -26,6 +26,8 @@ export type ObraShare = {
   secoes: SecoesPublicas;
   /** E2E-03 — pausado pela troca de plano: não abre para o cliente, só revoga. */
   pausadoPorPlano?: boolean;
+  /** XG59 — desativado pelo dono: fica na lista, não abre, volta com Reativar. */
+  desativado?: boolean;
 };
 
 export type ObraSharesState = { shares: ObraShare[]; limite: number; valoresPublicos: boolean };
@@ -154,6 +156,27 @@ export function useRevogarObraShare(obraId: string) {
     },
     onSuccess: (linkId) => {
       atualizarCache(queryClient, obraId, (shares) => shares.filter((share) => share.id !== linkId));
+    },
+  });
+}
+
+/** XG59 — desativar (pausa do dono) ou reativar um link, sem trocar o endereço. */
+export function useSituacaoObraShare(obraId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ linkId, acao }: { linkId: string; acao: 'desativar' | 'reativar' }) => {
+      const response = await fetchSeguro(`${baseUrl(obraId)}/${linkId}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ acao }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof body?.message === 'string' ? body.message : 'Não foi possível alterar o link agora.');
+      return body.share as ObraShare;
+    },
+    onSuccess: (share) => {
+      atualizarCache(queryClient, obraId, (shares) => shares.map((s) => (s.id === share.id ? { ...s, ...share } : s)));
     },
   });
 }

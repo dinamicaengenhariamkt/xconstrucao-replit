@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { recordAudit } from '@features/auth/api/audit';
-import { capacidadesLinkObra, linkConformePlano, revokeObraShareLink, updateObraShareLink } from '@features/xgestao/obra-publica/server/token';
+import { capacidadesLinkObra, definirDesativadoObraShareLink, LimiteLinksAtingidoError, linkConformePlano, revokeObraShareLink, updateObraShareLink } from '@features/xgestao/obra-publica/server/token';
 import {
   nomeLinkSchema,
   requireXgestaoObraAccess,
@@ -65,4 +65,37 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     request,
   });
   return shareResponse({ revoked: true });
+}
+
+const acaoSchema = z.object({ acao: z.enum(['desativar', 'reativar']) });
+
+/**
+ * XG59 — POST { acao } desativa (temporário, mesmo endereço) ou reativa o
+ * link. Reativar respeita o limite de links do plano (409 quando cheio).
+ */
+export async function POST(request: NextRequest, context: RouteContext) {
+  const { id, linkId } = await context.params;
+  const access = await requireXgestaoObraAccess(request, id);
+  if (access.error || !access.user) return access.error!;
+
+  const parsed = acaoSchema.safeParse(await request.json().catch(() => ({})));
+  if (!parsed.success) return shareResponse({ message: 'Ação inválida.' }, 400);
+
+  try {
+    const link = await definirDesativadoObraShareLink(id, linkId, parsed.data.acao === 'desativar');
+    if (!link) return shareResponse({ message: 'Link não encontrado.' }, 404);
+    void recordAudit({
+      actorId: access.user.id,
+      action: `xgestao.obra_share.${parsed.data.acao === 'desativar' ? 'desativado' : 'reativado'}`,
+      payload: { obraId: id, linkId },
+      request,
+    });
+    const { valoresPublicos } = await capacidadesLinkObra(id);
+    return shareResponse({ share: sharePayload(linkConformePlano(link, valoresPublicos)) });
+  } catch (error) {
+    if (error instanceof LimiteLinksAtingidoError) {
+      return shareResponse({ message: `${error.message} Desative ou exclua outro link para reativar este.` }, 409);
+    }
+    throw error;
+  }
 }

@@ -21,6 +21,8 @@ export type ObraShareLink = {
   secoes: SecoesPublicas;
   /** XG48/E2E-03 — pausado pela descida de plano: listado, mas não abre. */
   pausadoPorPlano: boolean;
+  /** XG59 — desativado pelo dono: listado, não abre, volta com "Reativar". */
+  desativado: boolean;
 };
 
 /**
@@ -62,6 +64,8 @@ function activeLinksWhere(obraId: string) {
     // XG48 — link pausado pela descida de plano: fora do limite e da lista do
     // dono até a empresa subir de plano (não é revogado nem excluído).
     eq(obraShareLinks.pausadoPorPlano, false),
+    // XG59 — desativado pelo dono também fica fora do limite e da edição.
+    eq(obraShareLinks.desativado, false),
     or(isNull(obraShareLinks.expiraEm), gt(obraShareLinks.expiraEm, new Date())),
   );
 }
@@ -86,6 +90,7 @@ function toShareLink(row: typeof obraShareLinks.$inferSelect): ObraShareLink {
     ultimoAcessoEm: row.ultimoAcessoEm,
     secoes: normalizarSecoes(row.secoes),
     pausadoPorPlano: row.pausadoPorPlano,
+    desativado: row.desativado,
   };
 }
 
@@ -187,6 +192,43 @@ export async function revokeObraShareLink(obraId: string, linkId: string): Promi
 }
 
 /**
+ * XG59 — desativa (temporário, mesmo endereço) ou reativa um link da obra.
+ * Reativar respeita o limite de links ativos do plano, sob o mesmo lock da
+ * criação. Um link também pausado pelo plano volta junto, se couber.
+ */
+export async function definirDesativadoObraShareLink(
+  obraId: string,
+  linkId: string,
+  desativado: boolean,
+): Promise<ObraShareLink | null> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${obraId}))`);
+    const [atual] = await tx.select().from(obraShareLinks).where(and(
+      eq(obraShareLinks.obraId, obraId),
+      eq(obraShareLinks.id, linkId),
+      eq(obraShareLinks.ativo, true),
+      or(isNull(obraShareLinks.expiraEm), gt(obraShareLinks.expiraEm, new Date())),
+    ));
+    if (!atual) return null;
+    if (atual.desativado === desativado && (desativado || !atual.pausadoPorPlano)) return toShareLink(atual);
+    if (!desativado) {
+      const [{ total }] = await tx
+        .select({ total: sql<number>`count(*)::int` })
+        .from(obraShareLinks)
+        .where(activeLinksWhere(obraId));
+      const capacidade = await capacidadesLinkObra(obraId, tx);
+      if (capacidade.limite >= 0 && total >= capacidade.limite) throw new LimiteLinksAtingidoError(capacidade.limite);
+    }
+    const [salvo] = await tx
+      .update(obraShareLinks)
+      .set(desativado ? { desativado: true } : { desativado: false, pausadoPorPlano: false })
+      .where(eq(obraShareLinks.id, atual.id))
+      .returning();
+    return toShareLink(salvo);
+  });
+}
+
+/**
  * Resolve o token para a página pública. Retornar null intencionalmente une
  * token malformado, inexistente, expirado e revogado no mesmo estado externo.
  *
@@ -206,6 +248,7 @@ export async function resolveActiveObraShareToken(
       secoes: obraShareLinks.secoes,
       empresaId: empreiteiras.id,
       pausadoPorPlano: obraShareLinks.pausadoPorPlano,
+      desativado: obraShareLinks.desativado,
     })
     .from(obraShareLinks)
     .innerJoin(obras, eq(obras.id, obraShareLinks.obraId))
@@ -227,7 +270,7 @@ export async function resolveActiveObraShareToken(
     obraId: link.obraId,
     secoes: normalizarSecoes(link.secoes),
     // XG48 — link acima do limite do plano atual responde como indisponível.
-    indisponivel: somenteLeitura || link.pausadoPorPlano,
+    indisponivel: somenteLeitura || link.pausadoPorPlano || link.desativado,
   };
 }
 

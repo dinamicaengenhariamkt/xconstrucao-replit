@@ -93,6 +93,8 @@ export function EditarInformacoesModal({
   const { toast } = useToast();
   const invalidarObra = useInvalidarObra(obraId);
   const [form, setForm] = useState<CamposInformacoes>(VAZIO);
+  // XG59 — "Salvar" só liga quando algo mudou; desfazer desliga de novo.
+  const [original, setOriginal] = useState<CamposInformacoes>(VAZIO);
   const [pronto, setPronto] = useState(false);
   const edicao = useEdicaoSegura<Record<string, unknown>>();
 
@@ -112,7 +114,7 @@ export function EditarInformacoesModal({
     }
     if (pronto || !obraQuery.data || obraQuery.isFetching) return;
     const obra = obraQuery.data;
-    setForm({
+    const inicial: CamposInformacoes = {
       nome: obra.nome ?? '',
       tipo: obra.tipo ?? '',
       descricao: obra.descricao ?? '',
@@ -121,10 +123,16 @@ export function EditarInformacoesModal({
       dataInicio: obra.dataInicio ?? '',
       dataPrevisao: obra.dataPrevisao ?? '',
       status: obra.status ?? 'planejamento',
-    });
+    };
+    setForm(inicial);
+    setOriginal(inicial);
     edicao.abrir({ ...obra });
     setPronto(true);
   }, [open, pronto, obraQuery.data, obraQuery.isFetching, edicao]);
+
+  const alterado = (Object.keys(form) as (keyof CamposInformacoes)[]).some(
+    (k) => String(form[k] ?? '').trim() !== String(original[k] ?? '').trim(),
+  );
 
   const update = (key: keyof CamposInformacoes, value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
@@ -276,7 +284,8 @@ export function EditarInformacoesModal({
           <Button
             type="submit"
             form="form-editar-informacoes"
-            disabled={salvar.isPending || !pronto}
+            disabled={salvar.isPending || !pronto || !alterado}
+            title={pronto && !alterado ? 'Altere algum campo para salvar' : undefined}
             data-testid="modal-salvar-informacoes"
           >
             {salvar.isPending ? 'Salvando…' : 'Salvar'}

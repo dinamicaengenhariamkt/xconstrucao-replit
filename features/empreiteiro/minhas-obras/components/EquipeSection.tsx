@@ -29,7 +29,7 @@ import {
 import { formatCurrency } from '@shared/lib/formatters';
 import { corMembroLegivel } from '@shared/constants/status';
 import { AdicionarMembroModal } from './AdicionarMembroModal';
-import { AcessosEquipeObra } from '@features/xgestao/components/AcessosEquipeObra';
+import { PainelEquipeNaObra, SecaoEquipeObraXgestao } from '@features/xgestao/components/AcessosEquipeObra';
 import { PermissoesMembroModal } from './PermissoesMembroModal';
 import { FichaEmpresaDialog, type FichaEmpresaDados } from '@features/xgestao/fornecedores/components/FichaEmpresaDialog';
 import { formatarDocumento } from '@features/xgestao/fornecedores/documento';
@@ -267,8 +267,6 @@ export function EquipeSection({ obra, readOnly = false }: EquipeSectionProps) {
   const membros = obra.equipe;
   const [modal, setModal] = useState<ModalState>({ type: null, membro: null });
   const [fichaEmpresa, setFichaEmpresa] = useState<FichaEmpresaDados | null>(null);
-  // XG58 — "Dar acesso a alguém da equipe" também abre pelo Adicionar membro.
-  const [darAcessoEquipe, setDarAcessoEquipe] = useState(false);
   const verEmpresa = (m: MembroEquipe) => setFichaEmpresa({
     nome: m.nome,
     empresa: m.empresa,
@@ -348,47 +346,9 @@ export function EquipeSection({ obra, readOnly = false }: EquipeSectionProps) {
     closeModal();
   };
 
-  // ─── Render ─────────────────────────────────────────────────────────────────
-
-  return (
+  // XG59 — contatos e fornecedores da obra (a mesma grade nas duas versões da seção).
+  const gradeContatos = (
     <>
-      <div
-        className="bg-white dark:bg-card p-8 in-data-[app=xgestao]:max-sm:p-5 rounded-2xl border border-gray-100 dark:border-border shadow-sm"
-        data-tour="equipe-obra"
-      >
-        {/* Header */}
-        <div className="flex justify-between items-start mb-6 gap-4 in-data-[app=xgestao]:max-sm:flex-wrap">
-          <div>
-            <h3 className="text-lg font-bold text-gray-900 dark:text-foreground">Equipe e Colaboradores</h3>
-            <p className="text-sm text-gray-500 dark:text-muted-foreground">
-              {obra.isObraPropria ? 'Contatos e fornecedores da obra. A equipe da empresa com login fica logo abaixo.' : 'Membros envolvidos no projeto'}
-            </p>
-
-            {/* Stats chips */}
-            <div className="flex items-center gap-2 mt-3 flex-wrap">
-              <span className="text-xs font-semibold bg-gray-100 dark:bg-muted text-gray-600 dark:text-slate-300 px-2.5 py-1 rounded-full">
-                Total: {stats.total}
-              </span>
-              <span className="text-xs font-semibold bg-success/10 text-success px-2.5 py-1 rounded-full">
-                Ativos: {stats.ativos}
-              </span>
-              <span className="text-xs font-semibold bg-primary/10 text-primary px-2.5 py-1 rounded-full">
-                Engenheiros: {stats.engenheiros}
-              </span>
-            </div>
-          </div>
-
-          {!readOnly && <button
-            type="button"
-            disabled={obraFinalizada}
-            onClick={() => openModal('novo')}
-            className="px-4 py-2 bg-primary text-white dark:text-primary-foreground text-xs font-bold rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
-          >
-            <IconPersonAdd className="text-sm" />
-            Adicionar Membro
-          </button>}
-        </div>
-
         {/* Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {membros.map((membro) => (
@@ -437,16 +397,64 @@ export function EquipeSection({ obra, readOnly = false }: EquipeSectionProps) {
             )}
           </div>
         )}
+    </>
+  );
 
-        {obra.isObraPropria && (
-          <AcessosEquipeObra
-            obraId={obra.id}
-            readOnly={readOnly || obraFinalizada}
-            abrirDarAcesso={darAcessoEquipe}
-            onAbrirDarAcesso={setDarAcessoEquipe}
-          />
-        )}
-      </div>
+  // ─── Render ─────────────────────────────────────────────────────────────────
+
+  return (
+    <>
+      {obra.isObraPropria ? (
+        <SecaoEquipeObraXgestao
+          obraId={obra.id}
+          readOnly={readOnly || obraFinalizada}
+          podeAdicionar={!readOnly && !obraFinalizada}
+          onAdicionar={() => openModal('novo')}
+          totalContatos={stats.total}
+          ativosContatos={stats.ativos}
+          contatos={gradeContatos}
+        />
+      ) : (
+        <div
+          className="bg-white dark:bg-card p-8 in-data-[app=xgestao]:max-sm:p-5 rounded-2xl border border-gray-100 dark:border-border shadow-sm"
+          data-tour="equipe-obra"
+        >
+          {/* Header */}
+          <div className="flex justify-between items-start mb-6 gap-4 in-data-[app=xgestao]:max-sm:flex-wrap">
+            <div>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-foreground">Equipe e Colaboradores</h3>
+              <p className="text-sm text-gray-500 dark:text-muted-foreground">
+                {obra.isObraPropria ? 'Contatos e fornecedores da obra. A equipe da empresa com login fica logo abaixo.' : 'Membros envolvidos no projeto'}
+              </p>
+
+              {/* Stats chips */}
+              <div className="flex items-center gap-2 mt-3 flex-wrap">
+                <span className="text-xs font-semibold bg-gray-100 dark:bg-muted text-gray-600 dark:text-slate-300 px-2.5 py-1 rounded-full">
+                  Total: {stats.total}
+                </span>
+                <span className="text-xs font-semibold bg-success/10 text-success px-2.5 py-1 rounded-full">
+                  Ativos: {stats.ativos}
+                </span>
+                <span className="text-xs font-semibold bg-primary/10 text-primary px-2.5 py-1 rounded-full">
+                  Engenheiros: {stats.engenheiros}
+                </span>
+              </div>
+            </div>
+
+            {!readOnly && <button
+              type="button"
+              disabled={obraFinalizada}
+              onClick={() => openModal('novo')}
+              className="px-4 py-2 bg-primary text-white dark:text-primary-foreground text-xs font-bold rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+            >
+              <IconPersonAdd className="text-sm" />
+              Adicionar Membro
+            </button>}
+          </div>
+
+          {gradeContatos}
+        </div>
+      )}
 
       {/* ─── Modals ─────────────────────────────────────────────────────────── */}
 
@@ -458,7 +466,7 @@ export function EquipeSection({ obra, readOnly = false }: EquipeSectionProps) {
         obraId={obra.id}
         mostrarContrato={mostrarContrato}
         cadastroFornecedores={obra.isObraPropria}
-        onEscolherDaEquipe={obra.isObraPropria ? () => { closeModal(); setDarAcessoEquipe(true); } : undefined}
+        painelEquipe={obra.isObraPropria ? <PainelEquipeNaObra obraId={obra.id} readOnly={readOnly || obraFinalizada} /> : undefined}
         onSalvar={handleSalvar}
       />
 

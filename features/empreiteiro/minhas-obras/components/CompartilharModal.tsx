@@ -9,16 +9,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@shared/components/ui/dialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@shared/components/ui/alert-dialog';
+import { AcoesLinkPublico } from '@features/xgestao/obra-publica/components/AcoesLinkPublico';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { useToast } from '@shared/hooks/use-toast';
@@ -29,7 +20,6 @@ import {
   useAtualizarSecoes,
   useCriarObraShare,
   useObraShares,
-  useRevogarObraShare,
   type ObraShare,
 } from '@features/xgestao/obra-publica/hooks/use-obra-share';
 import { SECAO_LABELS, SECOES_OFERECIDAS } from '@features/xgestao/obra-publica/secoes';
@@ -83,7 +73,6 @@ export function CompartilharModal({
 }: CompartilharModalProps) {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
-  const [revogando, setRevogando] = useState<ObraShare | null>(null);
   // XG30 — um link por público. `null` segue o primeiro da lista; `'novo'`
   // abre o formulário de criação.
   const [selecionado, setSelecionado] = useState<string | 'novo' | null>(null);
@@ -95,14 +84,13 @@ export function CompartilharModal({
   // mesma chave e por isso reflete criar/revogar sem callback.
   const sharesQuery = useObraShares(obra.id, open);
   const criar = useCriarObraShare(obra.id);
-  const revogar = useRevogarObraShare(obra.id);
   // XG12 — decidir o que cada público vê acontece aqui, link a link.
   const secoesMutation = useAtualizarSecoes(obra.id);
 
   const shares = sharesQuery.data?.shares ?? [];
   const limite = sharesQuery.data?.limite ?? 5;
   // E2E-03 — link pausado pela troca de plano aparece na lista, mas não conta no limite.
-  const noLimite = limite >= 0 && shares.filter((s) => !s.pausadoPorPlano).length >= limite;
+  const noLimite = limite >= 0 && shares.filter((s) => !s.pausadoPorPlano && !s.desativado).length >= limite;
   const criando = selecionado === 'novo' || (!sharesQuery.isLoading && shares.length === 0);
   const shareLink = criando
     ? null
@@ -140,20 +128,6 @@ export function CompartilharModal({
     }
   };
 
-  const handleRevogar = async () => {
-    const alvo = revogando;
-    setRevogando(null);
-    if (!alvo) return;
-    try {
-      await revogar.mutateAsync(alvo.id);
-      setSelecionado(null);
-      setCopied(false);
-      toast({ title: `Link "${alvo.nome}" revogado`, description: 'Quem tiver este link não conseguirá mais abrir a obra.' });
-    } catch {
-      toast({ title: 'Erro ao revogar link', description: 'Não foi possível revogar o link agora.', variant: 'destructive' });
-    }
-  };
-
   const handleCopiar = async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -171,7 +145,7 @@ export function CompartilharModal({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="flex max-h-[90vh] w-[calc(100%-2rem)] max-w-md flex-col gap-0 overflow-y-auto p-0 sm:w-full">
+        <DialogContent className="flex max-h-[90vh] w-[calc(100%-2rem)] max-w-md flex-col gap-0 overflow-y-auto p-0 sm:w-full lg:max-w-4xl">
           {/* Header */}
           <DialogHeader className="p-5 border-b border-gray-100 dark:border-border shrink-0">
             <div className="flex items-center gap-3">
@@ -216,7 +190,15 @@ export function CompartilharModal({
                       data-testid={`xgestao-share-link-${share.id}`}
                     >
                       {share.nome}
-                      {share.pausadoPorPlano && (
+                      {share.desativado && (
+                        <span
+                          className="ml-1.5 rounded-full bg-gray-200 px-1.5 py-0.5 text-[10px] font-bold text-gray-600 dark:bg-white/10 dark:text-slate-300"
+                          data-testid={`xgestao-share-desativado-${share.id}`}
+                        >
+                          Desativado
+                        </span>
+                      )}
+                      {share.pausadoPorPlano && !share.desativado && (
                         <span
                           className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
                           data-testid={`xgestao-share-pausado-${share.id}`}
@@ -244,7 +226,7 @@ export function CompartilharModal({
                 </div>
                 {noLimite && (
                   <p className="mt-2 text-[11px] text-gray-500 dark:text-muted-foreground">
-                    Limite de {limite} {limite === 1 ? 'link ativo' : 'links ativos'}. Revogue um para criar outro.
+                    Limite de {limite} {limite === 1 ? 'link ativo' : 'links ativos'}. Desative ou exclua um para criar outro.
                   </p>
                 )}
               </div>
@@ -292,7 +274,7 @@ export function CompartilharModal({
                     ))}
                   </div>
                   <p className="mt-2 text-[11px] text-gray-500 dark:text-muted-foreground">
-                    Depois do prazo o link deixa de abrir. Você pode revogar antes disso quando quiser.
+                    Depois do prazo o link deixa de abrir. Você pode desativar ou excluir antes disso quando quiser.
                   </p>
                 </div>
                 <Button
@@ -307,11 +289,21 @@ export function CompartilharModal({
                 </Button>
               </div>
             ) : shareLink ? (
-              <>
+              <div className="grid gap-4 lg:grid-cols-2 lg:gap-8">
+                <div className="flex min-w-0 flex-col gap-4">
                 {/* URL + Copiar */}
                 <div>
                   <p className="text-xs font-semibold text-gray-500 mb-2 dark:text-muted-foreground">Link de {shareLink.nome}</p>
-                  {shareLink.pausadoPorPlano && (
+                  {shareLink.desativado && (
+                    <p
+                      className="mb-2 rounded-lg bg-gray-100 px-3 py-2 text-xs text-gray-700 dark:bg-white/10 dark:text-slate-300"
+                      data-testid="xgestao-share-desativado-aviso"
+                    >
+                      Desativado: quem abrir vê que a obra não está disponível no momento. Reative para o
+                      mesmo endereço voltar a funcionar.
+                    </p>
+                  )}
+                  {shareLink.pausadoPorPlano && !shareLink.desativado && (
                     <p
                       className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-300"
                       data-testid="xgestao-share-pausado-aviso"
@@ -348,17 +340,15 @@ export function CompartilharModal({
                         ? 'ainda não foi aberto'
                         : `${shareLink.visualizacoes} ${shareLink.visualizacoes === 1 ? 'visualização' : 'visualizações'}`}
                     </p>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setRevogando(shareLink)}
-                      disabled={revogar.isPending}
-                      className="text-destructive hover:text-destructive"
-                      data-testid="xgestao-share-revogar"
-                    >
-                      {revogar.isPending ? 'Revogando…' : 'Revogar'}
-                    </Button>
+                    <AcoesLinkPublico
+                      obraId={obra.id}
+                      share={shareLink}
+                      tamanho="xs"
+                      onExcluido={() => {
+                        setSelecionado(null);
+                        setCopied(false);
+                      }}
+                    />
                   </div>
                 </div>
 
@@ -393,7 +383,8 @@ export function CompartilharModal({
                   </div>
                 </div>
 
-                <div className="border-t border-gray-100 pt-4 dark:border-border">
+                </div>
+                <div className="border-t border-gray-100 pt-4 dark:border-border lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
                   <p className="text-xs font-semibold text-gray-500 dark:text-muted-foreground">O que {shareLink.nome} vê</p>
                   <p className="mt-1 text-xs text-gray-500 dark:text-muted-foreground">
                     Vale só para este link. Desmarcar esconde a seção na hora, sem trocar o
@@ -422,6 +413,7 @@ export function CompartilharModal({
                           disabled={
                             secoesMutation.isPending ||
                             shareLink.pausadoPorPlano === true ||
+                            shareLink.desativado === true ||
                             (secao === 'pagamentos' && !sharesQuery.data?.valoresPublicos)
                           }
                           onCheckedChange={(marcado) =>
@@ -447,7 +439,7 @@ export function CompartilharModal({
                     exato nunca são compartilhados.
                   </p>
                 </div>
-              </>
+              </div>
             ) : null}
           </div>
 
@@ -460,22 +452,6 @@ export function CompartilharModal({
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={revogando !== null} onOpenChange={(aberto) => !aberto && setRevogando(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Revogar o link de {revogando?.nome}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Este link deixa de funcionar na hora. Os outros links da obra continuam valendo.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleRevogar} data-testid="xgestao-share-confirmar">
-              Revogar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }

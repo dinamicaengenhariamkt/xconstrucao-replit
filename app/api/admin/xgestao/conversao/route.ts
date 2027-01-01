@@ -12,6 +12,6 @@ export async function GET(request: NextRequest) {
   if (guard.error) return guard.error;
   // CRM-03 — `?periodo=mes|30d|90d` do resumo de motivos de cancelamento.
   const periodo = periodoDaUrl(new URL(request.url).searchParams.get('periodo'));
-  const { funil, recentes, cancelamentos, motivosCancelamento } = await metricasComerciaisXgestao(undefined, new Date(), periodo);
-  return adminJson({ funil, recentes, cancelamentos, motivosCancelamento });
+  const { funil, recentes, cancelamentos, motivosCancelamento, motivosExclusaoObra } = await metricasComerciaisXgestao(undefined, new Date(), periodo);
+  return adminJson({ funil, recentes, cancelamentos, motivosCancelamento, motivosExclusaoObra });
 }

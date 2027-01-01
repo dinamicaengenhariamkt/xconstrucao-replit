@@ -90,6 +90,7 @@ export default defineConfig({
         "**/xgestao-fim-teste.browser.spec.ts",
         "**/xgestao-convite-equipe.browser.spec.ts",
         "**/xgestao-ajustes-xg58.browser.spec.ts",
+        "**/xgestao-xg59.browser.spec.ts",
         "**/xgestao-planos-sucesso.browser.spec.ts",
         "**/xgestao-admin-assinantes.browser.spec.ts",
         "**/xgestao-admin-crm.browser.spec.ts",

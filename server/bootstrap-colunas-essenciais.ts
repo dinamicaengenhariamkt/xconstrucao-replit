@@ -120,6 +120,8 @@ export const PASSOS_ESSENCIAIS: PassoEssencial[] = [
   // 0012 — troca de plano.
   { nome: "obras.xgestao_bloqueada_por_plano", precisa: ["obras"], sql: `ALTER TABLE obras ADD COLUMN IF NOT EXISTS xgestao_bloqueada_por_plano BOOLEAN NOT NULL DEFAULT FALSE` },
   { nome: "obra_share_links.pausado_por_plano", precisa: ["obra_share_links"], sql: `ALTER TABLE obra_share_links ADD COLUMN IF NOT EXISTS pausado_por_plano BOOLEAN NOT NULL DEFAULT FALSE` },
+  // XG59 — link desativado pelo dono.
+  { nome: "obra_share_links.desativado", precisa: ["obra_share_links"], sql: `ALTER TABLE obra_share_links ADD COLUMN IF NOT EXISTS desativado BOOLEAN NOT NULL DEFAULT FALSE` },
   { nome: "xgestao_membros.status_antes_pausa", precisa: ["xgestao_membros"], sql: `ALTER TABLE xgestao_membros ADD COLUMN IF NOT EXISTS status_antes_pausa TEXT` },
   {
     nome: "xgestao_membros.status (pausado)",

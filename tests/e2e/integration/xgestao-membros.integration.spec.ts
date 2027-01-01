@@ -718,11 +718,11 @@ test("XG31 escopa obras por grants, aplica revogação imediata e dá acesso tot
   });
   expect(managerCreatedObra.status(), await managerCreatedObra.text()).toBe(201);
   const managerCreatedObraId = ((await managerCreatedObra.json()) as { id: string }).id;
-  const managerCannotDeleteObra = await managerRequest.delete(`/api/obras/${managerCreatedObraId}`);
+  const managerCannotDeleteObra = await managerRequest.delete(`/api/obras/${managerCreatedObraId}`, { data: { motivo: "engano_ou_teste" } });
   expect(managerCannotDeleteObra.status()).toBe(403);
   const preservedAfterManagerDelete = await managerRequest.get(`/api/obras/${managerCreatedObraId}`);
   expect(preservedAfterManagerDelete.status(), await preservedAfterManagerDelete.text()).toBe(200);
-  const ownerCanDeleteObra = await request.delete(`/api/obras/${managerCreatedObraId}`);
+  const ownerCanDeleteObra = await request.delete(`/api/obras/${managerCreatedObraId}`, { data: { motivo: "engano_ou_teste" } });
   expect(ownerCanDeleteObra.status(), await ownerCanDeleteObra.text()).toBe(200);
 
   const ownerPlan = await request.get("/api/perfil/plano?persona=xgestao");

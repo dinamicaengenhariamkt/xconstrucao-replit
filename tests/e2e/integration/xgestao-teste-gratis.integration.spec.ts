@@ -87,7 +87,7 @@ test.describe('XG35/XG43 — Basic por 90 dias, sem apagar dados ou assinatura p
     const marketplace = await request.get('/api/perfil/plano');
     expect((await marketplace.json()).plano).toBe('free');
     // Exclusão somente depois de comprovar preservação, restrita à obra deste teste.
-    const limpar = await request.delete(`/api/obras/${obraId}`);
+    const limpar = await request.delete(`/api/obras/${obraId}`, { data: { motivo: "engano_ou_teste" } });
     expect(limpar.status(), await limpar.text()).toBe(403);
     await db.delete(obras).where(eq(obras.id, obraId));
   });

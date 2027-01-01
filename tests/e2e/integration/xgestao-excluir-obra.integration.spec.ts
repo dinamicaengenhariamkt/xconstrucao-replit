@@ -128,7 +128,7 @@ test.describe('XG10 — excluir obra', () => {
     });
     expect(membro.status()).toBe(201);
 
-    const excluida = await request.delete(`/api/obras/${obraId}`);
+    const excluida = await request.delete(`/api/obras/${obraId}`, { data: { motivo: "engano_ou_teste" } });
     expect(excluida.status(), await excluida.text()).toBe(200);
 
     // Tudo foi embora: a obra e os filhos, por cascade ou limpeza explícita.
@@ -163,11 +163,11 @@ test.describe('XG10 — excluir obra', () => {
     const dono = await criarAssinanteComObra(request, 'xg10-del-dono');
     await logout(request);
 
-    const semSessao = await request.delete(`/api/obras/${dono.obraId}`);
+    const semSessao = await request.delete(`/api/obras/${dono.obraId}`, { data: { motivo: "engano_ou_teste" } });
     expect(semSessao.status(), 'sem sessão → 401').toBe(401);
 
     await criarAssinanteComObra(request, 'xg10-del-intruso');
-    const idor = await request.delete(`/api/obras/${dono.obraId}`);
+    const idor = await request.delete(`/api/obras/${dono.obraId}`, { data: { motivo: "engano_ou_teste" } });
     expect(idor.status(), 'obra alheia → 404').toBe(404);
     await logout(request);
 
@@ -192,7 +192,7 @@ test.describe('XG10 — excluir obra', () => {
       const doMarketplace = rows.find((o) => o.id === vinculada.obraId);
       expect(doMarketplace?.isObraPropria, 'obra com contratante não é própria').toBe(false);
 
-      const tentativa = await request.delete(`/api/obras/${vinculada.obraId}`);
+      const tentativa = await request.delete(`/api/obras/${vinculada.obraId}`, { data: { motivo: "engano_ou_teste" } });
       expect(tentativa.status(), 'obra com contratante → 403').toBe(403);
       expect(
         await db.select().from(obras).where(eq(obras.id, vinculada.obraId)),

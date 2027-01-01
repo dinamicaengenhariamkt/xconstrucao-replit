@@ -3,8 +3,9 @@ import 'server-only';
 import { and, eq, gte, inArray, sql } from 'drizzle-orm';
 import { inicioDoPeriodo, type PeriodoAdmin } from '../lib/estornos';
 import { resumirMotivosCancelamento, type ContagemMotivo } from '@features/xgestao/lib/motivo-cancelamento';
+import { resumirMotivosExclusao, type ContagemMotivoExclusao } from '@features/xgestao/lib/motivo-exclusao-obra';
 import { db } from '@shared/db/db';
-import { assinaturaEventos, assinaturas, planos } from '@shared/db/schema';
+import { assinaturaEventos, assinaturas, planos, auditLogs } from '@shared/db/schema';
 import {
   calcularCancelamentos,
   calcularFunil,
@@ -45,6 +46,8 @@ export interface MetricasComerciais {
    * assinatura). "Não informou" = cancelou sem escolher.
    */
   motivosCancelamento: { periodo: PeriodoAdmin; desde: string; total: number; porMotivo: ContagemMotivo[] };
+  /** XG59 — obras excluídas no mesmo período, por motivo (auditoria `obras.delete`). */
+  motivosExclusaoObra: { total: number; porMotivo: ContagemMotivoExclusao[] };
 }
 
 const MAX_RECENTES = 10;
@@ -149,6 +152,16 @@ export async function metricasComerciaisXgestao(
         .orderBy(assinaturas.id),
     ]);
 
+  // XG59 — exclusões de obra do xgestão (têm empreiteiraId no registro).
+  const exclusoesRows = await db
+    .select({ motivo: sql<string | null>`${auditLogs.payload}->>'motivo'` })
+    .from(auditLogs)
+    .where(and(
+      eq(auditLogs.action, 'obras.delete'),
+      gte(auditLogs.createdAt, desdeMotivos),
+      sql`${auditLogs.payload}->>'empreiteiraId' IS NOT NULL`,
+    ));
+
   const jornadas = assinantes.map((a) => jornadaDoTeste(porUsuario.get(a.userId) ?? [], agora));
   const funil = calcularFunil(jornadas);
   const decididas = jornadas.filter((j) => j !== null);
@@ -190,6 +203,7 @@ export async function metricasComerciaisXgestao(
       desde: desdeMotivos.toISOString(),
       ...resumirMotivosCancelamento(motivosRows.map((m) => m.motivo)),
     },
+    motivosExclusaoObra: resumirMotivosExclusao(exclusoesRows.map((r) => r.motivo)),
   };
 }
 

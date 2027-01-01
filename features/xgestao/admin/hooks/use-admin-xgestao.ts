@@ -127,7 +127,7 @@ export function useXgestaoAdminHistorico() {
 
 /** XG45 — funil do teste e cancelamentos. CRM-03: `periodo` do resumo de motivos. */
 export function useXgestaoAdminConversao(periodo: PeriodoAdmin = 'mes') {
-  return useQuery<Pick<MetricasComerciais, 'funil' | 'recentes' | 'cancelamentos' | 'motivosCancelamento'>>({
+  return useQuery<Pick<MetricasComerciais, 'funil' | 'recentes' | 'cancelamentos' | 'motivosCancelamento' | 'motivosExclusaoObra'>>({
     queryKey: ['admin', 'xgestao', 'conversao', periodo],
     queryFn: () => getJson(`/api/admin/xgestao/conversao${periodo === 'mes' ? '' : `?periodo=${periodo}`}`, 'Erro ao carregar a conversão'),
     placeholderData: (anterior) => anterior,

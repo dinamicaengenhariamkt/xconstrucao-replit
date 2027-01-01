@@ -320,6 +320,9 @@ export const obraShareLinks = pgTable(
     // XG48 — acima do limite de links do plano depois de descer: responde como
     // indisponível e não conta no limite. Volta ao subir de plano.
     pausadoPorPlano: boolean("pausado_por_plano").notNull().default(false),
+    // XG59 — desativado pelo dono: fica na lista, não abre e não conta no
+    // limite. Volta com "Reativar" (mesmo endereço), se couber no plano.
+    desativado: boolean("desativado").notNull().default(false),
     criadoEm: timestamp("criado_em").notNull().defaultNow(),
   },
   (t) => ({

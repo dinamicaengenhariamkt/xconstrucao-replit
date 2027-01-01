@@ -49,7 +49,7 @@ async function liberarCotaObras(request: APIRequestContext) {
 async function deletarObra(request: APIRequestContext, obraId: string) {
   try {
     await loginAs(request, CONTRATANTE_EMAIL);
-    await request.delete(`/api/obras/${obraId}`);
+    await request.delete(`/api/obras/${obraId}`, { data: { motivo: "engano_ou_teste" } });
     await logout(request);
   } catch {
     // cleanup best-effort

@@ -34,6 +34,7 @@ import { Label } from '@shared/components/ui/label';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import type { AreaXgestao, CategoriaFinanceiroRestrita } from '@features/xgestao/equipe/permissions';
 import { equipeLotada, type UsoEquipe } from '@features/xgestao/equipe/vagas';
+import { cn } from '@shared/lib/utils';
 import { CLASSE_SUBTITULO_PAGINA, CLASSE_TITULO_PAGINA } from '@features/xgestao/components/painel/CabecalhoPagina';
 import {
   formatarTelefoneBR,
@@ -207,6 +208,86 @@ function isPending(status: string) {
 
 function isRevoked(status: string) {
   return ['revogado', 'revogada', 'revoked'].includes(status.toLowerCase());
+}
+
+/**
+ * XG59 — cartão de vagas da equipe: barra de uso e quem ocupa. Desativados
+ * não ocupam vaga (a regra de `contarVagasEquipe`).
+ */
+function VagasEquipeCard({ uso, desativados }: { uso: UsoEquipe; desativados: number }) {
+  const limite = uso.limite;
+  const lotada = equipeLotada(uso);
+  const pct = limite && limite > 0 ? Math.min(100, Math.round((uso.utilizadas / limite) * 100)) : 0;
+  const livres = limite !== null ? Math.max(0, limite - uso.utilizadas) : null;
+  return (
+    <div
+      className="overflow-hidden rounded-2xl border bg-gradient-to-br from-primary/5 via-card to-card p-4 shadow-xs sm:p-5"
+      data-testid="xgestao-equipe-vagas"
+    >
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Vagas do plano</p>
+          <p className="mt-1 text-2xl font-extrabold tabular-nums text-foreground">
+            {uso.utilizadas}
+            {limite !== null && <span className="text-base font-semibold text-muted-foreground"> de {limite}</span>}
+            <span className="ml-1.5 text-sm font-semibold text-muted-foreground">{uso.utilizadas === 1 ? 'vaga em uso' : 'vagas em uso'}</span>
+          </p>
+        </div>
+        {livres !== null && (
+          <span
+            className={cn(
+              'rounded-full px-3 py-1 text-xs font-bold',
+              lotada
+                ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
+                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
+            )}
+          >
+            {lotada ? 'Equipe completa' : `${livres} ${livres === 1 ? 'vaga livre' : 'vagas livres'}`}
+          </span>
+        )}
+      </div>
+      {limite !== null && limite > 0 && (
+        <div
+          className="mt-3 h-2 overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+          aria-valuenow={uso.utilizadas}
+          aria-valuemin={0}
+          aria-valuemax={limite}
+          aria-label="Vagas em uso"
+        >
+          <div
+            className={cn('h-full rounded-full transition-[width] duration-500 ease-out', lotada ? 'bg-amber-500' : 'bg-primary')}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2 text-xs">
+        <span className="rounded-full bg-primary/10 px-2.5 py-1 font-semibold text-primary">Você (titular)</span>
+        <span className="rounded-full bg-emerald-100 px-2.5 py-1 font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+          {uso.membrosAtivos} {uso.membrosAtivos === 1 ? 'ativo' : 'ativos'}
+        </span>
+        <span className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+          {uso.convitesPendentes} {uso.convitesPendentes === 1 ? 'convite pendente' : 'convites pendentes'}
+        </span>
+        {desativados > 0 && (
+          <span className="rounded-full bg-muted px-2.5 py-1 font-semibold text-muted-foreground">
+            {desativados} {desativados === 1 ? 'desativado' : 'desativados'} (não ocupa{desativados === 1 ? '' : 'm'} vaga)
+          </span>
+        )}
+      </div>
+      {limite !== null && limite > 0 && (
+        <p className="mt-3 text-xs text-muted-foreground" data-testid="xgestao-equipe-vagas-plano">
+          Seu plano tem {limite} {limite === 1 ? 'vaga' : 'vagas'}: você + {limite - 1} {limite - 1 === 1 ? 'pessoa' : 'pessoas'}.
+          {' '}Convite pendente ocupa vaga; desativados e prestadores sem login não ocupam.
+        </p>
+      )}
+      {lotada && (
+        <p className="mt-2 text-xs font-medium text-amber-800 dark:text-amber-300">
+          Limite atingido. Desative um acesso ou convite, ou escolha um plano com mais vagas em Configurações.
+        </p>
+      )}
+    </div>
+  );
 }
 
 function WorkAccessEditor({
@@ -611,26 +692,7 @@ export function XGestaoEquipeView() {
       </div>
 
       {!loading && !loadError && data && (
-        <div className="rounded-xl border bg-card p-4 text-sm" data-testid="xgestao-equipe-vagas">
-          <p className="font-semibold">
-            {data.usoEquipe.utilizadas} {data.usoEquipe.utilizadas === 1 ? 'vaga ocupada' : 'vagas ocupadas'}
-            {data.usoEquipe.limite !== null ? ` de ${data.usoEquipe.limite}` : ''}
-          </p>
-          {data.usoEquipe.limite !== null && data.usoEquipe.limite > 0 && (
-            <p className="mt-1 text-muted-foreground" data-testid="xgestao-equipe-vagas-plano">
-              Seu plano tem {data.usoEquipe.limite} {data.usoEquipe.limite === 1 ? 'vaga' : 'vagas'}: você + {data.usoEquipe.limite - 1} {data.usoEquipe.limite - 1 === 1 ? 'pessoa' : 'pessoas'}.
-            </p>
-          )}
-          <p className="mt-1 text-muted-foreground">
-            Inclui o titular, {data.usoEquipe.membrosAtivos} {data.usoEquipe.membrosAtivos === 1 ? 'membro ativo' : 'membros ativos'} e {data.usoEquipe.convitesPendentes} {data.usoEquipe.convitesPendentes === 1 ? 'convite pendente' : 'convites pendentes'}.
-            {' '}Prestadores sem acesso ao sistema não ocupam vagas.
-          </p>
-          {equipeLotada(data.usoEquipe) && (
-            <p className="mt-2 text-muted-foreground">
-              Limite atingido. Desative um acesso ou convite, ou escolha um plano com mais vagas em Configurações.
-            </p>
-          )}
-        </div>
+        <VagasEquipeCard uso={data.usoEquipe} desativados={data.rows.filter((m) => isRevoked(m.status)).length} />
       )}
 
       {actionError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{actionError}</p>}
@@ -705,7 +767,7 @@ export function XGestaoEquipeView() {
                       {member.telefone ? <span className="whitespace-nowrap"> · {formatarTelefoneBR(member.telefone)}</span> : null}
                     </p>
                     <p className="mt-2 text-xs text-muted-foreground">
-                      {ROLE_LABEL[member.papel] ?? member.papel} · {member.obras.length ? `${member.obras.length} ${member.obras.length === 1 ? 'obra vinculada' : 'obras vinculadas'}` : 'sem obras vinculadas'}
+                      {ROLE_LABEL[member.papel] ?? member.papel} · {member.papel === 'gestor' ? 'acessa todas as obras' : member.obras.length ? `${member.obras.length} ${member.obras.length === 1 ? 'obra vinculada' : 'obras vinculadas'}` : 'sem obras vinculadas'}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       Áreas: {permittedAreaNames}
@@ -838,7 +900,14 @@ export function XGestaoEquipeView() {
                 onChange={(next) => setForm(next)}
               />
             )}
-            {data && <WorkAccessEditor obras={data.obras} value={form.obras} onChange={(obras) => setForm((current) => ({ ...current, obras }))} />}
+            {/* XG59 — gestor acessa todas as obras da empresa: não há o que escolher. */}
+            {data && (form.papel === 'gestor' ? (
+              <p className="rounded-lg bg-primary/5 p-3 text-sm text-muted-foreground" data-testid="xgestao-gestor-todas-obras">
+                <span className="font-semibold text-foreground">Gestor acessa todas as obras</span>, inclusive as que forem criadas depois. Para liberar só algumas, escolha o papel Colaborador.
+              </p>
+            ) : (
+              <WorkAccessEditor obras={data.obras} value={form.obras} onChange={(obras) => setForm((current) => ({ ...current, obras }))} />
+            ))}
             {formError && (
               <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive/5 p-2 text-sm text-destructive" data-testid="xgestao-membro-erro">
                 <span>{formError}</span>

@@ -31,6 +31,7 @@ import {
 import { requireVerifiedUser, isAdminLike, setNoCacheHeaders } from "@features/auth/api/auth-utils";
 import { insertObraSchema, insertObraSchemaStrict } from "@features/obras/schemas";
 import { recordAudit } from "@features/auth/api/audit";
+import { erroMotivoExclusao, isMotivoExclusaoObra, MOTIVO_EXCLUSAO_TEXTO_MAX } from "@features/xgestao/lib/motivo-exclusao-obra";
 import { createSignedReadUrl, publicUrlForKey } from "@shared/lib/storage";
 import { registrarAtividade } from "@features/atividades/api/registrar";
 import { dispararSurveyObraConcluida } from "@features/surveys/triggers";
@@ -740,6 +741,21 @@ export async function DELETE(request: NextRequest, ctx: { params: Promise<{ id: 
   // posterior a enxerga → 409) ou o DELETE roda primeiro e o INSERT da
   // candidatura falha por FK.
   const obraXgestao = ehObraXgestao(access.obra);
+  // XG59 — no xgestão o dono informa o motivo (em "Outro", o texto também).
+  // Outros caminhos (admin, marketplace) seguem sem exigir.
+  const corpoExclusao = (await request.json().catch(() => null)) as { motivo?: unknown; motivoTexto?: unknown } | null;
+  const textoExclusao = typeof corpoExclusao?.motivoTexto === "string" ? corpoExclusao.motivoTexto.trim() : "";
+  const motivoExclusao = isMotivoExclusaoObra(corpoExclusao?.motivo)
+    ? { motivo: corpoExclusao.motivo, texto: textoExclusao.slice(0, MOTIVO_EXCLUSAO_TEXTO_MAX) || null }
+    : null;
+  if (obraXgestao && guard.user.role === "empreiteiro") {
+    const erroMotivo = erroMotivoExclusao(corpoExclusao?.motivo, textoExclusao);
+    if (erroMotivo) {
+      const r = NextResponse.json({ message: erroMotivo }, { status: 400 });
+      setNoCacheHeaders(r);
+      return r;
+    }
+  }
   let arquivosParaApagar: ArquivoParaDescartar[] = [];
   const txResult = await db.transaction(async (tx) => {
     const locked = await tx
@@ -854,7 +870,14 @@ export async function DELETE(request: NextRequest, ctx: { params: Promise<{ id: 
     actorId: guard.user.id,
     action: "obras.delete",
     targetUserId: null,
-    payload: { obraId: id, nome: access.obra.nome },
+    // XG59 — motivo (obrigatório no xgestão) e empresa, para o admin ver.
+    payload: {
+      obraId: id,
+      nome: access.obra.nome,
+      empreiteiraId: access.obra.empreiteiraId ?? null,
+      motivo: motivoExclusao?.motivo ?? null,
+      motivoTexto: motivoExclusao?.texto ?? null,
+    },
     request,
   });
 

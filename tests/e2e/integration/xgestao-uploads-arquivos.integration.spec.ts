@@ -248,12 +248,12 @@ test.describe('xgestão — uploads e arquivos da obra', () => {
     expect(await excluido(contrato2.id)).toBe(false);
 
     // EMP-03 — excluir a obra apaga todos os arquivos dela.
-    const apagaObra = await request.delete(`/api/obras/${obraId}`);
+    const apagaObra = await request.delete(`/api/obras/${obraId}`, { data: { motivo: "engano_ou_teste" } });
     expect(apagaObra.status(), await apagaObra.text()).toBe(200);
     for (const id of [comprovante.id, anexo.id, foto.id, contrato2.id]) {
       expect(await excluido(id), `arquivo ${id} marcado como excluído`).toBe(true);
     }
-    await request.delete(`/api/obras/${obraB}`);
+    await request.delete(`/api/obras/${obraB}`, { data: { motivo: "engano_ou_teste" } });
     await logout(request);
   });
 
@@ -278,7 +278,7 @@ test.describe('xgestão — uploads e arquivos da obra', () => {
     expect(presign.status(), await presign.text()).toBe(413);
     expect((await presign.json()).error).toBe('QUOTA_EXCEDIDA');
 
-    await request.delete(`/api/obras/${obraId}`);
+    await request.delete(`/api/obras/${obraId}`, { data: { motivo: "engano_ou_teste" } });
     expect(await excluido(grande.id)).toBe(true);
     await logout(request);
   });
@@ -380,7 +380,7 @@ test.describe('xgestão — uploads e arquivos da obra', () => {
     const restantes = await db.select({ id: obraDiario.id }).from(obraDiario).where(inArray(obraDiario.id, [entradaId]));
     expect(restantes).toHaveLength(0);
 
-    await request.delete(`/api/obras/${obraId}`);
+    await request.delete(`/api/obras/${obraId}`, { data: { motivo: "engano_ou_teste" } });
     await logout(request);
   });
   test('REV-05/06 empreiteiro com xgestão em obra do marketplace: foto de medição pública e aceita; somente leitura não bloqueia', async ({ request }) => {
@@ -457,7 +457,7 @@ test.describe('xgestão — uploads e arquivos da obra', () => {
     const doEmpreiteiro = (await (await request.get('/api/empreiteiro/medicoes')).json()) as Array<{ obraId: string; fotos: string[] }>;
     expect(doEmpreiteiro.find((m) => m.obraId === obraId)?.fotos[0]).toMatch(ASSINADA);
 
-    await request.delete(`/api/obras/${obraId}`);
+    await request.delete(`/api/obras/${obraId}`, { data: { motivo: "engano_ou_teste" } });
     await logout(request);
   });
   test('membro sem financeiro não grava PIX, valor nem contrato do prestador (EMP-06)', async ({ request }) => {
@@ -505,7 +505,7 @@ test.describe('xgestão — uploads e arquivos da obra', () => {
     const dono = await request.patch(`/api/obras/${obraId}/equipe/${membroId}`, { data: { pixChave: 'pix-dono@e2e.test' } });
     expect(dono.status(), await dono.text()).toBe(200);
     expect((await dono.json()).pixChave).toBe('pix-dono@e2e.test');
-    await request.delete(`/api/obras/${obraId}`);
+    await request.delete(`/api/obras/${obraId}`, { data: { motivo: "engano_ou_teste" } });
     await logout(request);
   });
 });

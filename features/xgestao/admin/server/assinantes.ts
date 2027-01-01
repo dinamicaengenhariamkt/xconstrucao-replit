@@ -4,6 +4,7 @@ import { and, count, desc, eq, gt, inArray, isNull, or, sql, type SQL } from 'dr
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@shared/db/db';
 import {
+  auditLogs,
   assinaturaEventos,
   assinaturaTrocas,
   assinaturas,
@@ -872,6 +873,50 @@ export interface TrocaPlanoAgendada {
   membrosMantidos: number;
 }
 
+export interface ObraExcluidaAdmin {
+  id: string;
+  nome: string;
+  excluidaEm: string;
+  por: string | null;
+  motivo: string | null;
+  motivoTexto: string | null;
+}
+
+/**
+ * XG59 — exclusões de obra da empresa, lidas da auditoria `obras.delete`.
+ * Registros antigos não têm `empreiteiraId`: entram pelo autor (o dono).
+ */
+async function obrasExcluidasDaEmpresa(userId: string, empreiteiraId: string | null): Promise<ObraExcluidaAdmin[]> {
+  const rows = await db
+    .select({
+      id: auditLogs.id,
+      payload: auditLogs.payload,
+      criadoEm: auditLogs.createdAt,
+      por: users.name,
+    })
+    .from(auditLogs)
+    .leftJoin(users, eq(users.id, auditLogs.actorId))
+    .where(and(
+      eq(auditLogs.action, 'obras.delete'),
+      empreiteiraId
+        ? or(sql`${auditLogs.payload}->>'empreiteiraId' = ${empreiteiraId}`, eq(auditLogs.actorId, userId))
+        : eq(auditLogs.actorId, userId),
+    ))
+    .orderBy(desc(auditLogs.createdAt))
+    .limit(50);
+  return rows.map((r) => {
+    const p = (r.payload ?? {}) as Record<string, unknown>;
+    return {
+      id: String(r.id),
+      nome: typeof p.nome === 'string' ? p.nome : 'Obra sem nome',
+      excluidaEm: r.criadoEm.toISOString(),
+      por: r.por ?? null,
+      motivo: typeof p.motivo === 'string' ? p.motivo : null,
+      motivoTexto: typeof p.motivoTexto === 'string' ? p.motivoTexto : null,
+    };
+  });
+}
+
 export interface XgestaoAssinantePagina {
   assinante: XgestaoAssinanteDetalhe;
   limites: LimitesAdmin;
@@ -886,6 +931,8 @@ export interface XgestaoAssinantePagina {
   trocaAgendada: TrocaPlanoAgendada | null;
   /** CRM-07 — contatos do admin com o responsável, do mais recente. */
   contatos: ContatoAdmin[];
+  /** XG59 — obras que a empresa excluiu, com quem, quando e o motivo. */
+  obrasExcluidas: ObraExcluidaAdmin[];
   /** XG45 — como foi o teste grátis deste assinante; `null` se nunca teve. */
   jornadaTeste: {
     estado: 'em_teste' | 'convertido' | 'perdido';
@@ -1001,6 +1048,7 @@ export async function detalheAssinanteXgestao(userId: string): Promise<XgestaoAs
           inArray(obraShareLinks.obraId, obraIds),
           eq(obraShareLinks.ativo, true),
           eq(obraShareLinks.pausadoPorPlano, false),
+          eq(obraShareLinks.desativado, false),
           or(isNull(obraShareLinks.expiraEm), gt(obraShareLinks.expiraEm, agora)),
         ))
         .groupBy(obraShareLinks.obraId),
@@ -1009,6 +1057,7 @@ export async function detalheAssinanteXgestao(userId: string): Promise<XgestaoAs
     trocaAgendadaDoAssinante(userId),
     listarContatosAssinante(userId),
   ]);
+  const obrasExcluidas = await obrasExcluidasDaEmpresa(userId, assinante.empreiteiraId ?? null);
   const jornada = jornadaDoTeste(historicoRows.map((h) => ({
     id: h.id, userId, status: h.status, provider: h.provider, tier: h.tier, plano: h.plano,
     preco: h.valorMensal, createdAt: h.createdAt, renovaEm: h.renovaEm, canceladaEm: h.canceladaEm,
@@ -1041,6 +1090,7 @@ export async function detalheAssinanteXgestao(userId: string): Promise<XgestaoAs
     listaPagamentos,
     trocaAgendada,
     contatos,
+    obrasExcluidas,
     jornadaTeste: jornada && {
       estado: jornada.estado,
       inicioTeste: jornada.inicioTeste.toISOString(),

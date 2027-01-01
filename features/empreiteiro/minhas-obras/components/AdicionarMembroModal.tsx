@@ -30,6 +30,7 @@ import {
 } from '@shared/components/ui/select';
 import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
+import { BotaoLimpar } from '@features/xgestao/components/AcessosEquipeObra';
 import { cn } from '@shared/lib/utils';
 import { IconAttachFile, IconPerson, IconPersonAdd } from '@shared/components/icons';
 import { FileUploader } from '@features/shared/components/FileUploader';
@@ -135,8 +136,8 @@ interface AdicionarMembroModalProps {
    * do cadastro" e "Salvar no cadastro de fornecedores".
    */
   cadastroFornecedores?: boolean;
-  /** XG58 — xgestão: atalho para dar acesso a alguém da equipe da empresa (pessoa com login). */
-  onEscolherDaEquipe?: () => void;
+  /** XG59 — xgestão: aba "Equipe da empresa" (pessoas com login), gerenciada no próprio modal. */
+  painelEquipe?: React.ReactNode;
   onSalvar: (data: Omit<MembroEquipe, 'id' | 'ativo' | 'permissao'>) => void | Promise<unknown>;
 }
 
@@ -150,7 +151,7 @@ export function AdicionarMembroModal({
   obraId,
   mostrarContrato = true,
   cadastroFornecedores = false,
-  onEscolherDaEquipe,
+  painelEquipe,
   onSalvar,
 }: AdicionarMembroModalProps) {
   const isEdit = !!membro;
@@ -163,6 +164,11 @@ export function AdicionarMembroModal({
   const catalogo = (fornecedoresQuery.data?.rows ?? []).filter((f) => f.ativo !== false);
   const podeSalvarNoCadastro = fornecedoresQuery.data?.podeGerenciar ?? false;
   const [catalogoId, setCatalogoId] = useState<string | null>(null);
+  // XG59 — abas do xgestão: novo contato/fornecedor ou equipe da empresa.
+  const [abaMembro, setAbaMembro] = useState<'contato' | 'equipe'>('contato');
+  useEffect(() => { if (open) setAbaMembro('contato'); }, [open]);
+  const comAbas = Boolean(painelEquipe) && !isEdit;
+  const abaEquipe = comAbas && abaMembro === 'equipe';
   const [salvarNoCadastro, setSalvarNoCadastro] = useState(true);
   const [avisoCnpj, setAvisoCnpj] = useState('');
   const [buscandoCnpj, setBuscandoCnpj] = useState(false);
@@ -248,6 +254,15 @@ export function AdicionarMembroModal({
       setAvisoCnpj('');
     }
   }, [open, membro]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** XG59 — desfaz a escolha do fornecedor e limpa o que ela preencheu. */
+  const limparCadastro = () => {
+    setCatalogoId(null);
+    const opcoes = { shouldDirty: true } as const;
+    for (const campo of ['nome', 'papel', 'telefone', 'email', 'registro', 'empresa', 'documento'] as const) {
+      form.setValue(campo, '', opcoes);
+    }
+  };
 
   /** Preenche o formulário com a ficha escolhida no cadastro. */
   const escolherDoCadastro = (id: string) => {
@@ -370,7 +385,7 @@ export function AdicionarMembroModal({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="w-full max-w-md p-0 flex flex-col gap-0 overflow-hidden">
+      <DialogContent className={cn('w-full max-w-md p-0 flex flex-col gap-0 overflow-hidden', painelEquipe && 'lg:max-w-4xl')}>
         {/* Header */}
         <DialogHeader className="p-6 border-b border-gray-100 dark:border-border shrink-0">
           <div className="flex items-center gap-3">
@@ -396,23 +411,46 @@ export function AdicionarMembroModal({
           </div>
         </DialogHeader>
 
+        {comAbas && (
+          <div className="relative flex gap-1 border-b border-gray-100 px-6 dark:border-border" role="tablist" aria-label="Como adicionar">
+            {([['contato', 'Novo contato ou fornecedor'], ['equipe', 'Equipe da empresa']] as const).map(([id, rotulo]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={abaMembro === id}
+                onClick={() => setAbaMembro(id)}
+                className={cn(
+                  'relative cursor-pointer px-3 py-2.5 text-sm font-semibold transition-colors',
+                  abaMembro === id ? 'text-primary' : 'text-gray-500 hover:text-gray-900 dark:text-muted-foreground dark:hover:text-foreground',
+                )}
+                data-testid={`membro-aba-${id}`}
+              >
+                {rotulo}
+                {abaMembro === id && <span className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-primary" />}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Body */}
         <div className="p-6 overflow-y-auto max-h-[70vh]">
+          {abaEquipe ? (
+            <div data-testid="membro-painel-equipe">
+              <p className="mb-4 text-xs text-gray-500 dark:text-muted-foreground">
+                Pessoas com login no xgestão. Escolha quem vê ou edita esta obra; a mudança vale na hora.
+              </p>
+              {painelEquipe}
+            </div>
+          ) : (
           <Form {...form}>
-            <form id="form-membro" onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
+            <form id="form-membro" onSubmit={form.handleSubmit(onSubmit)} className={cn('flex flex-col gap-4', painelEquipe && 'lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-4')}>
               {/* Ajustes 09/12 — escolher do cadastro de fornecedores. */}
-              {onEscolherDaEquipe && !isEdit && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary/5 p-3 text-xs" data-testid="membro-escolher-equipe">
-                  <span className="text-gray-600 dark:text-muted-foreground">É alguém da sua equipe, com login no xgestão?</span>
-                  <button type="button" className="cursor-pointer font-semibold text-primary hover:underline" onClick={onEscolherDaEquipe}>
-                    Escolher da equipe
-                  </button>
-                </div>
-              )}
               {cadastroFornecedores && !isEdit && catalogo.length > 0 && (
-                <div className="space-y-1.5 rounded-lg border border-dashed border-gray-200 p-3 dark:border-border">
+                <div className="space-y-1.5 rounded-lg border border-dashed border-gray-200 p-3 dark:border-border lg:col-span-2">
                   <FormLabel>Escolher dos fornecedores cadastrados</FormLabel>
-                  <Select value={catalogoId ?? undefined} onValueChange={escolherDoCadastro}>
+                  <div className="flex items-center gap-2">
+                  <Select key={catalogoId ?? 'vazio'} value={catalogoId ?? undefined} onValueChange={escolherDoCadastro}>
                     <SelectTrigger data-testid="membro-escolher-cadastro" aria-label="Escolher do cadastro de fornecedores">
                       <SelectValue placeholder="Selecione um fornecedor cadastrado" />
                     </SelectTrigger>
@@ -424,6 +462,8 @@ export function AdicionarMembroModal({
                       ))}
                     </SelectContent>
                   </Select>
+                  {catalogoId && <BotaoLimpar rotulo="Limpar fornecedor escolhido" onClick={limparCadastro} />}
+                  </div>
                   <p className="text-xs text-gray-500 dark:text-muted-foreground">
                     {catalogoId ? (
                       <>
@@ -780,17 +820,22 @@ export function AdicionarMembroModal({
               )}
             </form>
           </Form>
+          )}
         </div>
 
         {/* Footer */}
         <DialogFooter className="p-6 pt-0 flex flex-row justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={handleClose}>
+          {abaEquipe ? (
+            <Button type="button" onClick={handleClose} data-testid="membro-equipe-concluir">Concluir</Button>
+          ) : (<>
+          <Button type="button" variant="outline" onClick={handleClose}>
             Cancelar
           </Button>
           {form.formState.errors.root?.message && <p role="alert" className="text-sm text-destructive">{form.formState.errors.root.message}</p>}
           <Button type="submit" form="form-membro" disabled={moedaXgestao && form.formState.isSubmitting}>
             {isEdit ? 'Salvar alterações' : 'Adicionar membro'}
           </Button>
+          </>)}
         </DialogFooter>
       </DialogContent>
     </Dialog>

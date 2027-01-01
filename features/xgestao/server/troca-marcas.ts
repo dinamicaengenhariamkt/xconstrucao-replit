@@ -88,6 +88,8 @@ export async function linksAtivosDaEmpresa(exec: Exec, empresaId: string) {
     .where(and(
       eq(obras.empreiteiraId, empresaId), isNull(obras.clienteId),
       eq(obraShareLinks.ativo, true), eq(obraShareLinks.pausadoPorPlano, false),
+      // XG59 — desativado pelo dono não ocupa vaga de link.
+      eq(obraShareLinks.desativado, false),
       or(isNull(obraShareLinks.expiraEm), gt(obraShareLinks.expiraEm, new Date())),
     ))
     .orderBy(asc(obraShareLinks.criadoEm));
@@ -162,6 +164,8 @@ export async function restaurarMarcas(tx: Tx, empresaId: string, titularId: stri
     .where(and(
       eq(obras.empreiteiraId, empresaId), isNull(obras.clienteId),
       eq(obraShareLinks.ativo, true), eq(obraShareLinks.pausadoPorPlano, true),
+      // XG59 — o desativado pelo dono só volta quando ele reativar.
+      eq(obraShareLinks.desativado, false),
     ))
     .orderBy(asc(obraShareLinks.criadoEm));
   const usoPorObra = new Map<string, number>();

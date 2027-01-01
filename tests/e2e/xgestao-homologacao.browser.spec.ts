@@ -100,12 +100,14 @@ for (const tamanho of [{ width: 1440, height: 900 }, { width: 390, height: 844 }
         await page.goto(`${origemUI}/xgestao/equipe`);
         const uso = page.getByTestId('xgestao-equipe-vagas');
         await expect(uso).toBeVisible();
-        await expect(uso).toContainText('2 vagas ocupadas');
+        await expect(uso).toContainText('2 de ');
+        await expect(uso).toContainText('vagas em uso');
         await expect(uso).toContainText('1 convite pendente');
-        await expect(uso).toContainText('Prestadores sem acesso ao sistema não ocupam vagas');
+        await expect(uso).toContainText('prestadores sem login não ocupam');
         expect((await request.delete(`/api/xgestao/membros/${row.id}`)).status()).toBe(200);
         await page.reload();
-        await expect(uso).toContainText('1 vaga ocupada');
+        await expect(uso).toContainText('1 de ');
+        await expect(uso).toContainText('vaga em uso');
         await expect(uso).toContainText('0 convites pendentes');
       } finally {
         await request.delete(`/api/xgestao/membros/${row.id}`);
@@ -326,7 +328,7 @@ for (const tamanho of [{ width: 1440, height: 900 }, { width: 390, height: 844 }
         await expect(card).toContainText('1.000.000,99');
       } finally {
         // Apenas a obra que esta própria execução acabou de criar.
-        await request.delete(`/api/obras/${id}`);
+        await request.delete(`/api/obras/${id}`, { data: { motivo: "engano_ou_teste" } });
       }
     });
   });
@@ -484,6 +486,7 @@ for (const viewport of [
           body: await page.screenshot({ fullPage: true }), contentType: 'image/png',
         });
         await page.getByTestId('detalhes-excluir-obra').click();
+        await page.getByTestId('excluir-obra-motivo-engano_ou_teste').check();
         await page.getByTestId('input-confirmar-exclusao').fill(nome);
         const excluir = page.waitForResponse((resposta) =>
           resposta.url().includes(`/api/obras/${obraId}`) && resposta.request().method() === 'DELETE');
@@ -507,7 +510,7 @@ for (const viewport of [
       } finally {
         // Limpeza em caso de falha é restrita ao ID criado acima e NÃO transforma
         // uma falha na exclusão interativa em teste aprovado.
-        if (obraId) await request.delete(`/api/obras/${obraId}`);
+        if (obraId) await request.delete(`/api/obras/${obraId}`, { data: { motivo: "engano_ou_teste" } });
       }
     });
   });

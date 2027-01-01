@@ -315,7 +315,7 @@ test.describe('xgestão — link público de obra', () => {
     const deletedPath = ((await paraExcluir.json()) as { share: { path: string } }).share.path;
     await logout(request);
     await loginAs(request, SEED_ADMIN_EMAIL);
-    const excluida = await request.delete(`/api/obras/${obra.id}`);
+    const excluida = await request.delete(`/api/obras/${obra.id}`, { data: { motivo: "engano_ou_teste" } });
     expect(excluida.status(), await excluida.text()).toBe(200);
     await logout(request);
     expect((await request.get(deletedPath)).status()).toBe(404);

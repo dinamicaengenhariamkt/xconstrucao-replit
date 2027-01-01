@@ -131,7 +131,7 @@ test('XG43 teste Basic por 90 dias vence em somente leitura, preserva dados e pe
       expect(await bloqueada.json()).toMatchObject({ code: 'XGESTAO_SOMENTE_LEITURA' });
     }
     expect((await request.patch(`/api/obras/${id}`, { data: { nome: 'Não pode salvar' } })).status()).toBe(403);
-    expect((await request.delete(`/api/obras/${id}`)).status()).toBe(403);
+    expect((await request.delete(`/api/obras/${id}`, { data: { motivo: "engano_ou_teste" } })).status()).toBe(403);
     const detalhe = await request.get(`/api/obras/${id}`);
     expect(detalhe.status(), await detalhe.text()).toBe(200);
     const [preservada] = await db.select({ nome: obras.nome }).from(obras).where(eq(obras.id, id));

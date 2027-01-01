@@ -44,6 +44,8 @@ export function sharePayload(link: ObraShareLink) {
     secoes: link.secoes,
     // E2E-03 — a tela mostra o selo "Pausado pelo plano" e só deixa revogar.
     pausadoPorPlano: link.pausadoPorPlano,
+    // XG59 — desativado pelo dono (Reativar devolve o mesmo endereço).
+    desativado: link.desativado,
   };
 }
 

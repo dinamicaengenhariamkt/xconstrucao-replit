@@ -37,6 +37,7 @@ import { FinanceiroTab } from '@features/empreiteiro/minhas-obras/components/Fin
 import { CronogramaGanttCard } from '@features/empreiteiro/minhas-obras/components/CronogramaGanttCard';
 import { AtualizacoesTab } from '@features/empreiteiro/minhas-obras/components/AtualizacoesTab';
 import { useObraMedicoes } from '@features/empreiteiro/minhas-obras/hooks/use-obra-medicoes';
+import { AcoesLinkPublico } from '@features/xgestao/obra-publica/components/AcoesLinkPublico';
 import { CompartilharModal } from '@features/empreiteiro/minhas-obras/components/CompartilharModal';
 import { TrocarCapaModal } from '@features/xgestao/components/TrocarCapaModal';
 import { EditarInformacoesModal } from '@features/xgestao/components/EditarInformacoesModal';
@@ -429,7 +430,7 @@ function LinkPublicoBloco({
   if (shareError?.status === 403 || shareError?.status === 404) return null;
   const shares = data?.shares ?? [];
   // E2E-03 — o pausado pela troca de plano aparece na lista, mas não está ativo.
-  const ativos = shares.filter((s) => !s.pausadoPorPlano).length;
+  const ativos = shares.filter((s) => !s.pausadoPorPlano && !s.desativado).length;
   const { toast } = useToast();
   const [copiado, setCopiado] = useState<string | null>(null);
 
@@ -482,7 +483,15 @@ function LinkPublicoBloco({
               >
                 <div className="flex min-w-0 items-baseline gap-2 sm:w-40 sm:shrink-0 sm:flex-col sm:gap-0">
                   <span className="truncate text-sm font-bold text-gray-900 dark:text-foreground">{share.nome}</span>
-                  {share.pausadoPorPlano && (
+                  {share.desativado && (
+                    <span
+                      className="w-fit rounded-full bg-gray-200 px-1.5 py-0.5 text-[10px] font-bold text-gray-600 dark:bg-white/10 dark:text-slate-300"
+                      data-testid="detalhes-link-desativado"
+                    >
+                      Desativado
+                    </span>
+                  )}
+                  {share.pausadoPorPlano && !share.desativado && (
                     <span
                       className="w-fit rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
                       data-testid="detalhes-link-pausado"
@@ -512,6 +521,7 @@ function LinkPublicoBloco({
                 >
                   {copiado === share.id ? 'Copiado' : 'Copiar'}
                 </button>
+                {onGerenciar && <AcoesLinkPublico obraId={obraId} share={share} tamanho="xs" />}
               </li>
             );
           })}
