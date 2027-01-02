@@ -7,6 +7,7 @@ import {
   criarFornecedor,
   FornecedorServiceError,
   listarFornecedores,
+  obrasDosFornecedores,
   paraApi,
 } from "@features/xgestao/fornecedores/server/fornecedor-service";
 import { comEnvioUnico } from "@features/xgestao/sincronia/server/envio-unico";
@@ -32,8 +33,9 @@ export async function GET(request: NextRequest) {
   const busca = request.nextUrl.searchParams.get("q")?.slice(0, 80) ?? null;
   try {
     const rows = await listarFornecedores(c.ctx.empreiteiraId, { busca });
+    const emObras = await obrasDosFornecedores(c.ctx.empreiteiraId, rows.map((r) => r.id));
     return json({
-      rows: rows.map((row) => paraApi(row, c.ctx.podeGerenciar)),
+      rows: rows.map((row) => ({ ...paraApi(row, c.ctx.podeGerenciar), obras: emObras.get(row.id) ?? [] })),
       podeGerenciar: c.ctx.podeGerenciar,
     });
   } catch (error) {

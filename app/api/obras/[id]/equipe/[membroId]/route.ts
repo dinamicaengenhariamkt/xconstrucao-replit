@@ -3,7 +3,8 @@ import { dinheiroApiValido } from "@features/xgestao/lib/dinheiro";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@shared/db/db";
-import { obraEquipe, userFiles } from "@shared/db/schema";
+import { obraEquipe, userFiles, xgestaoFornecedores } from "@shared/db/schema";
+import { contextoFornecedores } from "@features/xgestao/fornecedores/server/fornecedor-service";
 import { deleteObject } from "@shared/lib/storage";
 import { requireVerifiedUser, setNoCacheHeaders } from "@features/auth/api/auth-utils";
 import { recordAudit } from "@features/auth/api/audit";
@@ -159,6 +160,34 @@ export async function PATCH(
     return r;
   }
   const updated = gravacao.linha;
+  // XG60 (decisão do Ramon, 01/01/2027) — contato que veio do cadastro de
+  // fornecedores: editar na obra atualiza a ficha do cadastro também. Só os
+  // campos que mudaram nesta edição, só para quem gerencia fornecedores e só
+  // na ficha da própria empresa. Falha aqui não desfaz a edição da obra.
+  let cadastroAtualizado = false;
+  if (ehObraXgestao(access.obra) && updated.fornecedorCatalogoId) {
+    try {
+      const ctxF = await contextoFornecedores(guard.user.id);
+      if (ctxF?.podeGerenciar) {
+        const espelho: Record<string, unknown> = {};
+        const campos = ["nome", "telefone", "email", "registro", "pixChave", "empresa", "documento"] as const;
+        for (const campo of campos) {
+          if ((data as Record<string, unknown>)[campo] !== undefined) espelho[campo] = (updated as Record<string, unknown>)[campo] ?? null;
+        }
+        if (typeof espelho.nome === "string" && espelho.nome.trim() === "") delete espelho.nome;
+        if (Object.keys(espelho).length > 0) {
+          const feito = await db
+            .update(xgestaoFornecedores)
+            .set({ ...espelho, updatedAt: new Date() })
+            .where(and(eq(xgestaoFornecedores.id, updated.fornecedorCatalogoId), eq(xgestaoFornecedores.empreiteiraId, ctxF.empreiteiraId)))
+            .returning({ id: xgestaoFornecedores.id });
+          cadastroAtualizado = feito.length > 0;
+        }
+      }
+    } catch (error) {
+      console.error("[obras/equipe] erro ao atualizar o cadastro do fornecedor:", error);
+    }
+  }
   // EMP-12 — contrato trocado ou removido numa obra do xgestão: o arquivo
   // antigo sai do banco e do R2 (antes ficava órfão, ocupando a quota).
   if (
@@ -175,10 +204,11 @@ export async function PATCH(
   await recordAudit({
     actorId: guard.user.id,
     action: "obras.equipe.update",
-    payload: { obraId: id, membroId, changes: Object.keys(data) },
+    payload: { obraId: id, membroId, changes: Object.keys(data), cadastroAtualizado },
     request,
   });
-  const r = NextResponse.json(podeVerContrato ? updated : ocultarContratoMembro(updated));
+  const resposta = podeVerContrato ? updated : ocultarContratoMembro(updated);
+  const r = NextResponse.json({ ...resposta, cadastroAtualizado });
   setNoCacheHeaders(r);
   return r;
 }

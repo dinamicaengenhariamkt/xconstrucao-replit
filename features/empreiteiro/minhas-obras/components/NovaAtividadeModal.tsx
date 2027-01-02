@@ -146,7 +146,7 @@ export function NovaAtividadeModal({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="w-full max-w-md p-0 flex flex-col gap-0 overflow-hidden">
+      <DialogContent className="w-full max-w-md p-0 flex flex-col gap-0 overflow-hidden [html:has([data-app=xgestao])_&]:lg:max-w-3xl">
         {/* Header */}
         <DialogHeader className="p-6 border-b border-gray-100 dark:border-border shrink-0">
           <div className="flex items-center gap-3">
@@ -171,7 +171,8 @@ export function NovaAtividadeModal({
         {/* Body */}
         <div className="p-6 overflow-y-auto max-h-[70vh]">
           <Form {...form}>
-            <form id="form-atividade" onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
+            {/* XG60 — no xgestão, 2 colunas no computador; progresso e descrição ocupam a largura. */}
+            <form id="form-atividade" onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4 [html:has([data-app=xgestao])_&]:lg:grid [html:has([data-app=xgestao])_&]:lg:grid-cols-2 [html:has([data-app=xgestao])_&]:lg:gap-x-6 [html:has([data-app=xgestao])_&]:lg:[&>*:nth-last-child(-n+2)]:col-span-2">
               {/* Nome */}
               <FormField
                 control={form.control}

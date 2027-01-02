@@ -105,6 +105,27 @@ export function RecorteCapaDialog({
   const [desloc, setDesloc] = useState<Ponto>({ x: 0, y: 0 });
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+  // XG60 — foto que já está no site (capa atual, foto da obra) é baixada numa
+  // requisição própria, sem cache. Antes a tag <img crossOrigin> reaproveitava a
+  // cópia que a página carregou sem CORS e o navegador recusava: "Não foi
+  // possível abrir esta foto". Com o blob local, o canvas recorta sem restrição.
+  const [srcLocal, setSrcLocal] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open || !src) { setSrcLocal(null); return; }
+    if (src.startsWith('blob:') || src.startsWith('data:')) { setSrcLocal(src); return; }
+    let cancelado = false;
+    let criado: string | null = null;
+    setSrcLocal(null);
+    fetch(src, { mode: 'cors', cache: 'no-store', credentials: 'omit' })
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+      .then((blob) => {
+        if (cancelado) return;
+        criado = URL.createObjectURL(blob);
+        setSrcLocal(criado);
+      })
+      .catch(() => { if (!cancelado) setErro('Não foi possível abrir esta foto. Tente outra ou envie do computador.'); });
+    return () => { cancelado = true; if (criado) URL.revokeObjectURL(criado); };
+  }, [open, src]);
 
   // Cada imagem nova começa centralizada e sem zoom.
   useEffect(() => {
@@ -289,14 +310,16 @@ export function RecorteCapaDialog({
           onWheel={(event) => aplicarZoom(zoom + (event.deltaY < 0 ? 0.1 : -0.1))}
           data-testid="xgestao-recorte-quadro"
         >
-          {src && (
+          {src && !srcLocal && !erro && (
+            <div className="absolute inset-0 animate-pulse bg-muted" aria-label="Carregando a foto" />
+          )}
+          {srcLocal && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               ref={imagemRef}
-              key={src}
-              src={src}
+              key={srcLocal}
+              src={srcLocal}
               alt="Foto da capa sendo ajustada"
-              crossOrigin={src.startsWith('blob:') ? undefined : 'anonymous'}
               draggable={false}
               onLoad={(event) =>
                 setNatural({

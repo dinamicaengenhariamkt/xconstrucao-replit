@@ -65,6 +65,16 @@ export function IndicadorCard({
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary/70 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
       />
+      {/* XG60 — brilho interno no hover, igual aos cartões dos detalhes da obra. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-primary/[0.04] to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+      />
+      {href && (
+        <span aria-hidden className="pointer-events-none absolute bottom-4 right-4 text-primary opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100">
+          <svg viewBox="0 0 24 24" className="size-5" fill="currentColor"><path d="M16.172 11l-5.364-5.364 1.414-1.414L20 12l-7.778 7.778-1.414-1.414L16.172 13H4v-2z" /></svg>
+        </span>
+      )}
       <div className="flex items-start justify-between gap-2">
         <div className={cn('rounded-lg p-2.5', iconBgColor)}>
           <Icon className="size-5" aria-hidden />

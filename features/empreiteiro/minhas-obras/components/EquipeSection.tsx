@@ -29,6 +29,8 @@ import {
 import { formatCurrency } from '@shared/lib/formatters';
 import { corMembroLegivel } from '@shared/constants/status';
 import { AdicionarMembroModal } from './AdicionarMembroModal';
+import { CARTAO_HOVER } from '@features/xgestao/components/acabamento';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@shared/components/ui/tooltip';
 import { PainelEquipeNaObra, SecaoEquipeObraXgestao } from '@features/xgestao/components/AcessosEquipeObra';
 import { PermissoesMembroModal } from './PermissoesMembroModal';
 import { FichaEmpresaDialog, type FichaEmpresaDados } from '@features/xgestao/fornecedores/components/FichaEmpresaDialog';
@@ -76,6 +78,13 @@ interface MembroCardProps {
   corLegivel?: boolean;
   /** Ajustes 09/12 — abre a ficha da empresa do prestador. */
   onVerEmpresa?: (m: MembroEquipe) => void;
+  /** XG60 — xgestão: protege o responsável, selo de fornecedor e hover. */
+  xgestao?: boolean;
+}
+
+/** XG60 — entradas montadas pelo servidor (dono e contratante): não se editam pela obra. */
+function ehMembroVirtual(m: MembroEquipe) {
+  return m.id.startsWith('empreiteira-') || m.id.startsWith('contratante-');
 }
 
 function MembroCard({
@@ -88,14 +97,35 @@ function MembroCard({
   onRemover,
   corLegivel = false,
   onVerEmpresa,
+  xgestao = false,
 }: MembroCardProps) {
   const theme = TIPO_THEME[membro.tipo];
   const permBadge = membro.permissao ? PERMISSAO_BADGE[membro.permissao] : null;
+  const protegido = xgestao && ehMembroVirtual(membro);
 
   return (
-    <div className={cn('p-5 rounded-xl border relative', theme.bg, theme.border)}>
+    <div
+      className={cn('p-5 rounded-xl border relative', theme.bg, theme.border, xgestao && CARTAO_HOVER)}
+      data-testid={xgestao ? `membro-card-${membro.id}` : undefined}
+    >
+      {protegido && (
+        <div className="absolute top-4 right-4">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span tabIndex={0} className="inline-flex cursor-help items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary" data-testid="membro-responsavel">
+                Responsável
+              </span>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-60">
+              {membro.id.startsWith('empreiteira-')
+                ? 'É o titular do plano. Os dados ficam em Configurações > Minha empresa.'
+                : 'É o contratante da obra. Os dados vêm do cadastro dele.'}
+            </TooltipContent>
+          </Tooltip>
+        </div>
+      )}
       {/* ⋮ Menu */}
-      {!obraFinalizada && !readOnly && (
+      {!obraFinalizada && !readOnly && !protegido && (
         <div className="absolute top-4 right-4">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -150,7 +180,14 @@ function MembroCard({
           {membro.iniciais}
         </div>
         <div className="flex-1 min-w-0">
-          <p className={cn('text-xs font-medium uppercase tracking-wider', theme.papelColor)}>{membro.papel}</p>
+          <p className={cn('text-xs font-medium uppercase tracking-wider', theme.papelColor)}>
+            {membro.papel}
+            {xgestao && membro.fornecedorCatalogoId && (
+              <span className="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold normal-case tracking-normal text-violet-700 dark:bg-violet-900/30 dark:text-violet-300" data-testid="membro-selo-fornecedor">
+                Fornecedor
+              </span>
+            )}
+          </p>
           <p className="text-sm font-bold text-gray-900 dark:text-foreground truncate">{membro.nome}</p>
         </div>
       </div>
@@ -362,6 +399,7 @@ export function EquipeSection({ obra, readOnly = false }: EquipeSectionProps) {
               onToggleAtivo={handleToggleAtivo}
               onRemover={(m) => openModal('remover', m)}
               corLegivel={Boolean(obra.isObraPropria)}
+              xgestao={Boolean(obra.isObraPropria)}
               onVerEmpresa={verEmpresa}
             />
           ))}

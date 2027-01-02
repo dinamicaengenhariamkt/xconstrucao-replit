@@ -1,19 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import {
-  RiAddLine,
-  RiBriefcase4Line,
-  RiDeleteBinLine,
-  RiEditLine,
-  RiForbidLine,
-  RiArrowGoBackLine,
-  RiMailLine,
-  RiPhoneLine,
-  RiRefreshLine,
-  RiSearchLine,
-  RiStore2Line,
-} from 'react-icons/ri';
+import { RiAddLine, RiBriefcase4Line, RiMailLine, RiPhoneLine, RiRefreshLine, RiSearchLine, RiStore2Line } from 'react-icons/ri';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,6 +20,8 @@ import { Skeleton } from '@shared/components/ui/skeleton';
 import { useToast } from '@shared/hooks/use-toast';
 import { CLASSE_SUBTITULO_PAGINA, CLASSE_TITULO_PAGINA } from '@features/xgestao/components/painel/CabecalhoPagina';
 import { formatarDocumento } from '../documento';
+import { cn } from '@shared/lib/utils';
+import { AnimatePresence, BotaoAcao, CARTAO_HOVER, ItemLista, TrocaSuave } from '@features/xgestao/components/acabamento';
 import { useAtivoFornecedor, useExcluirFornecedor, useFornecedores } from '../hooks';
 import type { FornecedorApi } from '../schema';
 import { FornecedorFormDialog } from './FornecedorFormDialog';
@@ -67,6 +57,13 @@ export function XGestaoFornecedoresView() {
     return rows.filter((f) =>
       [f.nome, f.empresa, f.servico, f.documento].some((v) => normalizar(v).includes(termo)));
   }, [data, busca, situacao]);
+
+  // XG60 — desativar quem está em obra pede confirmação com a lista das obras.
+  const [desativando, setDesativando] = useState<FornecedorApi | null>(null);
+  const pedirMudanca = (f: FornecedorApi) => {
+    if (f.ativo !== false && (f.obras?.length ?? 0) > 0) setDesativando(f);
+    else void mudarSituacao(f);
+  };
 
   async function mudarSituacao(f: FornecedorApi) {
     const reativar = f.ativo === false;
@@ -175,9 +172,12 @@ export function XGestaoFornecedoresView() {
               {busca.trim() ? <>Nenhum fornecedor encontrado para &quot;{busca}&quot;.</> : 'Nenhum fornecedor nesta situação.'}
             </p>
           )}
+          <TrocaSuave chave={situacao}>
           <div className="grid gap-3 lg:grid-cols-2">
+            <AnimatePresence initial={false}>
             {filtrados.map((f) => (
-              <Card key={f.id} data-testid={`xgestao-fornecedor-${f.id}`} className={f.ativo === false ? 'opacity-75' : undefined}>
+              <ItemLista key={f.id} id={f.id}>
+              <Card data-testid={`xgestao-fornecedor-${f.id}`} className={cn('h-full', CARTAO_HOVER, f.ativo === false && 'opacity-80')}>
                 <CardContent className="flex h-full flex-col gap-3 p-4 sm:p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -200,32 +200,16 @@ export function XGestaoFornecedoresView() {
                       )}
                     </div>
                     {podeGerenciar && (
-                      <div className="flex shrink-0 gap-1">
-                        <Button variant="ghost" size="icon" aria-label={`Editar ${f.nome}`} onClick={() => abrirEdicao(f)} data-testid={`xgestao-fornecedor-editar-${f.id}`}>
-                          <RiEditLine />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={f.ativo === false ? `Reativar ${f.nome}` : `Desativar ${f.nome}`}
-                          title={f.ativo === false ? 'Reativar' : 'Desativar (sai da lista de escolha, sem apagar)'}
-                          onClick={() => void mudarSituacao(f)}
+                      <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                        <BotaoAcao tipo="editar" onClick={() => abrirEdicao(f)} dica="Dados, contato e PIX" testId={`xgestao-fornecedor-editar-${f.id}`} />
+                        <BotaoAcao
+                          tipo={f.ativo === false ? 'reativar' : 'desativar'}
+                          onClick={() => pedirMudanca(f)}
                           disabled={ativo.isPending}
-                          data-testid={`xgestao-fornecedor-situacao-${f.id}`}
-                        >
-                          {f.ativo === false ? <RiArrowGoBackLine /> : <RiForbidLine />}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Excluir ${f.nome}`}
-                          title="Excluir do cadastro"
-                          className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/30"
-                          onClick={() => setExcluindo(f)}
-                          data-testid={`xgestao-fornecedor-excluir-${f.id}`}
-                        >
-                          <RiDeleteBinLine />
-                        </Button>
+                          dica={f.ativo === false ? 'Volta a aparecer para escolher nas obras e etapas' : 'Sai da lista de escolha, sem apagar nada'}
+                          testId={`xgestao-fornecedor-situacao-${f.id}`}
+                        />
+                        <BotaoAcao tipo="excluir" onClick={() => setExcluindo(f)} dica="Apaga do cadastro" testId={`xgestao-fornecedor-excluir-${f.id}`} />
                       </div>
                     )}
                   </div>
@@ -236,10 +220,21 @@ export function XGestaoFornecedoresView() {
                     {f.registro && <span>{f.registro}</span>}
                   </div>
                   {f.observacao && <p className="whitespace-pre-line text-xs text-muted-foreground [overflow-wrap:anywhere]">{f.observacao}</p>}
+                  {(f.obras?.length ?? 0) > 0 && (
+                    <p className="mt-auto flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" data-testid={`xgestao-fornecedor-obras-${f.id}`}>
+                      <span className="rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary">
+                        {f.obras!.length === 1 ? 'Em 1 obra' : `Em ${f.obras!.length} obras`}
+                      </span>
+                      <span className="truncate">{f.obras!.slice(0, 2).map((o) => o.nome).join(', ')}{f.obras!.length > 2 ? '…' : ''}</span>
+                    </p>
+                  )}
                 </CardContent>
               </Card>
+              </ItemLista>
             ))}
+            </AnimatePresence>
           </div>
+          </TrocaSuave>
           {isFetching && <p className="text-xs text-muted-foreground">Atualizando…</p>}
         </section>
       )}
@@ -257,6 +252,9 @@ export function XGestaoFornecedoresView() {
             <AlertDialogTitle>Excluir {excluindo?.nome} do cadastro?</AlertDialogTitle>
             <AlertDialogDescription>
               Quem já está na equipe de alguma obra continua lá, com os dados que tem. Só deixa de aparecer na lista para escolher.
+              {(excluindo?.obras?.length ?? 0) > 0
+                ? `Está em ${listaObras(excluindo!.obras!)}. Nas obras ele continua como contato, só deixa de ter ficha no cadastro. `
+                : ''}
               Se ele ainda pode voltar a trabalhar com você, prefira Desativar: some da lista de escolha e dá para reativar depois.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -266,6 +264,39 @@ export function XGestaoFornecedoresView() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <AlertDialog open={desativando !== null} onOpenChange={(open) => { if (!open) setDesativando(null); }}>
+        <AlertDialogContent data-testid="xgestao-fornecedor-desativar-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Desativar {desativando?.nome}?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3 text-sm text-muted-foreground">
+                <p>Ele está em {desativando?.obras?.length === 1 ? '1 obra' : `${desativando?.obras?.length ?? 0} obras`}:</p>
+                <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg bg-muted/50 p-3">
+                  {desativando?.obras?.map((o) => <li key={o.id} className="truncate font-medium text-foreground">{o.nome}</li>)}
+                </ul>
+                <p>Nessas obras ele continua como está, com o histórico. Só sai da lista para escolher em obras e etapas novas. Dá para reativar quando quiser.</p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-amber-600 text-white hover:bg-amber-700"
+              onClick={() => { const f = desativando; setDesativando(null); if (f) void mudarSituacao(f); }}
+              data-testid="xgestao-fornecedor-desativar-confirmar"
+            >
+              Desativar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
+}
+
+/** "Obra A", "Obra A e Obra B" ou "Obra A, Obra B e mais 3 obras". */
+function listaObras(obras: Array<{ nome: string }>): string {
+  if (obras.length === 1) return obras[0].nome;
+  if (obras.length === 2) return `${obras[0].nome} e ${obras[1].nome}`;
+  return `${obras[0].nome}, ${obras[1].nome} e mais ${obras.length - 2} ${obras.length - 2 === 1 ? 'obra' : 'obras'}`;
 }

@@ -1,18 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  RiAddLine,
-  RiEditLine,
-  RiMailSendLine,
-  RiRefreshLine,
-  RiShieldUserLine,
-  RiTeamLine,
-  RiUserForbidLine,
-  RiWhatsappLine,
-  RiFileCopyLine,
-  RiCheckLine,
-} from 'react-icons/ri';
+import { RiAddLine, RiMailSendLine, RiRefreshLine, RiShieldUserLine, RiTeamLine, RiWhatsappLine, RiFileCopyLine, RiCheckLine } from 'react-icons/ri';
 import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@shared/components/ui/card';
@@ -35,6 +24,7 @@ import { Skeleton } from '@shared/components/ui/skeleton';
 import type { AreaXgestao, CategoriaFinanceiroRestrita } from '@features/xgestao/equipe/permissions';
 import { equipeLotada, type UsoEquipe } from '@features/xgestao/equipe/vagas';
 import { cn } from '@shared/lib/utils';
+import { AnimatePresence, BotaoAcao, CARTAO_HOVER, ItemLista, TrocaSuave } from '@features/xgestao/components/acabamento';
 import { CLASSE_SUBTITULO_PAGINA, CLASSE_TITULO_PAGINA } from '@features/xgestao/components/painel/CabecalhoPagina';
 import {
   formatarTelefoneBR,
@@ -465,6 +455,8 @@ export function XGestaoEquipeView() {
   const { toast } = useToast();
   const [filtro, setFiltro] = useState<FiltroEquipe>('todos');
   const [desativar, setDesativar] = useState<Membro | null>(null);
+  // XG60 — reativar com a equipe cheia: escolher quem sai antes.
+  const [semVaga, setSemVaga] = useState<Membro | null>(null);
   /** Convite recusado porque a pessoa já está na equipe desativada: oferece reativar. */
   const [jaNaEquipe, setJaNaEquipe] = useState<{ membroId: string; status: string } | null>(null);
 
@@ -631,8 +623,8 @@ export function XGestaoEquipeView() {
     }
   }
 
-  async function confirmarDesativar() {
-    const member = desativar;
+  async function confirmarDesativar(alvo?: Membro) {
+    const member = alvo ?? desativar;
     if (!member) return;
     setDesativar(null);
     setPendingAction(`${member.id}:revogar`);
@@ -743,9 +735,11 @@ export function XGestaoEquipeView() {
               );
             })}
           </div>
+          <TrocaSuave chave={filtro} className="space-y-3">
           {data && data.rows.filter((m) => passaNoFiltro(m.status, filtro)).length === 0 && (
             <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Ninguém nesta situação.</p>
           )}
+          <AnimatePresence initial={false}>
           {data?.rows.filter((member) => passaNoFiltro(member.status, filtro)).map((member) => {
             const status = member.status.toLowerCase();
             const busy = pendingAction?.startsWith(`${member.id}:`) ?? false;
@@ -753,7 +747,8 @@ export function XGestaoEquipeView() {
               ? 'Acesso completo'
               : AREAS.filter((area) => member.areasPermitidas?.includes(area.id)).map((area) => area.label).join(', ') || 'Nenhuma área liberada';
             return (
-              <Card key={member.id} className={isRevoked(member.status) ? 'opacity-75' : ''}>
+              <ItemLista key={member.id} id={member.id}>
+              <Card className={cn(CARTAO_HOVER, isRevoked(member.status) && 'opacity-80')}>
                 <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -778,9 +773,7 @@ export function XGestaoEquipeView() {
                   </div>
                   <div className="flex flex-wrap gap-2 sm:justify-end">
                     {!isRevoked(member.status) && (
-                      <Button variant="outline" size="sm" onClick={() => openEdit(member)} disabled={busy || data.usoEquipe.limite === 0}>
-                        <RiEditLine /> Editar
-                      </Button>
+                      <BotaoAcao tipo="editar" onClick={() => openEdit(member)} disabled={busy || data.usoEquipe.limite === 0} dica="Nome, papel, áreas do sistema e obras" />
                     )}
                     {isPending(member.status) && (
                       <Button variant="outline" size="sm" onClick={() => void runMemberAction(member, 'reenviar')} disabled={busy || data.usoEquipe.limite === 0}>
@@ -799,25 +792,39 @@ export function XGestaoEquipeView() {
                       </Button>
                     )}
                     {!isRevoked(member.status) && (
-                      <Button variant="ghost" size="sm" className="text-destructive hover:bg-red-50 hover:text-destructive dark:hover:bg-red-950/30" onClick={() => setDesativar(member)} disabled={busy || data.usoEquipe.limite === 0}>
-                        <RiUserForbidLine /> {pendingAction === `${member.id}:revogar` ? 'Desativando…' : 'Desativar acesso'}
-                      </Button>
+                      <BotaoAcao
+                        tipo="desativar"
+                        rotulo="Desativar acesso"
+                        carregando={pendingAction === `${member.id}:revogar` && 'Desativando…'}
+                        onClick={() => setDesativar(member)}
+                        disabled={busy || data.usoEquipe.limite === 0}
+                        dica="A pessoa deixa de entrar. O histórico fica e a vaga é liberada."
+                        testId={`xgestao-membro-desativar-${member.id}`}
+                      />
                     )}
                     {isRevoked(member.status) && (
-                      <Button variant="outline" size="sm" onClick={() => void reativar(member.id, member.nome)} disabled={busy || equipeLotada(data.usoEquipe)} data-testid={`xgestao-membro-reativar-${member.id}`}>
-                        <RiRefreshLine /> {pendingAction === `${member.id}:reativar` ? 'Reativando…' : 'Reativar'}
-                      </Button>
+                      <BotaoAcao
+                        tipo="reativar"
+                        carregando={pendingAction === `${member.id}:reativar` && 'Reativando…'}
+                        onClick={() => (equipeLotada(data.usoEquipe) ? setSemVaga(member) : void reativar(member.id, member.nome))}
+                        disabled={busy}
+                        dica={equipeLotada(data.usoEquipe) ? 'Equipe completa: escolha quem sai para liberar a vaga' : 'Volta a entrar com o mesmo e-mail e ocupa 1 vaga'}
+                        testId={`xgestao-membro-reativar-${member.id}`}
+                      />
                     )}
                   </div>
                 </CardContent>
               </Card>
+              </ItemLista>
             );
           })}
+          </AnimatePresence>
+          </TrocaSuave>
         </section>
       )}
 
       <Dialog open={formOpen} onOpenChange={(open) => { if (!saving) setFormOpen(open); }}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl lg:max-w-5xl">
           <DialogHeader>
             <DialogTitle>{editing ? `Editar ${editing.nome}` : 'Convidar pessoa'}</DialogTitle>
             <DialogDescription>
@@ -825,6 +832,9 @@ export function XGestaoEquipeView() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={saveMember} className="space-y-5">
+            {/* XG60 — no computador: dados à esquerda, acessos à direita. */}
+            <div className="space-y-5 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-8 lg:space-y-0">
+            <div className="space-y-5" data-testid="xgestao-membro-coluna-dados">
             {editing && (
               <div className="grid gap-4 sm:grid-cols-2" data-testid="xgestao-membro-dados">
                 <div className="space-y-1.5">
@@ -893,7 +903,12 @@ export function XGestaoEquipeView() {
                 <option value="gestor">Gestor</option>
                 <option value="colaborador">Colaborador</option>
               </select>
+              <p className="text-xs text-muted-foreground">
+                {form.papel === 'gestor' ? 'Gestor acessa e edita todas as obras da empresa.' : 'Colaborador acessa só as obras que você liberar.'}
+              </p>
             </div>
+            </div>
+            <div className="space-y-5 lg:max-h-[62vh] lg:overflow-y-auto lg:rounded-xl lg:border lg:border-border lg:bg-muted/20 lg:p-4" data-testid="xgestao-membro-coluna-acessos">
             {editing && (
               <AreaAccessEditor
                 value={form}
@@ -908,6 +923,8 @@ export function XGestaoEquipeView() {
             ) : (
               <WorkAccessEditor obras={data.obras} value={form.obras} onChange={(obras) => setForm((current) => ({ ...current, obras }))} />
             ))}
+            </div>
+            </div>
             {formError && (
               <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive/5 p-2 text-sm text-destructive" data-testid="xgestao-membro-erro">
                 <span>{formError}</span>
@@ -927,6 +944,55 @@ export function XGestaoEquipeView() {
       </Dialog>
 
       <ConviteProntoDialog convite={convitePronto} onClose={() => setConvitePronto(null)} />
+
+      {/* XG60 — reativar com a equipe cheia: libera a vaga ali mesmo. */}
+      <Dialog open={semVaga !== null} onOpenChange={(open) => { if (!open) setSemVaga(null); }}>
+        <DialogContent className="sm:max-w-lg" data-testid="xgestao-reativar-sem-vaga">
+          <DialogHeader>
+            <DialogTitle>Equipe completa</DialogTitle>
+            <DialogDescription>
+              {data ? `As ${data.usoEquipe.limite} vagas do plano estão em uso (você incluído). ` : ''}
+              Para reativar {semVaga?.nome}, desative alguém abaixo ou escolha um plano com mais vagas.
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="max-h-72 space-y-2 overflow-y-auto" aria-label="Pessoas que ocupam vaga">
+            <AnimatePresence initial={false}>
+              {data?.rows.filter((m) => !isRevoked(m.status)).map((m) => (
+                <ItemLista key={m.id} id={m.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{m.nome}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {ROLE_LABEL[m.papel] ?? m.papel} · {isPending(m.status) ? 'convite pendente' : 'ativo'}
+                    </p>
+                  </div>
+                  <BotaoAcao
+                    tipo="desativar"
+                    sempreComTexto
+                    carregando={pendingAction === `${m.id}:revogar` && 'Desativando…'}
+                    disabled={pendingAction !== null}
+                    onClick={() => void confirmarDesativar(m)}
+                    testId={`xgestao-sem-vaga-desativar-${m.id}`}
+                  />
+                </ItemLista>
+              ))}
+            </AnimatePresence>
+          </ul>
+          <DialogFooter className="gap-2 sm:justify-between">
+            <Button type="button" variant="ghost" asChild><a href="/xgestao/configuracoes?tab=plano">Ver planos</a></Button>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={() => setSemVaga(null)}>Cancelar</Button>
+              <Button
+                type="button"
+                disabled={!data || equipeLotada(data.usoEquipe) || pendingAction !== null}
+                onClick={() => { const m = semVaga; setSemVaga(null); if (m) void reativar(m.id, m.nome); }}
+                data-testid="xgestao-sem-vaga-reativar"
+              >
+                {data && equipeLotada(data.usoEquipe) ? 'Libere 1 vaga' : `Reativar ${semVaga?.nome.split(' ')[0] ?? ''}`}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* XG58 — confirmação própria (nada de caixa do navegador). */}
       <AlertDialog open={desativar !== null} onOpenChange={(open) => { if (!open) setDesativar(null); }}>

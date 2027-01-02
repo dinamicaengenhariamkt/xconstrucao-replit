@@ -456,6 +456,10 @@ export async function listarAcessosObra(empreiteiraId: string, obraId: string) {
       papel: xgestaoMembros.papel,
       status: xgestaoMembros.status,
       permissao: xgestaoMembroObras.permissao,
+      // XG60 — "Ver detalhes" na obra.
+      telefone: users.phone,
+      desde: xgestaoMembros.criadoEm,
+      obrasLiberadas: sql<number>`(select count(*) from xgestao_membro_obras mo where mo.membro_id = ${xgestaoMembros.id})::int`,
     })
     .from(xgestaoMembros)
     .innerJoin(users, eq(users.id, xgestaoMembros.userId))

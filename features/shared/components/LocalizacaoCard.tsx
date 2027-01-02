@@ -16,6 +16,8 @@ interface Localizacao {
 interface LocalizacaoCardProps {
   localizacao: Localizacao;
   luminous?: boolean;
+  /** XG60 — ajuste de layout vindo do chamador (ex.: altura igual à do vizinho). */
+  className?: string;
   /**
    * XG12 — editar o endereço sem sair da obra. Opcional de propósito: o
    * contratante e o link público consomem este card em leitura pura e não
@@ -35,7 +37,7 @@ function preenchido(v?: string | null): v is string {
   return typeof v === 'string' && /[\p{L}\p{N}]/u.test(v);
 }
 
-export function LocalizacaoCard({ localizacao, luminous = false, onEditar }: LocalizacaoCardProps) {
+export function LocalizacaoCard({ localizacao, luminous = false, onEditar, className }: LocalizacaoCardProps) {
   // Rua + número (ex.: "Rua X, 123") dá ao Google Maps o ponto mais preciso.
   const ruaComNumero = localizacao.numero
     ? [localizacao.rua, localizacao.numero].filter(Boolean).join(', ')
@@ -64,6 +66,7 @@ export function LocalizacaoCard({ localizacao, luminous = false, onEditar }: Loc
         luminous
           ? 'luminous-section'
           : 'border border-gray-100 dark:border-border shadow-sm',
+        className,
       )}
       data-tour="localizacao-obra"
     >

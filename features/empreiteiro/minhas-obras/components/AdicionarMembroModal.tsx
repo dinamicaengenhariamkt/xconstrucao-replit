@@ -196,6 +196,13 @@ export function AdicionarMembroModal({
       documento: '',
     },
   });
+  // XG60 — o botão só liga quando há o que enviar: nome no cadastro novo;
+  // na edição, algum campo, o fornecedor escolhido ou o contrato mudou.
+  const nomeDigitado = form.watch('nome');
+  const contratoOriginal = membro?.contratoFileId ?? null;
+  const semAlteracao = isEdit
+    ? !form.formState.isDirty && catalogoId === (membro?.fornecedorCatalogoId ?? null) && (contrato?.fileId ?? null) === contratoOriginal
+    : !(nomeDigitado ?? '').trim();
 
   const tipoValue = form.watch('tipo');
   const nomeValue = form.watch('nome');
@@ -445,6 +452,19 @@ export function AdicionarMembroModal({
           ) : (
           <Form {...form}>
             <form id="form-membro" onSubmit={form.handleSubmit(onSubmit)} className={cn('flex flex-col gap-4', painelEquipe && 'lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-4')}>
+              {/* XG60 — deixa claro para quem é esta aba. */}
+              {cadastroFornecedores && !isEdit && (
+                <p className="rounded-lg bg-primary/5 p-3 text-xs leading-relaxed text-gray-600 dark:text-slate-300 lg:col-span-2" data-testid="membro-aba-contato-explica">
+                  <span className="font-semibold text-gray-900 dark:text-foreground">Contatos da obra que não entram no sistema:</span>{' '}
+                  cliente, arquiteto, prestador, loja de material. Você guarda telefone, e-mail, PIX e contrato; eles não recebem login.
+                  {painelEquipe ? ' Para quem usa o xgestão, use a aba Equipe da empresa.' : ''}
+                </p>
+              )}
+              {cadastroFornecedores && isEdit && membro?.fornecedorCatalogoId && (
+                <p className="rounded-lg bg-violet-50 p-3 text-xs text-violet-800 dark:bg-violet-950/30 dark:text-violet-200 lg:col-span-2" data-testid="membro-edita-cadastro">
+                  Este contato veio do cadastro de fornecedores. Nome, telefone, e-mail, PIX e empresa alterados aqui também atualizam o cadastro.
+                </p>
+              )}
               {/* Ajustes 09/12 — escolher do cadastro de fornecedores. */}
               {cadastroFornecedores && !isEdit && catalogo.length > 0 && (
                 <div className="space-y-1.5 rounded-lg border border-dashed border-gray-200 p-3 dark:border-border lg:col-span-2">
@@ -803,7 +823,7 @@ export function AdicionarMembroModal({
 
               {/* Ajustes 09/12 — guardar no cadastro para usar em outras obras. */}
               {cadastroFornecedores && podeSalvarNoCadastro && !catalogoId && (
-                <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 p-3 text-sm dark:border-border">
+                <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 p-3 text-sm transition-colors hover:border-primary/40 hover:bg-primary/5 dark:border-border lg:col-span-2">
                   <Checkbox
                     checked={salvarNoCadastro}
                     onCheckedChange={(v) => setSalvarNoCadastro(v === true)}
@@ -813,7 +833,7 @@ export function AdicionarMembroModal({
                   <span>
                     <span className="font-medium text-gray-900 dark:text-foreground">Salvar no cadastro de fornecedores</span>
                     <span className="block text-xs text-gray-500 dark:text-muted-foreground">
-                      Para escolher da lista nas próximas obras.
+                      Marcado, fica disponível para escolher em outras obras e nas etapas. Desmarcado, vale só para esta obra.
                     </span>
                   </span>
                 </label>
@@ -832,7 +852,13 @@ export function AdicionarMembroModal({
             Cancelar
           </Button>
           {form.formState.errors.root?.message && <p role="alert" className="text-sm text-destructive">{form.formState.errors.root.message}</p>}
-          <Button type="submit" form="form-membro" disabled={moedaXgestao && form.formState.isSubmitting}>
+          <Button
+            type="submit"
+            form="form-membro"
+            disabled={(moedaXgestao && form.formState.isSubmitting) || (cadastroFornecedores && semAlteracao)}
+            title={cadastroFornecedores && semAlteracao ? (isEdit ? 'Altere algum campo para salvar' : 'Preencha o nome para adicionar') : undefined}
+            data-testid="membro-enviar"
+          >
             {isEdit ? 'Salvar alterações' : 'Adicionar membro'}
           </Button>
           </>)}

@@ -134,14 +134,14 @@ export function FornecedorFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg" data-testid="xgestao-fornecedor-form">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg lg:max-w-3xl" data-testid="xgestao-fornecedor-form">
         <DialogHeader>
           <DialogTitle>{fornecedor ? 'Editar fornecedor' : 'Novo fornecedor'}</DialogTitle>
           <DialogDescription>
             Cadastre uma vez e escolha da lista em qualquer obra, na equipe ou no serviço de uma etapa.
           </DialogDescription>
         </DialogHeader>
-        <form id="form-fornecedor" onSubmit={enviar} className="min-w-0 space-y-4">
+        <form id="form-fornecedor" onSubmit={enviar} className="min-w-0 space-y-4 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-4 lg:space-y-0">
           <div className="space-y-1.5">
             <Label htmlFor="fornecedor-documento">CNPJ ou CPF <span className="font-normal text-muted-foreground">(opcional)</span></Label>
             <div className="flex gap-2">
@@ -166,7 +166,7 @@ export function FornecedorFormDialog({
               {aviso || 'Com o CNPJ, buscamos a razão social e o contato na Receita.'}
             </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:contents">
             <div className="space-y-1.5">
               <Label htmlFor="fornecedor-nome">Nome</Label>
               <Input id="fornecedor-nome" placeholder="Ex: Jefferson" data-testid="xgestao-fornecedor-nome" {...campo('nome')} />
@@ -180,7 +180,7 @@ export function FornecedorFormDialog({
             <Label htmlFor="fornecedor-empresa">Empresa <span className="font-normal text-muted-foreground">(opcional)</span></Label>
             <Input id="fornecedor-empresa" placeholder="Razão social ou nome fantasia" data-testid="xgestao-fornecedor-empresa" {...campo('empresa')} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:contents">
             <div className="space-y-1.5">
               <Label htmlFor="fornecedor-telefone">Telefone <span className="font-normal text-muted-foreground">(opcional)</span></Label>
               <Input id="fornecedor-telefone" inputMode="tel" placeholder="(11) 99999-9999" data-testid="xgestao-fornecedor-telefone" {...campo('telefone')} />
@@ -190,7 +190,7 @@ export function FornecedorFormDialog({
               <Input id="fornecedor-email" type="email" placeholder="contato@empresa.com" data-testid="xgestao-fornecedor-email" {...campo('email')} />
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:contents">
             <div className="space-y-1.5">
               <Label htmlFor="fornecedor-pix">Chave PIX <span className="font-normal text-muted-foreground">(opcional)</span></Label>
               <Input id="fornecedor-pix" placeholder="CNPJ, e-mail, telefone ou aleatória" data-testid="xgestao-fornecedor-pix" {...campo('pixChave')} />
@@ -200,11 +200,11 @@ export function FornecedorFormDialog({
               <Input id="fornecedor-registro" placeholder="Ex: CREA-SP 123456-D" data-testid="xgestao-fornecedor-registro" {...campo('registro')} />
             </div>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 lg:col-span-2">
             <Label htmlFor="fornecedor-observacao">Observação <span className="font-normal text-muted-foreground">(opcional)</span></Label>
             <Textarea id="fornecedor-observacao" rows={3} data-testid="xgestao-fornecedor-observacao" {...campo('observacao')} />
           </div>
-          {erro && <p role="alert" className="text-sm text-destructive" data-testid="xgestao-fornecedor-erro">{erro}</p>}
+          {erro && <p role="alert" className="text-sm text-destructive lg:col-span-2" data-testid="xgestao-fornecedor-erro">{erro}</p>}
         </form>
         <DialogFooter className="gap-2 sm:gap-2">
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>

@@ -19,6 +19,7 @@ const LIBERADOS = new Set([
   'features/auth/utils/authenticated-fetch.ts', // fetchSeguro, com fetch só para Request
   'features/admin/components/ImpersonationBanner.tsx', // consulta silenciosa do "Ver como"
   'features/observabilidade/lib/navegador.ts', // envia a medição ao SigNoz, não fala com a nossa API
+  'features/xgestao/components/RecorteCapaDialog.tsx', // XG60: baixa a foto do armazenamento (R2) para o recorte, sem cookie; não fala com a nossa API
   'features/observabilidade/server/servidor.ts', // idem, pelo servidor
 ]);
 

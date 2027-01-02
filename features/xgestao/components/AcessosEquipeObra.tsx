@@ -1,10 +1,13 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { RiCloseLine, RiGroupLine, RiShieldUserLine, RiUserAddLine, RiUserUnfollowLine } from 'react-icons/ri';
+import { RiCloseLine, RiEyeLine, RiGroupLine, RiMailLine, RiPhoneLine, RiShieldUserLine, RiUserAddLine, RiUserUnfollowLine } from 'react-icons/ri';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@shared/components/ui/sheet';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@shared/components/ui/tooltip';
+import { CARTAO_DESTAQUE, CARTAO_HOVER, Dica } from '@features/xgestao/components/acabamento';
 import { Button } from '@shared/components/ui/button';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import {
@@ -38,6 +41,15 @@ type Acesso = {
   papel: 'gestor' | 'colaborador';
   status: string;
   acesso: 'todas' | Permissao | null;
+  /** XG60 — para o "Ver detalhes". */
+  telefone?: string | null;
+  desde?: string | null;
+  obrasLiberadas?: number;
+};
+
+const DICA_PERMISSAO: Record<Permissao, string> = {
+  visualizar: 'Vê tudo da obra, sem alterar nada.',
+  editar: 'Vê e registra: etapas, fotos, diário, ocorrências e documentos.',
 };
 
 const CORES = ['bg-sky-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500', 'bg-teal-500'];
@@ -87,8 +99,9 @@ function Segmentado({ valor, onChange, disabled, rotulo }: { valor: Permissao | 
   return (
     <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5" role="group" aria-label={rotulo}>
       {(['visualizar', 'editar'] as const).map((v) => (
+        <Tooltip key={v}>
+        <TooltipTrigger asChild>
         <button
-          key={v}
           type="button"
           disabled={disabled}
           aria-pressed={valor === v}
@@ -100,6 +113,9 @@ function Segmentado({ valor, onChange, disabled, rotulo }: { valor: Permissao | 
         >
           {v === 'visualizar' ? 'Vê' : 'Edita'}
         </button>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-56">{DICA_PERMISSAO[v]}</TooltipContent>
+        </Tooltip>
       ))}
     </div>
   );
@@ -111,6 +127,7 @@ export function PainelEquipeNaObra({ obraId, readOnly = false }: { obraId: strin
   const { toast } = useToast();
   const acessos = useAcessosEquipeObra(obraId, dono);
   const [tirar, setTirar] = useState<Acesso | null>(null);
+  const [detalhe, setDetalhe] = useState<Acesso | null>(null);
   const [salvando, setSalvando] = useState<string | null>(null);
 
   const mudar = useMutation({
@@ -167,16 +184,24 @@ export function PainelEquipeNaObra({ obraId, readOnly = false }: { obraId: strin
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: -12 }}
       transition={{ duration: 0.18 }}
-      className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3"
+      className={cn('group flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3', CARTAO_HOVER)}
       data-testid={`xgestao-obra-acesso-${p.membroId}`}
     >
+      <button
+        type="button"
+        onClick={() => setDetalhe(p)}
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        aria-label={`Ver detalhes de ${p.nome}`}
+        data-testid={`xgestao-obra-acesso-detalhes-${p.membroId}`}
+      >
       <Avatar p={p} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{p.nome}</p>
+        <p className="flex items-center gap-1.5 truncate text-sm font-semibold">{p.nome}<RiEyeLine className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" aria-hidden /></p>
         <p className="truncate text-xs text-muted-foreground">
           {p.papel === 'gestor' ? 'Gestor' : 'Colaborador'} · {p.status === 'convidado' ? 'convite pendente' : p.email}
         </p>
       </div>
+      </button>
       {conteudo}
     </motion.li>
   );
@@ -186,6 +211,7 @@ export function PainelEquipeNaObra({ obraId, readOnly = false }: { obraId: strin
       <section>
         <h5 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
           <span className="size-2 rounded-full bg-emerald-500" aria-hidden /> Nesta obra ({naObra.length})
+          <Dica texto="Pessoas da equipe que já acessam esta obra. Troque entre Vê e Edita ou remova o acesso." />
         </h5>
         {naObra.length === 0 ? (
           <p className="rounded-xl bg-muted/50 p-3 text-xs text-muted-foreground">Ninguém da equipe acessa esta obra ainda (além de você).</p>
@@ -193,7 +219,12 @@ export function PainelEquipeNaObra({ obraId, readOnly = false }: { obraId: strin
           <ul className="grid gap-2 md:grid-cols-2">
             <AnimatePresence initial={false}>
               {naObra.map((p) => linha(p, p.acesso === 'todas' ? (
-                <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">Todas as obras</span>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span tabIndex={0} className="cursor-help rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">Todas as obras</span>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-60">Gestor acessa e edita todas as obras da empresa. Para limitar, troque o papel para Colaborador em Equipe.</TooltipContent>
+                </Tooltip>
               ) : readOnly ? (
                 <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                   {p.acesso === 'editar' ? 'Edita' : 'Vê'}
@@ -206,16 +237,21 @@ export function PainelEquipeNaObra({ obraId, readOnly = false }: { obraId: strin
                     disabled={salvando === p.membroId}
                     onChange={(v) => { if (v !== p.acesso) void aplicar(p, v, 'Permissão alterada'); }}
                   />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-8 text-red-600 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/30"
-                    aria-label={`Tirar o acesso de ${p.nome}`}
-                    onClick={() => setTirar(p)}
-                  >
-                    <RiUserUnfollowLine />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 text-red-600 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/30"
+                        aria-label={`Remover o acesso de ${p.nome}`}
+                        onClick={() => setTirar(p)}
+                      >
+                        <RiUserUnfollowLine />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Remover acesso a esta obra</TooltipContent>
+                  </Tooltip>
                 </div>
               )))}
             </AnimatePresence>
@@ -227,6 +263,7 @@ export function PainelEquipeNaObra({ obraId, readOnly = false }: { obraId: strin
         <section>
           <h5 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
             <span className="size-2 rounded-full bg-gray-400" aria-hidden /> Disponíveis ({disponiveis.length})
+            <Dica texto="Colaboradores da sua equipe que ainda não acessam esta obra. Escolha Só ver ou Ver e editar para incluir." />
           </h5>
           {disponiveis.length === 0 ? (
             <p className="rounded-xl bg-muted/50 p-3 text-xs text-muted-foreground">
@@ -255,17 +292,60 @@ export function PainelEquipeNaObra({ obraId, readOnly = false }: { obraId: strin
       <AlertDialog open={tirar !== null} onOpenChange={(v) => { if (!v) setTirar(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Tirar o acesso de {tirar?.nome}?</AlertDialogTitle>
+            <AlertDialogTitle>Remover o acesso de {tirar?.nome}?</AlertDialogTitle>
             <AlertDialogDescription>A pessoa deixa de ver esta obra. Ela continua na equipe e nas outras obras liberadas.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction className="bg-red-600 text-white hover:bg-red-700" onClick={() => { const p = tirar; setTirar(null); if (p) void aplicar(p, null, 'Acesso removido'); }}>
-              Tirar acesso
+              Remover acesso
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* XG60 — ver detalhes da pessoa sem sair da obra. */}
+      <Sheet open={detalhe !== null} onOpenChange={(v) => { if (!v) setDetalhe(null); }}>
+        <SheetContent className="w-full sm:max-w-md" data-testid="xgestao-obra-pessoa-detalhes">
+          {detalhe && (
+            <>
+              <SheetHeader className="text-left">
+                <div className="mb-2 flex items-center gap-3">
+                  <Avatar p={detalhe} />
+                  <div className="min-w-0">
+                    <SheetTitle className="truncate">{detalhe.nome}</SheetTitle>
+                    <SheetDescription>{detalhe.papel === 'gestor' ? 'Gestor' : 'Colaborador'} da equipe</SheetDescription>
+                  </div>
+                </div>
+              </SheetHeader>
+              <dl className="mt-4 space-y-3 text-sm">
+                <div className="flex items-center gap-2"><RiMailLine className="text-muted-foreground" aria-hidden /><span className="break-all">{detalhe.email}</span></div>
+                {detalhe.telefone && <div className="flex items-center gap-2"><RiPhoneLine className="text-muted-foreground" aria-hidden />{detalhe.telefone}</div>}
+                <div className="rounded-xl bg-muted/50 p-3">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Nesta obra</dt>
+                  <dd className="mt-1 font-semibold">
+                    {detalhe.acesso === 'todas' ? 'Acessa e edita (gestor)' : detalhe.acesso === 'editar' ? 'Vê e edita' : detalhe.acesso === 'visualizar' ? 'Só vê' : 'Sem acesso'}
+                  </dd>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-muted/50 p-3">
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Situação</dt>
+                    <dd className="mt-1 font-semibold">{detalhe.status === 'convidado' ? 'Convite pendente' : 'Ativo'}</dd>
+                  </div>
+                  <div className="rounded-xl bg-muted/50 p-3">
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Obras</dt>
+                    <dd className="mt-1 font-semibold">{detalhe.acesso === 'todas' ? 'Todas' : `${detalhe.obrasLiberadas ?? 0} liberada${(detalhe.obrasLiberadas ?? 0) === 1 ? '' : 's'}`}</dd>
+                  </div>
+                </div>
+                {detalhe.desde && (
+                  <p className="text-xs text-muted-foreground">Na equipe desde {new Date(detalhe.desde).toLocaleDateString('pt-BR')}</p>
+                )}
+              </dl>
+              <Button asChild variant="outline" className="mt-6 w-full"><Link href="/xgestao/equipe">Abrir em Equipe</Link></Button>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
@@ -296,13 +376,23 @@ export function SecaoEquipeObraXgestao({
   const acessos = useAcessosEquipeObra(obraId, dono);
   const naObra = (acessos.data?.rows ?? []).filter((r) => r.acesso !== null).length;
   const [aba, setAba] = useState<'contatos' | 'equipe'>('contatos');
+  // XG60 — o cartão "Equipe da obra" do topo rola até aqui e abre a aba da equipe.
+  useEffect(() => {
+    const abrir = (e: Event) => {
+      const alvo = (e as CustomEvent<string>).detail;
+      if (alvo === 'equipe' && dono) setAba('equipe');
+      else if (alvo === 'contatos') setAba('contatos');
+    };
+    window.addEventListener('xgestao:equipe-obra-aba', abrir);
+    return () => window.removeEventListener('xgestao:equipe-obra-aba', abrir);
+  }, [dono]);
   const abas = [
     { id: 'contatos' as const, rotulo: 'Contatos e fornecedores', qtd: totalContatos },
     ...(dono ? [{ id: 'equipe' as const, rotulo: 'Equipe da empresa', qtd: naObra }] : []),
   ];
 
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm dark:border-border dark:bg-card sm:p-8" data-tour="equipe-obra">
+    <div className={cn(CARTAO_DESTAQUE, 'p-5 sm:p-8')} style={{ scrollMarginTop: 88 }} data-tour="equipe-obra" id="secao-equipe-obra">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden>

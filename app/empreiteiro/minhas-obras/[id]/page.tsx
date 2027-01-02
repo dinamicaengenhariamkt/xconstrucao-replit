@@ -26,7 +26,10 @@ import { OcorrenciasJ06Card } from '@features/obras/medicoes/components/Ocorrenc
 import { TabDisputas, type DisputaAlvoOption } from '@features/disputas/components/TabDisputas';
 import { FotosJ06Card } from '@features/obras/medicoes/components/FotosJ06Card';
 import { useAuthStore } from '@features/auth/store/auth-store';
+import { Button } from '@shared/components/ui/button';
 import { LocalizacaoCard } from '@features/shared/components/LocalizacaoCard';
+import { CARTAO_DESTAQUE, CARTAO_HOVER } from '@features/xgestao/components/acabamento';
+import { RiArrowRightLine, RiDeleteBinLine, RiEditLine, RiLinksLine } from 'react-icons/ri';
 import { RegistrarMedicaoModal } from '@features/empreiteiro/minhas-obras/components/RegistrarMedicaoModal';
 import { cn } from '@shared/lib/utils';
 import React from 'react';
@@ -355,17 +358,29 @@ function KpiCardShell({
   luminous,
   className,
   children,
+  onClick,
+  rotuloAcao,
+  testId,
 }: {
   luminous: boolean;
   className?: string;
   children: React.ReactNode;
+  /** XG60 — cartão que leva a algum lugar da página (aba ou seção). */
+  onClick?: () => void;
+  rotuloAcao?: string;
+  testId?: string;
 }) {
+  const Tag = onClick ? 'button' : 'div';
   return (
-    <div
+    <Tag
+      {...(onClick ? { type: 'button' as const, onClick, 'aria-label': rotuloAcao } : {})}
+      data-testid={testId}
       className={cn(
-        'relative flex flex-col gap-3 rounded-xl border bg-white p-4 shadow-sm transition-all dark:bg-card sm:p-5',
+        'relative flex flex-col gap-3 rounded-xl border bg-white p-4 text-left shadow-sm transition-all dark:bg-card sm:p-5',
+        onClick && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
         luminous
-          ? 'luminous-card group overflow-hidden border-gray-100 hover:bg-gray-50/60 dark:border-border dark:hover:bg-muted/60'
+          // XG60 — mesmo hover dos indicadores do painel: sobe 2px, sombra, linha no topo e brilho interno.
+          ? 'luminous-card group overflow-hidden border-gray-100 hover:border-gray-300 hover:shadow-md motion-safe:hover:-translate-y-0.5 dark:border-border dark:hover:border-slate-500'
           : 'border-gray-100 dark:border-border',
         className,
       )}
@@ -382,9 +397,14 @@ function KpiCardShell({
           />
         </>
       )}
+      {onClick && (
+        <span aria-hidden className="pointer-events-none absolute bottom-4 right-4 z-10 text-primary opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100">
+          <RiArrowRightLine className="size-5" />
+        </span>
+      )}
       {/* Acima dos decorativos: o gradiente de fundo é z-0. */}
       <div className="relative z-10 flex flex-col gap-3">{children}</div>
-    </div>
+    </Tag>
   );
 }
 
@@ -426,13 +446,12 @@ function LinkPublicoBloco({
   onGerenciar?: () => void;
 }) {
   const { data, isLoading, error } = useObraShares(obraId);
+  const { toast } = useToast();
+  const [copiado, setCopiado] = useState<string | null>(null);
   const shareError = error as (Error & { status?: number }) | null;
-  if (shareError?.status === 403 || shareError?.status === 404) return null;
   const shares = data?.shares ?? [];
   // E2E-03 — o pausado pela troca de plano aparece na lista, mas não está ativo.
   const ativos = shares.filter((s) => !s.pausadoPorPlano && !s.desativado).length;
-  const { toast } = useToast();
-  const [copiado, setCopiado] = useState<string | null>(null);
 
   const copiar = async (linkId: string, url: string) => {
     try {
@@ -445,13 +464,24 @@ function LinkPublicoBloco({
     }
   };
 
+  // Depois dos hooks: sair antes deles muda a ordem entre renders.
+  if (shareError?.status === 403 || shareError?.status === 404) return null;
+
+  // XG60 — cartão próprio, ao lado da Localização (antes ficava dentro de
+  // Detalhes da obra). Mesmo cabeçalho do cartão de Localização.
   return (
-    <div
-      className="mt-5 rounded-xl border border-gray-100 bg-gray-50 p-4 dark:border-border dark:bg-muted"
+    <section
+      className={cn(CARTAO_DESTAQUE, 'flex h-full flex-col')}
       data-testid="detalhes-link-publico"
       data-tour="compartilhar-link"
+      aria-labelledby="titulo-links-publicos"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-3 border-b border-gray-100 px-6 py-5 dark:border-border">
+        <div className="rounded-lg bg-primary/10 p-2"><RiLinksLine className="size-5 text-primary" aria-hidden /></div>
+        <div className="min-w-0 flex-1">
+          <h2 id="titulo-links-publicos" className="text-base font-bold text-gray-900 dark:text-foreground">Links públicos</h2>
+          <p className="text-xs text-gray-500 dark:text-muted-foreground">Quem tem o link acompanha a obra sem login</p>
+        </div>
         <span
           className={cn(
             'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
@@ -471,17 +501,18 @@ function LinkPublicoBloco({
         </span>
       </div>
 
+      <div className="flex flex-1 flex-col p-6">
       {shares.length > 0 && (
-        <ul className="mt-3 flex flex-col gap-2">
+        <ul className="flex flex-col gap-3">
           {shares.map((share) => {
             const url = toAbsoluteShareUrl(share);
             return (
               <li
                 key={share.id}
-                className="flex flex-col gap-2 sm:flex-row sm:items-center"
+                className={cn('flex flex-col gap-2 rounded-xl border border-gray-100 bg-white/80 p-3 dark:border-border dark:bg-card/60', CARTAO_HOVER, share.desativado && 'opacity-80')}
                 data-testid={`detalhes-link-${share.id}`}
               >
-                <div className="flex min-w-0 items-baseline gap-2 sm:w-40 sm:shrink-0 sm:flex-col sm:gap-0">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <span className="truncate text-sm font-bold text-gray-900 dark:text-foreground">{share.nome}</span>
                   {share.desativado && (
                     <span
@@ -506,6 +537,7 @@ function LinkPublicoBloco({
                     {share.secoes.pagamentos ? ' · mostra pagamentos' : ''}
                   </span>
                 </div>
+                <div className="flex flex-wrap items-center gap-2">
                 <input
                   readOnly
                   value={url}
@@ -522,41 +554,44 @@ function LinkPublicoBloco({
                   {copiado === share.id ? 'Copiado' : 'Copiar'}
                 </button>
                 {onGerenciar && <AcoesLinkPublico obraId={obraId} share={share} tamanho="xs" />}
+                </div>
               </li>
             );
           })}
         </ul>
       )}
 
-      <p className="mt-3 text-xs text-gray-500 dark:text-muted-foreground">
+      {shares.length === 0 && !isLoading && (
+        <p className="text-sm text-gray-500 dark:text-muted-foreground">Nenhum link ainda. Gere um por pessoa (cliente, arquiteto…) e escolha o que cada uma vê.</p>
+      )}
+      <p className="mt-auto pt-4 text-xs text-gray-500 dark:text-muted-foreground">
         Quem recebe acompanha a obra somente leitura, sem criar conta. {onGerenciar
           ? 'Crie um link por pessoa (cliente, arquiteto…) para escolher o que cada uma vê.'
           : 'Cada link pode mostrar informações diferentes para seu destinatário.'} Valores só aparecem no link com
         Pagamentos ligado; custos, lucro, equipe e o endereço exato nunca são compartilhados.
       </p>
-      {onGerenciar && <button
+      {onGerenciar && <Button
         type="button"
+        variant="outline"
         onClick={onGerenciar}
-        className="mt-3 cursor-pointer text-xs font-semibold text-primary underline underline-offset-2 hover:opacity-80 in-data-[app=xgestao]:pointer-coarse:py-2.5"
+        className="mt-4 w-full gap-2 sm:w-fit"
         data-testid="detalhes-link-gerenciar"
       >
+        <RiLinksLine className="size-4" aria-hidden />
         {shares.length > 0 ? 'Gerenciar links públicos' : 'Gerar link público'}
-      </button>}
-    </div>
+      </Button>}
+      </div>
+    </section>
   );
 }
 
 function DetalhesObraCard({
   obra,
   onEditar,
-  mostrarLinks,
-  onGerenciarLink,
   onExcluir,
 }: {
   obra: MinhaObraDetalhe;
   onEditar?: () => void;
-  mostrarLinks?: boolean;
-  onGerenciarLink?: () => void;
   onExcluir?: () => void;
 }) {
   // O adapter devolve "—" para data ausente; tratar como vazio evita um card
@@ -581,7 +616,7 @@ function DetalhesObraCard({
       // XG13 — `luminous-section` é o acabamento dos cards grandes no resto do
       // produto: borda em gradiente + degradê interno. Este card só existe em obra
       // própria (ver a condição no chamador), então não alcança o marketplace.
-      className="luminous-section rounded-2xl border border-transparent bg-white p-5 shadow-none dark:bg-card sm:p-6"
+      className={cn(CARTAO_DESTAQUE, 'p-5 sm:p-6')}
       aria-labelledby="detalhes-obra-console"
       data-testid="detalhes-obra-card"
       data-tour="detalhes-obra"
@@ -595,19 +630,24 @@ function DetalhesObraCard({
             Estas informações também aparecem para quem abrir o link público.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {onEditar && <button
-            type="button"
-            onClick={onEditar}
-            className="cursor-pointer text-xs font-semibold text-primary underline underline-offset-2 hover:opacity-80 in-data-[app=xgestao]:pointer-coarse:py-2.5"
-            data-testid="detalhes-editar-informacoes"
-          >
-            Editar informações
-          </button>}
-          {/* XG18 — o link "Cadastro completo" saiu junto com a tela `/editar`.
-              Os 14 campos que ela editava vivem nos modais deste console, pelas
-              mesmas funções de `use-editar-obra`; manter os dois caminhos era
-              manter duas portas para o mesmo dado. */}
+        <div className="flex flex-wrap items-center gap-2">
+          {onEditar && (
+            <Button type="button" variant="outline" size="sm" onClick={onEditar} className="gap-1.5" data-testid="detalhes-editar-informacoes">
+              <RiEditLine className="size-4" aria-hidden /> Editar informações
+            </Button>
+          )}
+          {onExcluir && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onExcluir}
+              className="gap-1.5 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/30"
+              data-testid="detalhes-excluir-obra"
+            >
+              <RiDeleteBinLine className="size-4" aria-hidden /> Excluir obra
+            </Button>
+          )}
         </div>
       </div>
 
@@ -629,7 +669,7 @@ function DetalhesObraCard({
           {itens.length > 0 && (
             <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {itens.map((item) => (
-                <div key={item.label} className="rounded-xl bg-gray-50 p-4 dark:bg-muted">
+                <div key={item.label} className="rounded-xl border border-white/60 bg-white/70 p-4 backdrop-blur-sm dark:border-border dark:bg-muted/70">
                   <dt className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-muted-foreground">{item.label}</dt>
                   <dd className="mt-1 text-sm font-semibold text-gray-900 dark:text-foreground">{item.value}</dd>
                 </div>
@@ -639,30 +679,6 @@ function DetalhesObraCard({
         </>
       )}
 
-      {/* Fica fora do `vazio`: o link público independe de a obra ter
-          descrição ou prazos preenchidos. */}
-      {mostrarLinks && <LinkPublicoBloco obraId={obra.id} onGerenciar={onGerenciarLink} />}
-
-      {/*
-        XG18 — a exclusão desce para cá junto com o fim da tela `/editar`, que
-        era seu único ponto de entrada em todo o produto.
-
-        Fica no rodapé, discreta e separada por uma borda: apagar a obra leva
-        junto tarefas, etapas, fotos, diário, documentos e lançamentos, então
-        não pode disputar atenção com "Editar informações". A proteção real
-        continua no diálogo, que exige digitar o nome da obra — um clique
-        acidental não apaga meses de registro.
-      */}
-      {onExcluir && <div className="mt-6 border-t border-gray-100 pt-4 dark:border-border">
-        <button
-          type="button"
-          onClick={onExcluir}
-          className="cursor-pointer text-xs font-semibold text-red-600 underline underline-offset-2 transition-opacity hover:opacity-80 in-data-[app=xgestao]:pointer-coarse:py-2.5 dark:text-red-400"
-          data-testid="detalhes-excluir-obra"
-        >
-          Excluir obra
-        </button>
-      </div>}
     </motion.section>
   );
 }
@@ -831,6 +847,18 @@ export function ObraConsoleView({
   // XG13 — o acabamento luminous é exclusivo do xgestão. O console é o mesmo
   // arquivo do marketplace, que segue com a aparência atual.
   const kpiLuminous = Boolean(obra.isObraPropria);
+  // XG60 — os cartões de indicador levam ao lugar certo da página, com rolagem
+  // suave: Prazo → Cronograma, Problemas → Ocorrências, Equipe → seção Equipe.
+  const irParaAba = (aba: ObraTab) => {
+    const alvo = abasVisiveis.some((t) => t.key === aba) ? aba : abasVisiveis[0]?.key;
+    if (alvo) escolherAba(alvo);
+    requestAnimationFrame(() => medicoesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+  const irParaEquipe = () => {
+    window.dispatchEvent(new CustomEvent('xgestao:equipe-obra-aba', { detail: 'equipe' }));
+    document.getElementById('secao-equipe-obra')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const kpiClicavel = Boolean(obra.isObraPropria);
 
   return (
     <div className="p-4 sm:p-6 lg:p-10 flex flex-col gap-6 sm:gap-8">
@@ -964,7 +992,7 @@ export function ObraConsoleView({
               data-sem-capa={obra.imagemUrl ? undefined : 'true'}
             >
               <IconPhotoCamera className="text-base" />
-              {obra.imagemUrl ? 'Trocar capa' : 'Adicionar capa'}
+              {obra.imagemUrl ? 'Editar capa' : 'Adicionar capa'}
             </button>
           )}
         </div>
@@ -1122,8 +1150,6 @@ export function ObraConsoleView({
         <DetalhesObraCard
           obra={obra}
           onEditar={allowOwnWorkEdit ? () => setShowInfo(true) : undefined}
-          mostrarLinks={linksAreaPermitida}
-          onGerenciarLink={linksAreaPermitida ? (allowOwnWorkEdit ? () => setShowShare(true) : undefined) : undefined}
           onExcluir={allowOwnWorkEdit ? () => setShowExcluir(true) : undefined}
         />
       )}
@@ -1170,6 +1196,9 @@ export function ObraConsoleView({
         <KpiCardShell
           luminous={kpiLuminous}
           className={obra.diasAtraso > 0 ? 'border-l-4 border-l-amber-500' : undefined}
+          onClick={kpiClicavel ? () => irParaAba('cronograma') : undefined}
+          rotuloAcao="Ver o cronograma da obra"
+          testId="kpi-prazo"
         >
           <div className="flex justify-between items-start">
             <div className={kpiIconClasses(kpiLuminous, obra.diasAtraso > 0 ? 'bg-amber-50 text-amber-600 dark:bg-amber-900/20 dark:text-amber-300' : 'bg-success/10 text-success')}>
@@ -1239,7 +1268,12 @@ export function ObraConsoleView({
         )}
 
         {/* Problemas Abertos */}
-        <KpiCardShell luminous={kpiLuminous}>
+        <KpiCardShell
+          luminous={kpiLuminous}
+          onClick={kpiClicavel ? () => irParaAba('ocorrencias') : undefined}
+          rotuloAcao="Ver as ocorrências da obra"
+          testId="kpi-problemas"
+        >
           <div className="flex justify-between items-start">
             <div className={kpiIconClasses(kpiLuminous, 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-300')}>
               <IconErrorOutline />
@@ -1275,7 +1309,12 @@ export function ObraConsoleView({
         </KpiCardShell>
 
         {/* Equipe no Canteiro */}
-        <KpiCardShell luminous={kpiLuminous}>
+        <KpiCardShell
+          luminous={kpiLuminous}
+          onClick={kpiClicavel && equipeAreaPermitida ? irParaEquipe : undefined}
+          rotuloAcao="Ver a equipe da obra"
+          testId="kpi-equipe"
+        >
           <div className="flex justify-between items-start">
             <div className={kpiIconClasses(kpiLuminous, 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-300')}>
               <IconGroups />
@@ -1313,6 +1352,8 @@ export function ObraConsoleView({
       <motion.div
         ref={medicoesSectionRef}
         id="secao-medicoes"
+        // XG60 — a rolagem dos cartões para com folga do cabeçalho fixo.
+        style={{ scrollMarginTop: 88 }}
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
@@ -1483,15 +1524,28 @@ export function ObraConsoleView({
         </motion.div>
       )}
 
-      {/* BLOCO 15: Localização */}
-      {obra.localizacao && (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
-          <LocalizacaoCard
-            localizacao={obra.localizacao}
-            onEditar={
-              allowOwnWorkEdit && obra.isObraPropria ? () => setShowLocal(true) : undefined
-            }
-          />
+      {/* BLOCO 15: Localização | XG60 — Links públicos ao lado (50/50 no computador). */}
+      {(obra.localizacao || (obra.isObraPropria && linksAreaPermitida)) && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.45 }}
+          className={cn(
+            obra.isObraPropria && linksAreaPermitida && obra.localizacao && 'grid items-stretch gap-6 lg:grid-cols-2',
+          )}
+        >
+          {obra.localizacao && (
+            <LocalizacaoCard
+              localizacao={obra.localizacao}
+              className={obra.isObraPropria ? 'h-full' : undefined}
+              onEditar={
+                allowOwnWorkEdit && obra.isObraPropria ? () => setShowLocal(true) : undefined
+              }
+            />
+          )}
+          {obra.isObraPropria && linksAreaPermitida && (
+            <LinkPublicoBloco obraId={obra.id} onGerenciar={allowOwnWorkEdit ? () => setShowShare(true) : undefined} />
+          )}
         </motion.div>
       )}
 

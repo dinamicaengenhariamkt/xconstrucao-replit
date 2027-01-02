@@ -1,8 +1,8 @@
 import 'server-only';
 
-import { and, asc, eq, ilike, or } from 'drizzle-orm';
+import { and, asc, eq, ilike, inArray, or } from 'drizzle-orm';
 import { db } from '@shared/db/db';
-import { xgestaoFornecedores, type XgestaoFornecedor } from '@shared/db/schema';
+import { obraEquipe, obras, xgestaoFornecedores, type XgestaoFornecedor } from '@shared/db/schema';
 import { resolverEmpresaDoUsuario, type PapelEmpresa } from '@features/xgestao/equipe/server/access';
 import { erroEscritaEmpresa } from '@features/xgestao/server/plano-empresa';
 import type { FornecedorApi, FornecedorInput } from '../schema';
@@ -80,6 +80,36 @@ export async function listarFornecedores(
       : eq(xgestaoFornecedores.empreiteiraId, empreiteiraId))
     .orderBy(asc(xgestaoFornecedores.nome))
     .limit(500);
+}
+
+/**
+ * XG60 — em quais obras cada fornecedor está hoje (contato ativo na equipe da
+ * obra). Alimenta o aviso de "Desativar" e "Excluir" no cadastro.
+ */
+export async function obrasDosFornecedores(
+  empreiteiraId: string,
+  ids: string[],
+): Promise<Map<string, Array<{ id: string; nome: string }>>> {
+  const mapa = new Map<string, Array<{ id: string; nome: string }>>();
+  if (ids.length === 0) return mapa;
+  const linhas = await db
+    .selectDistinct({ fornecedorId: obraEquipe.fornecedorCatalogoId, id: obras.id, nome: obras.nome })
+    .from(obraEquipe)
+    .innerJoin(obras, eq(obras.id, obraEquipe.obraId))
+    .innerJoin(xgestaoFornecedores, eq(xgestaoFornecedores.id, obraEquipe.fornecedorCatalogoId))
+    .where(and(
+      inArray(obraEquipe.fornecedorCatalogoId, ids),
+      eq(obraEquipe.ativo, true),
+      eq(xgestaoFornecedores.empreiteiraId, empreiteiraId),
+    ))
+    .orderBy(asc(obras.nome));
+  for (const l of linhas) {
+    if (!l.fornecedorId) continue;
+    const lista = mapa.get(l.fornecedorId) ?? [];
+    lista.push({ id: l.id, nome: l.nome });
+    mapa.set(l.fornecedorId, lista);
+  }
+  return mapa;
 }
 
 /** `%` e `_` digitados na busca valem como texto, não como curinga. */

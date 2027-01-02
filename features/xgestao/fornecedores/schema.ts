@@ -50,6 +50,8 @@ export interface FornecedorApi {
   observacao: string | null;
   /** XG58 — desativado não aparece para escolher na obra nem na etapa. */
   ativo: boolean;
+  /** XG60 — obras em que está hoje (só na listagem). */
+  obras?: Array<{ id: string; nome: string }>;
   createdAt: string;
   updatedAt: string;
 }

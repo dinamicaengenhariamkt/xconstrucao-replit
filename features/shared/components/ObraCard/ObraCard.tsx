@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { RiMapPinLine, RiCalendarLine } from 'react-icons/ri';
@@ -90,6 +91,9 @@ export function ObraCard({
         <div className="relative aspect-[16/9] overflow-hidden rounded-t-3xl">
           {!imagemUrl && semCapa ? (
             <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-600 via-slate-700 to-slate-900">{semCapa}</div>
+          ) : capaColorida && imagemUrl ? (
+            // XG60 — xgestão: skeleton até a foto chegar, depois entra com fade.
+            <CapaComCarga url={imagemUrl} />
           ) : (
             <div
               className={cn(
@@ -238,5 +242,40 @@ export function ObraCard({
         </div>
       </motion.div>
     </Link>
+  );
+}
+
+/**
+ * XG60 — capa do cartão no xgestão. Antes a foto era fundo CSS: o cartão
+ * aparecia e a área ficava branca até baixar. Agora mostra o skeleton e a
+ * foto entra com fade. `complete` cobre a foto que já veio do cache antes de
+ * o React ligar o `onLoad`.
+ */
+function CapaComCarga({ url }: { url: string }) {
+  const [pronta, setPronta] = useState(false);
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    setPronta(Boolean(ref.current?.complete && ref.current.naturalWidth > 0));
+  }, [url]);
+  return (
+    <>
+      {!pronta && (
+        <div aria-hidden className="absolute inset-0 animate-pulse bg-gradient-to-br from-slate-200 via-slate-100 to-slate-300 dark:from-slate-700 dark:via-slate-800 dark:to-slate-700" data-testid="obra-card-capa-carregando" />
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={ref}
+        src={url}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onLoad={() => setPronta(true)}
+        onError={() => setPronta(true)}
+        className={cn(
+          'h-full w-full object-cover transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100',
+          pronta ? 'opacity-100' : 'opacity-0',
+        )}
+      />
+    </>
   );
 }

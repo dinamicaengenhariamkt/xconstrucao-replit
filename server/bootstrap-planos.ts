@@ -162,6 +162,25 @@ export async function bootstrapPlanosSchema(): Promise<void> {
         WHERE persona = 'xgestao' AND tier = ${tier}::plano AND features = ${lista(anterior)}
       `);
     }
+    // TEMPORÁRIO (01/01/2027) — teste de cobrança real no Asaas de produção.
+    // Com XGESTAO_PRECO_TESTE_BASIC=5 nas Configurações da publicação, o Basic
+    // mensal passa a custar esse valor (tela e cobrança leem o banco). Sem a
+    // variável, volta ao preço do catálogo, mas só desfaz valor de teste
+    // (< R$ 10): preço editado no admin fica como está. Remover após o teste.
+    {
+      const bruto = (process.env.XGESTAO_PRECO_TESTE_BASIC ?? "").trim().replace(",", ".");
+      const teste = Number(bruto);
+      if (bruto && Number.isFinite(teste) && teste >= 5 && teste < 10) {
+        await db.execute(sql`UPDATE planos SET valor_mensal = ${teste} WHERE persona = 'xgestao' AND tier = 'basic'`);
+        console.warn(`[bootstrap-planos] Basic do xgestão em R$ ${teste} (teste de cobrança).`);
+      } else {
+        const catalogo = getPlanCatalog("xgestao", "basic").precoMensal;
+        await db.execute(sql`
+          UPDATE planos SET valor_mensal = ${catalogo}
+          WHERE persona = 'xgestao' AND tier = 'basic' AND valor_mensal < 10
+        `);
+      }
+    }
     // PAG-10 — tiers legados do xgestão saem da oferta (o seed acima os cria
     // ativos em instalação nova). Assinaturas antigas nesses tiers seguem
     // lidas pelo catálogo em `situacaoPlanoXgestao`; só não são vendidas.

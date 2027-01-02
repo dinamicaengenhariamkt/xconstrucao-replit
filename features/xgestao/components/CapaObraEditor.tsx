@@ -2,10 +2,20 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { RiCropLine, RiImageLine } from 'react-icons/ri';
+import { RiCropLine, RiDeleteBinLine, RiImageLine } from 'react-icons/ri';
 import { Button } from '@shared/components/ui/button';
 import { FileUploader } from '@features/shared/components/FileUploader';
 import { useUpload } from '@features/shared/hooks/use-uploads';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@shared/components/ui/alert-dialog';
 import { useToast } from '@shared/hooks/use-toast';
 import { cn } from '@shared/lib/utils';
 import { patchObra, useInvalidarObra } from '../hooks/use-editar-obra';
@@ -64,6 +74,7 @@ export function CapaObraEditor({
   enabled?: boolean;
 }) {
   const { toast } = useToast();
+  const [confirmarRemocao, setConfirmarRemocao] = useState(false);
   const invalidarObra = useInvalidarObra(obraId);
   const { upload } = useUpload();
   const [recorte, setRecorte] = useState<Recorte | null>(null);
@@ -165,7 +176,7 @@ export function CapaObraEditor({
           kind="obra_capa"
           obraId={obraId}
           accept="image/jpeg,image/png,image/webp"
-          label="Enviar nova capa"
+          label={cover.fileId ? "Substituir capa" : "Enviar capa"}
           helper="PNG, JPG ou WebP, até 8 MB. Depois de escolher, você ajusta o enquadramento."
           testId="xgestao-upload-capa"
           disabled={coverMutation.isPending}
@@ -196,12 +207,35 @@ export function CapaObraEditor({
           <Button
             type="button"
             variant="outline"
+            className="gap-2 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/30"
             disabled={coverMutation.isPending}
-            onClick={() => coverMutation.mutate({ fileId: null, url: null })}
+            onClick={() => setConfirmarRemocao(true)}
+            data-testid="xgestao-remover-capa"
           >
+            <RiDeleteBinLine className="size-4" />
             Remover capa
           </Button>
         )}
+        <AlertDialog open={confirmarRemocao} onOpenChange={setConfirmarRemocao}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Remover a capa da obra?</AlertDialogTitle>
+              <AlertDialogDescription>
+                A obra volta a mostrar o fundo padrão. A foto continua nas Fotos da obra, se veio de lá.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-red-600 text-white hover:bg-red-700"
+                onClick={() => coverMutation.mutate({ fileId: null, url: null })}
+                data-testid="xgestao-remover-capa-confirmar"
+              >
+                Remover capa
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
 
       {fotosQuery.data && fotosQuery.data.length > 0 && (
